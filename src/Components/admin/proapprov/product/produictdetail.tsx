@@ -410,7 +410,8 @@ const ProductDetailAdmin: React.FC = () => {
                       <Divider style={{ margin: "12px 0" }} />
                       <Statistic
                         title={`Coût d'achat${valorisation ? ` (${valorisation.methode})` : ""}`}
-                        value={formatMontant(valorisation?.cout_achat ?? produit.prix_achat ?? 0)}
+                        // Selon la méthode : FIFO = lot le plus ancien restant, LIFO = le plus récent, CMUP = moyenne.
+                        value={formatMontant(valorisation?.cout_prochaine_sortie ?? valorisation?.cout_achat ?? produit.prix_achat ?? 0)}
                         valueStyle={{ fontSize: "1.2rem", color: "#6b7280" }}
                       />
                       <Divider style={{ margin: "12px 0" }} />

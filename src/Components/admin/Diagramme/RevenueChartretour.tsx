@@ -17,6 +17,7 @@ import {
   RollbackOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise, decimalesDevise } from "../../../devise";
 
 const { Text, Title } = Typography;
 
@@ -301,8 +302,8 @@ const RevenueChartretours: React.FC<RevenueChartretoursProps> = ({ hideLivreurSe
             <Statistic
               title={t('admin.dashboard.total_period')}
               value={data?.valeur || 0}
-              precision={0}
-              suffix="CFA"
+              precision={decimalesDevise()}
+              suffix={symboleDevise()}
               valueStyle={{ color: '#1f2937', fontWeight: 700, fontSize: '28px' }}
               style={{ flex: 1 }}
             />
@@ -418,7 +419,7 @@ const RevenueChartretours: React.FC<RevenueChartretoursProps> = ({ hideLivreurSe
                             {formatTooltipDate(dataPoint, data.granularite)}
                           </Text>
                           <Text strong style={{ color: '#d4380d', fontSize: '16px' }}>
-                            {new Intl.NumberFormat(i18n.language === 'fr' ? 'fr-FR' : 'en-US').format(data.total_retours)} CFA
+                            {new Intl.NumberFormat(i18n.language === 'fr' ? 'fr-FR' : 'en-US').format(data.total_retours)} {symboleDevise()}
                           </Text>
                         </div>
                       );

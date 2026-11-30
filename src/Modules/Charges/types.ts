@@ -388,6 +388,10 @@ export interface ParametresFiscaux {
   pays: string | null;
   code_pays: string | null;
   taux_tva: number | null;
+  /** Taux standard du pays (null : pays absent de la table, taux à saisir). */
+  taux_tva_defaut?: number | null;
+  /** Taux saisi par le magasin (remplace celui du pays) ; null = taux du pays. */
+  taux_tva_personnalise?: number | null;
   assujetti_tva: boolean;
   regime: RegimeFiscal;
   regimes: { value: RegimeFiscal; label: string }[];

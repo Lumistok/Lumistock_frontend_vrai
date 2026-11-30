@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import SituationClient from "../../../Client/SituationClient";
+import BoutonsReleveDettes from "../../../Client/BoutonsReleveDettes";
 import { etatVente } from "../../../../services/ventes";
 import { Drawer, Table, Tag, Spin, Empty, Image } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -25,9 +26,10 @@ import { getUrlServer } from "../../../../configServer";
 // Même avatar à initiales que la liste des utilisateurs (super-admin).
 import AvatarWithPopover from "../../../super-admin/users.tsx/components/AvatarWithPopover";
 import { Drapeau, nomPays, NumeroAvecDrapeau } from "../livraisonfinal/TelephoneInternational";
+import { montantDevise } from "../../../../devise";
 
 const PURPLE_950 = "#3b0764";
-const fmt = (n?: number | null) => `${Math.round(Number(n) || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (n?: number | null) => montantDevise(Number(n) || 0);
 const dateLongue = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
 const vide = (v?: string | null) => !v || !v.trim() || v.trim().toUpperCase() === "N/A";
@@ -237,6 +239,8 @@ const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({ isOpen, onClose
       ) : (
         <div className="flex flex-col gap-4">
           {/* Ce que le client doit (dette d'avant Lumistock + ventes impayées) */}
+          {/* Relevé des dettes à remettre au client (PDF, Excel, impression). */}
+          {!fiche?.par_defaut && clientId && <BoutonsReleveDettes clientId={clientId} nom={nom} />}
           {!fiche?.par_defaut && (
             <SituationClient
               clientId={clientId}

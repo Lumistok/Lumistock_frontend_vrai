@@ -1,6 +1,40 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* Tailwind v4 rend aux boutons le curseur par défaut : tout élément cliquable
+   reprend la main. En couche « base », une classe (cursor-not-allowed…) l'emporte. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  a[href],
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="color"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="file"]::file-selector-button,
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+  /* Élément désactivé : curseur « interdit » plutôt que la main. */
+  button:disabled,
+  [aria-disabled="true"],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
 html,
 body,
 #root {
@@ -60,4 +94,95 @@ body,
    chiffres ; le sens de chaque cellule suit son contenu (texte arabe ou chiffres). */
 [dir="rtl"] :where(td, th, .ant-statistic-content, .tabular-nums) {
   unicode-bidi: plaintext;
+}
+
+/* Onglets « Lumistock » : des pastilles à bordure complète, rangées sur une ou
+   plusieurs lignes selon la place (pas de bande qui défile à la molette, pas
+   d'onglet caché derrière « … »). L'onglet ouvert est plein en violet foncé, les
+   autres en blanc, violet très clair au survol. Téléphone : plus compactes.
+   Utilisé par Clients, Messages clients, Rapports, Comptabilité et Paramètres. */
+.onglets-lumistock > .ant-tabs-nav {
+  margin: 0 0 20px !important;
+  padding-bottom: 12px;
+}
+.onglets-lumistock > .ant-tabs-nav::before {
+  border-bottom: 1px solid #ede9fe !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-ink-bar {
+  display: none !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap {
+  overflow: visible !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap::before,
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap::after,
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-operations {
+  display: none !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-list {
+  flex-wrap: wrap;
+  gap: 8px;
+  transform: none !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+  margin: 0 !important;
+  padding: 9px 16px !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e9d5ff !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #6b21a8 !important;
+  white-space: nowrap;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab:not(.ant-tabs-tab-active):hover {
+  background-color: #faf5ff !important;
+  border-color: #d8b4fe !important;
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active {
+  background-color: #3b0764 !important;
+  border-color: #3b0764 !important;
+  box-shadow: 0 4px 12px -4px rgba(59, 7, 100, 0.5);
+}
+.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #ffffff !important;
+}
+/* Tablette */
+@media (max-width: 1024px) {
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+    padding: 8px 13px !important;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+    font-size: 13.5px;
+  }
+}
+/* Téléphone : pastilles serrées pour en mettre plusieurs par ligne. */
+@media (max-width: 640px) {
+  .onglets-lumistock > .ant-tabs-nav {
+    margin-bottom: 14px !important;
+    padding-bottom: 10px;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-list {
+    gap: 6px;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+    font-size: 12.5px;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > span,
+  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > div {
+    gap: 5px !important;
+  }
 }

@@ -6,6 +6,8 @@ import {
   Button,
   Dropdown,
   Space,
+  Grid,
+  Tooltip,
   App,
   InputNumber,
   Divider,
@@ -19,6 +21,7 @@ import {
   HandCoins,
   Ban,
   Printer,
+  Package,
 } from "lucide-react";
 import { Order } from "./types";
 import axios from "axios";
@@ -26,6 +29,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getUrlServer } from "../../../../configServer";
 import ReturnModal, { ProduitRetour } from "./ReturnModal";
+import { chargerDetailVente } from "./livraisonService";
 import RefundModal, { ModeRemboursement } from "./RefundModal";
 
 // Message du serveur ({ error } ou { error: { champ: [...] } }) ou texte par défaut.
@@ -37,10 +41,13 @@ const messageServeur = (error: unknown, defaut: string): string => {
   return defaut;
 };
 import { ColumnsType } from "antd/es/table";
-import { apiVente, estCaissier } from "../venteRole";
+import { apiVente, cheminsVente, estCaissier } from "../venteRole";
 import { imprimerTicketVente } from "../../../../Modules/Caisse/ticket";
 import { etatVente } from "../../../../services/ventes";
 import useCompteConnecte from "../../../../hooks/useCompteConnecte";
+// Même avatar à initiales que la liste des clients (fiche du client au survol).
+import AvatarWithPopover from "../../../super-admin/users.tsx/components/AvatarWithPopover";
+import { symboleDevise } from "../../../../devise";
 
 const API_URL = getUrlServer();
 
@@ -56,6 +63,8 @@ interface OrdersTableProps {
   ) => Promise<void>;
   onReturnSuccess: () => void;
   onOrderUpdated: () => void;
+  /** Affichage choisi par la page ; absent = cartes sur téléphone, tableau sur ordinateur. */
+  vue?: "tableau" | "cartes" | null;
 }
 
 const OrdersTable: React.FC<OrdersTableProps> = ({
@@ -65,9 +74,13 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
   onCompletePayment,
   onReturnSuccess,
   onOrderUpdated,
+  vue,
 }) => {
   const { peut } = useCompteConnecte();
   const { t, i18n } = useTranslation();
+  const mobile = !Grid.useBreakpoint().md;
+  // Par défaut : cartes sur téléphone, tableau sur ordinateur ; la page peut forcer l'un ou l'autre.
+  const cartes = vue ? vue === "cartes" : mobile;
   // Le `message` statique d'antd 5 ne s'affiche pas sous React 19 : on passe par le contexte <App>.
   const { message } = App.useApp();
   const navigate = useNavigate();
@@ -197,10 +210,10 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       );
       const aRembourser = Number(response.data?.montant_a_rembourser) || 0;
       const frais = Number(response.data?.frais_retour) || 0;
-      const detailFrais = frais > 0 ? ` (frais de retour de ${frais.toLocaleString("fr-FR")} CFA retenus)` : "";
+      const detailFrais = frais > 0 ? ` (frais de retour de ${frais.toLocaleString("fr-FR")} ${symboleDevise()} retenus)` : "";
       message.success(
         aRembourser > 0
-          ? `Retour enregistré. ${aRembourser.toLocaleString("fr-FR")} CFA sont à rembourser au client${detailFrais}.`
+          ? `Retour enregistré. ${aRembourser.toLocaleString("fr-FR")} ${symboleDevise()} sont à rembourser au client${detailFrais}.`
           : `Retour enregistré, stock réintégré${detailFrais}.`,
       );
       onReturnSuccess();
@@ -214,40 +227,175 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
 
   const fetchOrderDetails = async (orderId: string) => {
     try {
-      const token = localStorage.getItem("access_token");
-      if (!token) throw new Error(t("admin.deliveries.messages.tokenError"));
-
-      const response = await axios.get(apiVente().detail(orderId), {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (response.data) {
-        const orderData: Order = {
-          ...response.data,
-          clientInitials: response.data.client.nom
-            .split(" ")
-            .map((word: string) => word.charAt(0).toUpperCase())
-            .join("")
-            .slice(0, 2),
-          clientName: response.data.client.nom,
-          quantity: response.data.quantite,
-          paymentStatus: response.data.statut_paiement,
-          methode_paiement: response.data.methode_paiement,
-          amount: response.data.montant_total,
-          date: new Date(response.data.date_commande).toLocaleDateString(
-            i18n.language === "fr" ? "fr-FR" : "en-US",
-          ),
-          status: response.data.statut_livraison,
-        };
-        onShowDetails(orderData);
-      }
+      onShowDetails(await chargerDetailVente(orderId, i18n.language));
     } catch (error) {
       console.error("Erreur lors de la récupération des détails:", error);
       message.error(t("delivery.ordersTable.messages.fetchDetailsError"));
     }
+  };
+
+  // Articles vendus d'une vente, sans quantités : un produit vendu à l'unité et en
+  // palette n'apparaît qu'une fois, avec ses conditionnements (« Palette ») en gras.
+  const articles = (o: Order) => {
+    const parNom = new Map<string, Set<string>>();
+    for (const p of o.produits || []) {
+      if (!(Number(p.quantite) > 0)) continue;
+      const nom = (p.nom || "Article").trim();
+      if (!parNom.has(nom)) parNom.set(nom, new Set());
+      const cond = (p.conditionnement_nom || "").trim();
+      if (cond) parNom.get(nom)!.add(cond.charAt(0).toUpperCase() + cond.slice(1));
+    }
+    return [...parNom].map(([nom, conds]) => ({ nom, conds: [...conds] }));
+  };
+
+  const nomArticle = (a: { nom: string; conds: string[] }) => (
+    <>
+      <span className="font-semibold text-slate-900">{a.nom}</span>
+      {a.conds.map((c) => (
+        <span key={c} className="ms-1 font-bold text-purple-950">· {c}</span>
+      ))}
+    </>
+  );
+
+  const listeComplete = (liste: ReturnType<typeof articles>) => (
+    <div>{liste.map((a) => <div key={a.nom}>{a.nom}{a.conds.length ? ` · ${a.conds.join(", ")}` : ""}</div>)}</div>
+  );
+
+  const resumeArticles = (o: Order, max: number) => {
+    const liste = articles(o);
+    if (!liste.length) return <span className="text-slate-400">—</span>;
+    const reste = liste.length - max;
+    return (
+      <Tooltip title={reste > 0 ? listeComplete(liste) : undefined}>
+        <span className="text-slate-700">
+          {liste.slice(0, max).map((a, i) => (
+            <React.Fragment key={a.nom}>{i > 0 && ", "}{nomArticle(a)}</React.Fragment>
+          ))}
+          {reste > 0 && <span className="ms-1 font-semibold text-purple-950">+{reste} {t("pagination.others")}</span>}
+        </span>
+      </Tooltip>
+    );
+  };
+
+  const tagPaiement = (status: string) => {
+    let color = "default";
+    let label = status;
+    const s = status?.toLowerCase();
+    if (s === "payé" || s === "paye") {
+      color = "success";
+      label = t("delivery.searchAndFilters.paymentPaid");
+    } else if (s === "partiel") {
+      color = "warning";
+      label = t("delivery.searchAndFilters.paymentPartial");
+    } else if (s === "en attente" || s === "non payé") {
+      color = "error";
+      label = t("delivery.searchAndFilters.paymentUnpaid");
+    }
+    return <Tag color={color}>{label}</Tag>;
+  };
+
+  // Menu « ⋮ » d'une vente : le même dans le tableau et dans les cartes du téléphone.
+  const menuActions = (record: Order) => {
+    const aRembourser = Number(record.retour) || 0;
+    const caissier = estCaissier();
+    const items = [
+      {
+        key: "details",
+        label: (
+          <span style={{ color: "#3b0764", fontWeight: 600 }}>{t("admin.table.viewDetails")}</span>
+        ),
+        icon: <Eye size={16} style={{ color: "#3b0764" }} />,
+        onClick: () => {
+          fetchOrderDetails(record.id);
+        },
+      },
+      // Ticket 80 mm pour imprimante de caisse (le même que celui du caissier).
+      {
+        key: "ticket",
+        label: "Imprimer le ticket",
+        icon: <Printer size={16} />,
+        onClick: () => {
+          const cle = `ticket-${record.id}`;
+          message.loading({ content: "Préparation du ticket…", key: cle });
+          imprimerTicketVente(record.id, caissier)
+            .then(() => message.destroy(cle))
+            .catch(() => message.error({ content: "Le ticket n'a pas pu être préparé.", key: cle }));
+        },
+      },
+      // Retour et remboursement : réservés à l'admin et au manager ; modifier
+      // suit le droit « Modifier une vente » (Paramètres > Accès).
+      ...(caissier || !peut("ventes.modifier") ? [] : [{
+        key: "edit",
+        label: t("admin.table.edit"),
+        icon: <Edit size={16} />,
+        onClick: () =>
+          navigate(cheminsVente().modifier(record.id)),
+      }]),
+    ];
+
+    if (record.montant_restant > 0) {
+      items.push({
+        key: "payment",
+        label: t("admin.table.finishPayment"),
+        icon: <DollarSign size={16} />,
+        onClick: () =>
+          setPaymentModal({
+            visible: true,
+            order: record,
+            amount: record.montant_restant,
+          }),
+      } as any);
+    }
+
+    // « Rembourser » n'apparaît que s'il reste de l'argent dû au client
+    // après un retour.
+    if (aRembourser > 0 && !caissier) {
+      items.push({
+        key: "refund",
+        label: (
+          <span className="font-semibold text-emerald-700">
+            Rembourser {aRembourser.toLocaleString("fr-FR")} {symboleDevise()}
+          </span>
+        ),
+        icon: <HandCoins size={16} className="text-emerald-700" />,
+        onClick: () => setRefundModal({ visible: true, order: record }),
+      } as any);
+    }
+
+    if (!caissier) items.push({
+      key: "return",
+      label: t("admin.table.makeReturn"),
+      icon: <RotateCcw size={16} />,
+      disabled: !(record.produits || []).some((p) => Number(p.quantite) > 0),
+      onClick: () => setReturnModal({ visible: true, order: record }),
+    } as any);
+
+    // Caissier : annulation possible seulement pendant le délai (15 min après la vente).
+    const annulable = peut("ventes.annuler") && (!caissier || !!record.annulable_jusqua);
+    if (annulable) {
+      items.push({
+        key: "divider",
+        type: "divider",
+      } as any);
+
+      items.push({
+        key: "delete",
+        label: caissier ? "Annuler la vente (15 min)" : "Annuler la vente",
+        icon: <Ban size={16} />,
+        danger: true,
+        onClick: () => onDelete(record.id),
+      } as any);
+    }
+
+    return (
+      <Dropdown menu={{ items: items as any }} trigger={["click"]}>
+        <Button
+          type="text"
+          aria-label={t("admin.table.action")}
+          icon={<MoreVertical size={20} style={{ color: "#3b0764" }} />}
+        />
+      </Dropdown>
+    );
   };
 
   const columns: ColumnsType<Order> = [
@@ -256,9 +404,24 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       key: "client",
       fixed: "left",
       render: (_, record) => (
-        <Space>
-          <Tag color="green">{record.clientInitials}</Tag>
-          <span className="text-sm font-medium">{record.clientName}</span>
+        <Space align="center">
+          <AvatarWithPopover name={record.clientName} email={record.email} size={36} />
+          <div className="flex flex-col">
+            <span className="text-sm font-medium">{record.clientName}</span>
+            {/* Articles vendus, sous le nom : une ligne, la liste complète au survol. */}
+            {(() => {
+              const liste = articles(record);
+              if (!liste.length) return null;
+              return (
+                <Tooltip title={listeComplete(liste)}>
+                  <span className="flex max-w-[180px] items-center gap-1 text-xs text-slate-600">
+                    <span className="truncate">{nomArticle(liste[0])}</span>
+                    {liste.length > 1 && <span className="shrink-0 font-semibold text-purple-950">+{liste.length - 1}</span>}
+                  </span>
+                </Tooltip>
+              );
+            })()}
+          </div>
         </Space>
       ),
     },
@@ -272,30 +435,22 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       dataIndex: "paymentStatus",
       key: "paymentStatus",
 
-      render: (status) => {
-        let color = "default";
-        let label = status;
-        const s = status?.toLowerCase();
-        if (s === "payé" || s === "paye") {
-          color = "success";
-          label = t("delivery.searchAndFilters.paymentPaid");
-        } else if (s === "partiel") {
-          color = "warning";
-          label = t("delivery.searchAndFilters.paymentPartial");
-        } else if (s === "en attente" || s === "non payé") {
-          color = "error";
-          label = t("delivery.searchAndFilters.paymentUnpaid");
-        }
-        return <Tag color={color}>{label}</Tag>;
-      },
+      render: (status) => tagPaiement(status),
     },
     {
       title: t("admin.table.amount"),
-      dataIndex: "montant_produits",
+      // Montant TTC (ce que paie le client) : Montant = Payé + Reste.
+      dataIndex: "montant_total",
       key: "montant",
 
-      render: (val: number) =>
-        `${val.toLocaleString()} ${t("delivery.productSelection.currency")}`,
+      render: (val: number, record) => (
+        <div className="leading-tight">
+          <div>{`${(Number(val) || 0).toLocaleString()} ${t("delivery.productSelection.currency")}`}</div>
+          {(Number(record.montant_tva) || 0) > 0 && (
+            <div className="text-[11px] text-slate-400">dont TVA {Math.round(Number(record.montant_tva)).toLocaleString()}</div>
+          )}
+        </div>
+      ),
     },
     {
       title: t("admin.table.date"),
@@ -370,112 +525,71 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       key: "action",
       fixed: "right",
 
-      render: (_, record) => {
-        const aRembourser = Number(record.retour) || 0;
-        const caissier = estCaissier();
-        const items = [
-          {
-            key: "details",
-            label: (
-              <span style={{ color: "#3b0764", fontWeight: 600 }}>{t("admin.table.viewDetails")}</span>
-            ),
-            icon: <Eye size={16} style={{ color: "#3b0764" }} />,
-            onClick: () => {
-              fetchOrderDetails(record.id);
-            },
-          },
-          // Ticket 80 mm pour imprimante de caisse (le même que celui du caissier).
-          {
-            key: "ticket",
-            label: "Imprimer le ticket",
-            icon: <Printer size={16} />,
-            onClick: () => {
-              const cle = `ticket-${record.id}`;
-              message.loading({ content: "Préparation du ticket…", key: cle });
-              imprimerTicketVente(record.id, caissier)
-                .then(() => message.destroy(cle))
-                .catch(() => message.error({ content: "Le ticket n'a pas pu être préparé.", key: cle }));
-            },
-          },
-          // Retour et remboursement : réservés à l'admin et au manager ; modifier
-          // suit le droit « Modifier une vente » (Paramètres > Accès).
-          ...(caissier || !peut("ventes.modifier") ? [] : [{
-            key: "edit",
-            label: t("admin.table.edit"),
-            icon: <Edit size={16} />,
-            onClick: () =>
-              navigate(`/admin/dashboard/deliverys/update/${record.id}`),
-          }]),
-        ];
-
-        if (record.montant_restant > 0) {
-          items.push({
-            key: "payment",
-            label: t("admin.table.finishPayment"),
-            icon: <DollarSign size={16} />,
-            onClick: () =>
-              setPaymentModal({
-                visible: true,
-                order: record,
-                amount: record.montant_restant,
-              }),
-          } as any);
-        }
-
-        // « Rembourser » n'apparaît que s'il reste de l'argent dû au client
-        // après un retour.
-        if (aRembourser > 0 && !caissier) {
-          items.push({
-            key: "refund",
-            label: (
-              <span className="font-semibold text-emerald-700">
-                Rembourser {aRembourser.toLocaleString("fr-FR")} CFA
-              </span>
-            ),
-            icon: <HandCoins size={16} className="text-emerald-700" />,
-            onClick: () => setRefundModal({ visible: true, order: record }),
-          } as any);
-        }
-
-        if (!caissier) items.push({
-          key: "return",
-          label: t("admin.table.makeReturn"),
-          icon: <RotateCcw size={16} />,
-          disabled: !(record.produits || []).some((p) => Number(p.quantite) > 0),
-          onClick: () => setReturnModal({ visible: true, order: record }),
-        } as any);
-
-        // Caissier : annulation possible seulement pendant le délai (15 min après la vente).
-        const annulable = peut("ventes.annuler") && (!caissier || !!record.annulable_jusqua);
-        if (annulable) {
-          items.push({
-            key: "divider",
-            type: "divider",
-          } as any);
-
-          items.push({
-            key: "delete",
-            label: caissier ? "Annuler la vente (15 min)" : "Annuler la vente",
-            icon: <Ban size={16} />,
-            danger: true,
-            onClick: () => onDelete(record.id),
-          } as any);
-        }
-
-        return (
-          <Dropdown menu={{ items: items as any }} trigger={["click"]}>
-            <Button
-              type="text"
-              icon={<MoreVertical size={20} style={{ color: "#3b0764" }} />}
-            />
-          </Dropdown>
-        );
-      },
+      render: (_, record) => menuActions(record),
     },
   ];
 
+  const devise = t("delivery.productSelection.currency");
+  const argent = (v: number) => `${(Number(v) || 0).toLocaleString("fr-FR")} ${devise}`;
+
   return (
-    <div className="w-full h-full overflow-hidden border border-gray-100 rounded-[10px] flex flex-col bg-white">
+    <div className={cartes ? "w-full" : "w-full h-full overflow-hidden border border-gray-100 rounded-[10px] flex flex-col bg-white"}>
+      {cartes ? (
+        // Téléphone : une carte par vente, à la manière d'une application.
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {orders.map((o) => {
+            const etat = etatVente(o.status);
+            return (
+              <li key={o.id} className="list-none rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <AvatarWithPopover name={o.clientName} email={o.email} size={40} />
+                  <button type="button" className="min-w-0 flex-1 text-start" onClick={() => fetchOrderDetails(o.id)}>
+                    <div className="truncate text-[15px] font-semibold text-slate-900">{o.clientName || "—"}</div>
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                      <span>{o.date}</span>
+                      <span aria-hidden>·</span>
+                      <Package size={13} aria-label={t("admin.table.quantity")} />
+                      <span>{o.quantity}</span>
+                    </div>
+                  </button>
+                  <div className="-me-2 -mt-1">{menuActions(o)}</div>
+                </div>
+                <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[13px] leading-snug">
+                  {resumeArticles(o, 3)}
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <div>
+                    <div className="text-xs text-slate-500">{t("admin.table.amount")}</div>
+                    <div className="text-lg font-extrabold text-slate-900">{argent(o.montant_total)}</div>
+                    {(Number(o.montant_tva) || 0) > 0 && (
+                      <div className="text-[11px] text-slate-400">dont TVA {argent(Number(o.montant_tva))}</div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {tagPaiement(o.paymentStatus)}
+                    <Tag color={etat.couleur} className="me-0 font-bold">{etat.libelle}</Tag>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
+                  <div>
+                    <div className="text-xs text-slate-500">{t("admin.table.paidAmount")}</div>
+                    <div className="font-semibold text-emerald-700">{argent(o.montant_paye)}</div>
+                  </div>
+                  <div className="text-end">
+                    <div className="text-xs text-slate-500">{t("admin.table.debt")}</div>
+                    <div className={`font-semibold ${o.montant_restant > 0 ? "text-red-600" : "text-slate-400"}`}>{argent(o.montant_restant)}</div>
+                  </div>
+                  {(Number(o.retour) || 0) > 0 && (
+                    <div className="col-span-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                      À rembourser : {argent(o.retour)}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
       <Table
         columns={columns.filter(
           // « Dette ancienne » : ancienne méthode, la colonne ne sert qu'aux ventes qui en ont une.
@@ -483,19 +597,13 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
         )}
         dataSource={orders}
         rowKey="id"
-        pagination={{
-          pageSize: 10,
-          showTotal: (total, range) =>
-            t("admin.table.paginationInfo", {
-              start: range[0],
-              end: range[1],
-              total,
-            }),
-        }}
+        // Pagination gérée par la page (choix 10 / 20 / 50 / 100).
+        pagination={false}
         scroll={{ x: "max-content" }}
         className="custom-antd-table"
         size="small"
       />
+      )}
 
       {/* Payment Modal — Étape 1 : Saisie du montant */}
       <Modal

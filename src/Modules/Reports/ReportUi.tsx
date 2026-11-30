@@ -94,8 +94,10 @@ export const EnteteRapport: React.FC<{
   description: string;
   actions?: React.ReactNode;
 }> = ({ icone, titre, description, actions }) => (
-  <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-    <div className="flex items-center gap-3">
+  // Titre et boutons côte à côte s'il y a la place ; sinon le bloc de boutons
+  // passe en entier sur la ligne suivante (il ne s'émiette pas sous le titre).
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="flex min-w-0 flex-[1_1_320px] items-center gap-3">
       <span
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-md shadow-purple-950/20"
         style={{ backgroundColor: PURPLE_950 }}
@@ -107,7 +109,11 @@ export const EnteteRapport: React.FC<{
         <p className="m-0 text-xs text-slate-500">{description}</p>
       </div>
     </div>
-    {actions}
+    {actions && (
+      <div className="flex max-w-full flex-wrap items-center gap-2 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap">
+        {actions}
+      </div>
+    )}
   </div>
 );
 

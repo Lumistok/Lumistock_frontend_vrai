@@ -441,12 +441,56 @@ const Side: React.FC<{
       titre: t("sidebar.sections.outilsCompte"),
       elements: [
         lien({ id: "ia", label: t("sidebar.ai_assistant"), icon: <Sparkles size={20} />, path: "/caisse/ia" }),
-        lien({ id: "securite", label: t("sidebar.items.securite"), icon: <ShieldCheck size={20} />, path: "/caisse/securite" }),
+        lien({ id: "parametres", label: t("sidebar.settings"), icon: <Settings size={20} />, path: "/caisse/parametres" }),
       ],
     },
   ];
 
-  const sections = (role === "caissier" ? sectionsCaissier : sectionsAdmin).filter((s) => s.elements.length > 0);
+  // ------------------------------------------------------------------ gérant (sous-magasin)
+  const G = "/dashboard";
+  const sectionsGerant: Section[] = [
+    {
+      elements: [
+        lien({ id: "accueil", label: t("sidebar.accueil"), icon: <LayoutGrid size={20} />, path: `${G}/accueil` }),
+        lien({ id: "home", label: t("sidebar.dashboard"), icon: <BarChart3 size={20} />, path: `${G}/home` }),
+      ],
+    },
+    {
+      titre: t("sidebar.sections.ventes"),
+      elements: [
+        lien({ id: "vente-nouvelle", label: t("sidebar.items.nouvelleVente"), icon: <ShoppingCart size={20} />, path: `${G}/delivery/new-delivery`, sousPages: true }),
+        lien({ id: "ventes", label: t("sidebar.items.mesVentes"), icon: <ReceiptText size={20} />, path: `${G}/delivery`, sousPages: true, exclure: [`${G}/delivery/new-delivery`] }),
+      ],
+    },
+    {
+      titre: t("sidebar.sections.stock"),
+      elements: [lien({ id: "articles", label: t("sidebar.products"), icon: <Boxes size={20} />, path: `${G}/products`, sousPages: true })],
+    },
+    {
+      titre: t("sidebar.sections.clients"),
+      elements: [lien({ id: "clients", label: t("sidebar.customers"), icon: <Users size={20} />, path: `${G}/clients`, sousPages: true })],
+    },
+    {
+      // Sa boutique : ses caissiers vendent son stock, il suit leurs caisses.
+      titre: "Ma boutique",
+      elements: [lien({ id: "caissiers", label: "Caissiers", icon: <Vault size={20} />, path: `${G}/caissiers`, sousPages: true })],
+    },
+    {
+      titre: t("sidebar.sections.suivi"),
+      elements: [lien({ id: "rapports", label: t("sidebar.reports"), icon: <Sliders size={20} />, path: `${G}/reports` })],
+    },
+    {
+      titre: t("sidebar.sections.outilsCompte"),
+      elements: [
+        lien({ id: "ia", label: t("sidebar.ai_assistant"), icon: <Sparkles size={20} />, path: `${G}/ia`, sousPages: true }),
+        lien({ id: "parametres", label: t("sidebar.settings"), icon: <Settings size={20} />, path: `${G}/settings` }),
+      ],
+    },
+  ];
+
+  const sections = (
+    role === "caissier" ? sectionsCaissier : role === "gerant" || role === "livreur" ? sectionsGerant : sectionsAdmin
+  ).filter((s) => s.elements.length > 0);
 
   // Liens actifs pour la page affichée.
   const ongletCourant = new URLSearchParams(location.search).get("onglet");

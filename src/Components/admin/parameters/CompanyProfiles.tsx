@@ -43,10 +43,14 @@ import FicheMagasin from "./FicheMagasin";
 import GestionAcces from "./GestionAcces";
 import { StoreStatus } from "../../super-admin/magasin/storeUi";
 import DeuxFacteurs from "../../Securite/DeuxFacteurs";
+import { espace } from "../../../espaceRole";
+import { useContexteCaisse } from "../../../Modules/Caisse/hooks";
 
 const { Title, Text } = Typography;
 
 const ONGLETS = ["profil", "magasin", "acces", "preferences", "securite"];
+const ONGLETS_GERANT = ["profil", "magasin", "preferences", "securite"];
+const ONGLETS_CAISSIER = ["profil", "preferences", "securite"];
 const CLE_ONGLET = "parametres_onglet";
 
 
@@ -54,10 +58,25 @@ const CompanyProfiles: React.FC = () => {
   const { message } = AntdApp.useApp();
   const { t, i18n } = useTranslation();
   const compte = useCompteConnecte();
-  const { utilisateur, magasin, peut, recharger } = compte;
+  const { utilisateur, peut, recharger } = compte;
+  // Gérant : son compte, ses préférences et sa sécurité ; le magasin en lecture
+  // seule, sans les accès ni les réglages de stock du magasin.
+  const gerant = espace().gerant;
+  // Caissier : seulement son compte, ses préférences et sa sécurité. Il n'a pas
+  // accès à la fiche du magasin : l'en-tête reprend ce que sa caisse connaît.
+  const caissier = utilisateur?.role === "caissier" || localStorage.getItem("role") === "caissier";
+  const restreint = gerant || caissier;
+  const { data: ctxCaisse } = useContexteCaisse(caissier);
+  const magasin = compte.magasin ?? (caissier && ctxCaisse ? ({
+    denomination: ctxCaisse.boutique?.nom ? `${ctxCaisse.magasin.denomination} · ${ctxCaisse.boutique.nom}` : ctxCaisse.magasin.denomination,
+    logo: ctxCaisse.magasin.logo ?? undefined, email: ctxCaisse.magasin.email ?? undefined,
+    telephone: ctxCaisse.boutique?.telephone || ctxCaisse.magasin.telephone || undefined,
+    ville: ctxCaisse.boutique?.ville ?? undefined, is_active: true,
+  } as unknown as NonNullable<typeof compte.magasin>) : null);
 
   // Onglet relié à l'adresse (?onglet=securite) : le menu latéral ouvre l'onglet voulu.
-  const [onglet, changerOnglet] = useOngletUrl(ONGLETS, "profil", CLE_ONGLET);
+  const [onglet, changerOnglet] = useOngletUrl(
+    localStorage.getItem("role") === "caissier" ? ONGLETS_CAISSIER : espace().gerant ? ONGLETS_GERANT : ONGLETS, "profil", CLE_ONGLET);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordForm] = Form.useForm();
 
@@ -82,6 +101,8 @@ const CompanyProfiles: React.FC = () => {
   }, [utilisateur?.barcode_mode]);
 
   useEffect(() => {
+    // Réglages du magasin : admin et manager seulement.
+    if (espace().gerant || localStorage.getItem("role") === "caissier") return;
     const token = localStorage.getItem("access_token");
     fetch(`${getUrlServer()}/magasin/parametres/stock`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
@@ -285,6 +306,8 @@ const CompanyProfiles: React.FC = () => {
         </div>
       </Card>
 
+      {/* Réglages du magasin (valorisation, numéros de série) : pas pour le gérant. */}
+      {!restreint && (<>
       <Card variant="borderless" className={carte}>
         <div className="mb-1 flex items-center gap-2">
           <Layers size={18} style={{ color: APP_COLOR }} />
@@ -365,6 +388,8 @@ const CompanyProfiles: React.FC = () => {
           />
         </div>
       </Card>
+
+      </>)}
 
       <Card variant="borderless" className={carte}>
         <div className="flex flex-col gap-5">
@@ -457,16 +482,16 @@ const CompanyProfiles: React.FC = () => {
       label: libelle(<UserOutlined />, "Mon profil"),
       children: <MonProfil utilisateur={utilisateur} libelleRole={compte.libelleRole} onSaved={recharger} />,
     },
-    {
+    ...(caissier ? [] : [{
       key: "magasin",
       label: libelle(<BankOutlined />, "Magasin"),
       children: <FicheMagasin magasin={magasin} peut={peut} onSaved={recharger} />,
-    },
-    {
+    }]),
+    ...(restreint ? [] : [{
       key: "acces",
       label: libelle(<LockOutlined />, "Accès"),
       children: <GestionAcces />,
-    },
+    }]),
     {
       key: "preferences",
       label: libelle(<Palette size={15} />, t("admin.parameters.tabs.customization")),
@@ -549,7 +574,7 @@ const CompanyProfiles: React.FC = () => {
         </div>
       </section>
 
-      <Tabs activeKey={onglet} onChange={changerOnglet} items={tabItems} size="large" />
+      <Tabs activeKey={onglet} onChange={changerOnglet} items={tabItems} className="onglets-lumistock" />
     </>,
   );
 };

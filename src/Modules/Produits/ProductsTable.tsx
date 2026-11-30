@@ -8,6 +8,7 @@ import { Product } from './types';
 import { retourStockMagasin } from './productService';
 import images from '@/assets/no_data.png';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../devise";
 
 const { Text, Title } = Typography;
 
@@ -150,7 +151,7 @@ const ProductsTable: React.FC<ProductsTableProps> = ({ products, loading, onRefr
       width: 120,
       render: (price) => {
         const numericPrice = typeof price === 'string' ? parseFloat(price.replace(/[^\d.]/g, '')) : price;
-        return <Text strong className="text-gray-800">{numericPrice?.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} FCFA</Text>;
+        return <Text strong className="text-gray-800">{numericPrice?.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}</Text>;
       },
     },
     {

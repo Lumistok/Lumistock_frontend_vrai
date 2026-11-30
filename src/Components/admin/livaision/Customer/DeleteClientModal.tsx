@@ -4,6 +4,7 @@ import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getUrlServer } from "../../../../configServer";
 import type { Client } from "./client";
+import { montantDevise } from "../../../../devise";
 
 interface DeleteClientModalProps {
   isOpen: boolean;
@@ -12,7 +13,7 @@ interface DeleteClientModalProps {
   onClientDeleted: () => void;
 }
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (n: number) => montantDevise(n || 0);
 
 // Mise à la corbeille d'un client (restaurable). Le serveur refuse si de
 // l'argent est encore en jeu : on l'annonce avant même de cliquer.

@@ -3,6 +3,7 @@
 import React from "react";
 import { Alert } from "antd";
 import type { LigneFigee } from "./editionVente";
+import { symboleDevise } from "../../../../devise";
 
 /** Articles d'une vente qui ne se modifient plus ici (carton entamé par un retour). */
 const ArticlesFiges: React.FC<{ lignes: LigneFigee[] }> = ({ lignes }) => (
@@ -20,7 +21,7 @@ const ArticlesFiges: React.FC<{ lignes: LigneFigee[] }> = ({ lignes }) => (
             <p className="truncate text-sm font-semibold text-slate-800">{l.nom}</p>
             <p className="text-xs text-slate-500">{l.detail}</p>
           </div>
-          <span className="shrink-0 text-sm font-bold text-purple-950">{Math.round(l.montant).toLocaleString("fr-FR")} CFA</span>
+          <span className="shrink-0 text-sm font-bold text-purple-950">{Math.round(l.montant).toLocaleString("fr-FR")} {symboleDevise()}</span>
         </li>
       ))}
     </ul>

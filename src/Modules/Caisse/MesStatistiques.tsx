@@ -1,7 +1,8 @@
 // Statistiques du caissier, construites avec les mêmes pièces que le tableau de bord admin
 // (tuiles de chiffres, cartes, barres, graphique). Ses ventes à lui seulement, sans marge.
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Select } from "antd";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Banknote, BarChart3, HandCoins, ShoppingBag, TrendingUp, Trophy, Wallet } from "lucide-react";
 import PageTitle from "../../Components/PageTitle";
@@ -15,6 +16,7 @@ const PERIODES: { valeur: Periode; libelle: string; comparaison: string; titre: 
   { valeur: "jour", libelle: "Aujourd'hui", comparaison: "vs hier", titre: "aujourd'hui" },
   { valeur: "semaine", libelle: "Cette semaine", comparaison: "vs semaine dernière", titre: "cette semaine" },
   { valeur: "mois", libelle: "Ce mois", comparaison: "vs mois dernier", titre: "ce mois-ci" },
+  { valeur: "annee", libelle: "Par année", comparaison: "vs année précédente", titre: "de l'année" },
 ];
 
 const Rang = ({ n }: { n: number }) => (
@@ -35,8 +37,15 @@ const gros = (n: number) => {
 
 export default function MesStatistiques() {
   const [periode, setPeriode] = useState<Periode>("jour");
+  // Filtre « Par année » : l'année choisie (l'année en cours par défaut).
+  const [annee, setAnnee] = useState<number>(new Date().getFullYear());
   const choix = PERIODES.find((p) => p.valeur === periode)!;
-  const { data, isLoading } = useQuery({ queryKey: ["caisse", "stats", periode], queryFn: () => api.statistiques({ periode }) });
+  const { data, isLoading } = useQuery({
+    queryKey: ["caisse", "stats", periode, periode === "annee" ? annee : null],
+    queryFn: () => api.statistiques(periode === "annee" ? { periode, annee } : { periode }),
+    placeholderData: keepPreviousData,
+  });
+  const annees = data?.annees?.length ? data.annees : [new Date().getFullYear()];
   const k = data?.kpis;
   const debut = data ? new Date(data.periode.debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
 
@@ -46,10 +55,18 @@ export default function MesStatistiques() {
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-4 sm:gap-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-500">
-            Vos ventes {choix.titre}{periode === "jour" && debut ? ` (${debut})` : periode !== "jour" && debut ? ` (depuis le ${debut})` : ""} · vos chiffres uniquement
+            {periode === "annee"
+              ? `Vos ventes de l'année ${annee}, mois par mois`
+              : `Vos ventes ${choix.titre}${periode === "jour" && debut ? ` (${debut})` : debut ? ` (depuis le ${debut})` : ""}`} · vos chiffres uniquement
           </p>
-          <Segment libelle="Période" taille="md" valeur={periode} onChange={setPeriode}
-            options={PERIODES.map((p) => ({ valeur: p.valeur, libelle: p.libelle }))} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Segment libelle="Période" taille="md" valeur={periode} onChange={setPeriode}
+              options={PERIODES.map((p) => ({ valeur: p.valeur, libelle: p.libelle }))} />
+            {periode === "annee" && (
+              <Select<number> aria-label="Année" value={annee} onChange={setAnnee} className="w-28" size="large"
+                options={annees.map((a) => ({ value: a, label: String(a) }))} />
+            )}
+          </div>
         </div>
 
         {isLoading || !data || !k ? (
@@ -73,7 +90,7 @@ export default function MesStatistiques() {
 
             <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
               <Carte className="lg:col-span-2" titre="Chiffre d'affaires"
-                sousTitre={`${choix.libelle} · ${data.serie.granularite === "heure" ? "par heure" : "par jour"} · ${montantEnParties(0, devise()).devise}`}
+                sousTitre={`${periode === "annee" ? `Année ${annee}` : choix.libelle} · ${data.serie.granularite === "heure" ? "par heure" : data.serie.granularite === "mois" ? "par mois" : "par jour"} · ${montantEnParties(0, devise()).devise}`}
                 icone={<BarChart3 size={18} />}>
                 <div className="h-[260px] w-full sm:h-[300px]">
                   {data.serie.points.every((p) => p.chiffre_affaires === 0) ? (
@@ -120,7 +137,7 @@ export default function MesStatistiques() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-              <Carte titre="Mes meilleurs articles" sousTitre={`Par chiffre d'affaires, ${choix.titre}`} icone={<Trophy size={18} />}>
+              <Carte titre="Mes meilleurs articles" sousTitre={`Par chiffre d'affaires, ${periode === "annee" ? `en ${annee}` : choix.titre}`} icone={<Trophy size={18} />}>
                 {data.top_produits.length === 0 ? <MessageVide texte="Aucune vente sur la période." /> : (
                   <ol className="space-y-4">
                     {data.top_produits.map((p, i) => (

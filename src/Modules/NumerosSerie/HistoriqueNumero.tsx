@@ -2,13 +2,14 @@
 import { Timeline } from "antd";
 import dayjs from "dayjs";
 import type { EvenementSerie } from "./api";
+import { montantDevise } from "../../devise";
 
 const COULEURS: Record<string, string> = {
   entree: "green", vente: "purple", restauration: "purple", avarie: "red",
   annulation: "blue", retour: "blue", modification: "blue", suivi_arrete: "gray",
 };
 
-const argent = (n?: number) => (n == null ? "" : `${Math.round(n).toLocaleString("fr-FR")} CFA`);
+const argent = (n?: number) => (n == null ? "" : montantDevise(n));
 
 const HistoriqueNumero = ({ historique }: { historique: EvenementSerie[] }) => (
   <Timeline

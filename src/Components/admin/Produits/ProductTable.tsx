@@ -3,7 +3,10 @@ import {
   MoreVertical,
   AlertTriangle,
   Box,
+  Table2,
+  LayoutGrid,
 } from "lucide-react";
+import Pagination from "../livaision/livraisonfinal/Pagination";
 import { Link } from "react-router-dom";
 import { getUrlServer } from "../../../configServer";
 import ExpiredProductModal from "./ExpiredProductModal";
@@ -26,6 +29,9 @@ import {
   Divider,
   ConfigProvider,
   Spin,
+  Grid,
+  Segmented,
+  Checkbox,
 } from "antd";
 import {
   PlusOutlined,
@@ -48,6 +54,15 @@ import SaisieNumeros from "../../../Modules/NumerosSerie/SaisieNumeros";
 import { cleValorisation } from "../../../Modules/Valorisation/api";
 
 const APP_COLOR = "#3b1558";
+
+// Tableau et cartes sur téléphone : 10 / 20 / 50 / 100. Cartes sur ordinateur :
+// multiples de 12 pour remplir les rangées de cartes.
+const TAILLES_PAGE = [10, 20, 50, 100];
+const TAILLES_CARTES = [12, 24, 48, 96];
+const lireTaille = (cle: string, tailles: number[]) => {
+  const n = Number(localStorage.getItem(cle));
+  return tailles.includes(n) ? n : tailles[0];
+};
 const APP_COLOR_LIGHT = "#f5f0fa";
 const { Option } = Select;
 
@@ -75,6 +90,10 @@ interface Product {
   price: number;
   purchasePrice: number;
   lastPurchasePrice?: number;
+  /** Coût moyen du stock restant (valeur du stock), quand il diffère du coût selon la méthode. */
+  averageCost?: number;
+  valuationMethod?: string;
+  remainingLots?: number;
   suiviSerie?: boolean;
   status: "in_stock" | "out_of_stock";
   avarie?: AvarieResume | null;
@@ -140,6 +159,19 @@ const ProductTable: React.FC<ProductTableProps> = ({
   }, [idsVisibles]);
 
   const toutSelectionne = idsVisibles.length > 0 && selection.length === idsVisibles.length;
+
+  // Tableau ou cartes (cartes par défaut sur téléphone), et pagination comme l'écran des ventes.
+  const ecrans = Grid.useBreakpoint();
+  const [vueChoisie, setVueChoisie] = useState<"tableau" | "cartes" | null>(null);
+  const vue = vueChoisie ?? (ecrans.md ? "tableau" : "cartes");
+  const cartesOrdinateur = vue === "cartes" && !!ecrans.md;
+  const [parPageListe, setParPageListe] = useState(() => lireTaille("articles.parPage", TAILLES_PAGE));
+  const [parPageCartes, setParPageCartes] = useState(() => lireTaille("articles.parPageCartes", TAILLES_CARTES));
+  const parPage = cartesOrdinateur ? parPageCartes : parPageListe;
+  const [pageDemandee, setPage] = useState(1);
+  // Une recherche ou un filtre qui réduit la liste ramène sur une page existante.
+  const page = Math.min(pageDemandee, Math.max(1, Math.ceil(products.length / parPage)));
+  const articlesPage = useMemo(() => products.slice((page - 1) * parPage, page * parPage), [products, page, parPage]);
 
   const supprimerSelection = () => {
     const ids = selection.map(String);
@@ -355,6 +387,126 @@ const ProductTable: React.FC<ProductTableProps> = ({
     }
   };
 
+  // Résumé de l'avarie d'un article : le même dans le tableau et dans les cartes.
+  const renduAvarie = (record: Product) => {
+    const avarie = record.avarie;
+    if (!avarie) return <span className="text-gray-400">—</span>;
+    const date = avarie.derniere_date
+      ? new Date(avarie.derniere_date).toLocaleDateString(
+          i18n.language === "fr" ? "fr-FR" : "en-US",
+        )
+      : null;
+    return (
+      <Tooltip
+        title={
+          avarie.derniere_description
+            ? `Dernière déclaration : ${avarie.derniere_description}`
+            : undefined
+        }
+      >
+        <div className="flex flex-col gap-1">
+          <Tag
+            icon={<AlertTriangle size={12} className="mr-1 inline" />}
+            className="!m-0 w-fit !rounded-full !border-purple-200 !bg-purple-50 !px-2 !font-semibold !text-purple-950"
+          >
+            {avarie.quantite_totale} retiré{avarie.quantite_totale > 1 ? "s" : ""}
+            {avarie.nombre > 1 ? ` · ${avarie.nombre} déclarations` : ""}
+          </Tag>
+          <span className="text-xs text-gray-500">
+            {MOTIFS_AVARIE[avarie.dernier_type ?? ""] ?? avarie.dernier_type}
+            {date ? ` · ${date}` : ""}
+          </span>
+          {(avarie.quantite_mise_en_solde ?? 0) > 0 || (avarie.quantite_soldable ?? 0) > 0 ? (
+            <span className="text-xs text-gray-500">
+              {(avarie.quantite_mise_en_solde ?? 0) > 0 &&
+                `${avarie.quantite_mise_en_solde} en solde`}
+              {(avarie.quantite_mise_en_solde ?? 0) > 0 && (avarie.quantite_soldable ?? 0) > 0 && " · "}
+              {(avarie.quantite_soldable ?? 0) > 0 && (
+                <span className="font-semibold text-amber-700">
+                  {avarie.quantite_soldable} à solder
+                </span>
+              )}
+            </span>
+          ) : null}
+        </div>
+      </Tooltip>
+    );
+  };
+
+  // Menu « ⋮ » d'un article : le même dans le tableau et dans les cartes.
+  const menuActions = (record: Product) => {
+    const allItems = [
+      peut("produits.modifier") && {
+        key: "edit",
+        label: (
+          <Link
+            to={`/admin/dashboard/produits_approvisionnements/edit/${record.id}`}
+          >
+            {t("admin.products.table.actions.edit")}
+          </Link>
+        ),
+      },
+      {
+        key: "details",
+        label: (
+          <Link
+            to={`/admin/dashboard/produits_approvisionnements/add_product/productdetail/${record.id}`}
+          >
+            {t("admin.products.table.actions.details")}
+          </Link>
+        ),
+      },
+      peut("stock.avaries") && {
+        key: "expired",
+        label: t("admin.products.table.actions.expired"),
+        onClick: () => {
+          setSelectedProduct({
+            id: record.id,
+            name: record.name,
+            currentStock: record.remainingQuantity,
+            suiviSerie: record.suiviSerie,
+          });
+          setShowExpiredModal(true);
+        },
+        danger: true,
+      },
+      peut("stock.soldes") &&
+        (record.avarie?.quantite_soldable ?? 0) > 0 && {
+          key: "solder",
+          label: "Mettre en solde",
+          onClick: () => setProduitASolder(record),
+        },
+      peut("stock.approvisionner") && {
+        key: "provision",
+        label: t("admin.products.table.actions.provision"),
+        onClick: () => handleProvisionClick(record),
+      },
+      peut("produits.supprimer") && {
+        key: "delete",
+        label: t("admin.products.table.actions.delete"),
+        onClick: () => onActionClick("delete", record.id),
+        danger: true,
+      },
+    ];
+
+    // Dans la vue « Avaries », seules les actions liées à l'avarie restent :
+    // consulter le détail (historique), déclarer une avarie ou solder.
+    const disponibles = allItems.filter((item) => !!item) as Exclude<(typeof allItems)[number], false>[];
+    const items = showAvaries
+      ? disponibles.filter((item) => ["details", "expired", "solder"].includes(String(item.key)))
+      : disponibles;
+
+    return (
+      <Dropdown menu={{ items: items as any }} trigger={["click"]}>
+        <Button
+          type="text"
+          aria-label={t("admin.products.table.columns.action")}
+          icon={<MoreVertical size={20} className="text-gray-500" />}
+        />
+      </Dropdown>
+    );
+  };
+
   const columns: ColumnsType<Product> = [
     // {
     //   title: t("admin.products.table.columns.alert"),
@@ -432,7 +584,7 @@ const ProductTable: React.FC<ProductTableProps> = ({
       title: t("admin.products.table.columns.remaining"),
       dataIndex: "remainingQuantity",
       key: "remainingQuantity",
-      width: 100,
+      width: 115,
       sorter: (a: Product, b: Product) =>
         a.remainingQuantity - b.remainingQuantity,
     },
@@ -440,9 +592,25 @@ const ProductTable: React.FC<ProductTableProps> = ({
       title: t("admin.products.table.columns.price_purchase"),
       dataIndex: "purchasePrice",
       key: "purchasePrice",
-      width: 140,
-      render: (val: number) =>
-        `${(val ?? 0).toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US")} ${t("delivery.productSelection.currency")}`,
+      width: 150,
+      render: (val: number, p: Product) => {
+        const loc = i18n.language === "fr" ? "fr-FR" : "en-US";
+        const devise = t("delivery.productSelection.currency");
+        // FIFO / LIFO avec plusieurs lots à des prix différents : le coût affiché est
+        // celui du lot qui sortira en premier ; la moyenne donne la valeur du stock.
+        const plusieurs = (p.remainingLots ?? 0) > 1 && p.valuationMethod && p.valuationMethod !== "CMUP"
+          && Math.abs((p.averageCost ?? val) - val) >= 0.5;
+        return (
+          <div className="leading-tight">
+            <div>{`${Math.round(val ?? 0).toLocaleString(loc)} ${devise}`}</div>
+            {plusieurs && (
+              <div className="text-[11px] text-slate-400" title="Valeur moyenne des lots en stock (sert à la valeur du stock)">
+                {p.valuationMethod} · moy. stock {Math.round(p.averageCost ?? 0).toLocaleString(loc)}
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       title: t("admin.products.table.columns.price_sale"),
@@ -469,129 +637,16 @@ const ProductTable: React.FC<ProductTableProps> = ({
             width: 220,
             sorter: (a: Product, b: Product) =>
               (a.avarie?.quantite_totale ?? 0) - (b.avarie?.quantite_totale ?? 0),
-            render: (_: unknown, record: Product) => {
-              const avarie = record.avarie;
-              if (!avarie) return <span className="text-gray-400">—</span>;
-              const date = avarie.derniere_date
-                ? new Date(avarie.derniere_date).toLocaleDateString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )
-                : null;
-              return (
-                <Tooltip
-                  title={
-                    avarie.derniere_description
-                      ? `Dernière déclaration : ${avarie.derniere_description}`
-                      : undefined
-                  }
-                >
-                  <div className="flex flex-col gap-1">
-                    <Tag
-                      icon={<AlertTriangle size={12} className="mr-1 inline" />}
-                      className="!m-0 w-fit !rounded-full !border-purple-200 !bg-purple-50 !px-2 !font-semibold !text-purple-950"
-                    >
-                      {avarie.quantite_totale} retiré{avarie.quantite_totale > 1 ? "s" : ""}
-                      {avarie.nombre > 1 ? ` · ${avarie.nombre} déclarations` : ""}
-                    </Tag>
-                    <span className="text-xs text-gray-500">
-                      {MOTIFS_AVARIE[avarie.dernier_type ?? ""] ?? avarie.dernier_type}
-                      {date ? ` · ${date}` : ""}
-                    </span>
-                    {(avarie.quantite_mise_en_solde ?? 0) > 0 || (avarie.quantite_soldable ?? 0) > 0 ? (
-                      <span className="text-xs text-gray-500">
-                        {(avarie.quantite_mise_en_solde ?? 0) > 0 &&
-                          `${avarie.quantite_mise_en_solde} en solde`}
-                        {(avarie.quantite_mise_en_solde ?? 0) > 0 && (avarie.quantite_soldable ?? 0) > 0 && " · "}
-                        {(avarie.quantite_soldable ?? 0) > 0 && (
-                          <span className="font-semibold text-amber-700">
-                            {avarie.quantite_soldable} à solder
-                          </span>
-                        )}
-                      </span>
-                    ) : null}
-                  </div>
-                </Tooltip>
-              );
-            },
+            render: (_: unknown, record: Product) => renduAvarie(record),
           },
         ]
       : []),
     {
       title: t("admin.products.table.columns.action"),
       key: "action",
-      width: 70,
+      width: 90,
       fixed: "right" as const,
-      render: (_: unknown, record: Product) => {
-        const allItems = [
-          peut("produits.modifier") && {
-            key: "edit",
-            label: (
-              <Link
-                to={`/admin/dashboard/produits_approvisionnements/edit/${record.id}`}
-              >
-                {t("admin.products.table.actions.edit")}
-              </Link>
-            ),
-          },
-          {
-            key: "details",
-            label: (
-              <Link
-                to={`/admin/dashboard/produits_approvisionnements/add_product/productdetail/${record.id}`}
-              >
-                {t("admin.products.table.actions.details")}
-              </Link>
-            ),
-          },
-          peut("stock.avaries") && {
-            key: "expired",
-            label: t("admin.products.table.actions.expired"),
-            onClick: () => {
-              setSelectedProduct({
-                id: record.id,
-                name: record.name,
-                currentStock: record.remainingQuantity,
-                suiviSerie: record.suiviSerie,
-              });
-              setShowExpiredModal(true);
-            },
-            danger: true,
-          },
-          peut("stock.soldes") &&
-            (record.avarie?.quantite_soldable ?? 0) > 0 && {
-              key: "solder",
-              label: "Mettre en solde",
-              onClick: () => setProduitASolder(record),
-            },
-          peut("stock.approvisionner") && {
-            key: "provision",
-            label: t("admin.products.table.actions.provision"),
-            onClick: () => handleProvisionClick(record),
-          },
-          peut("produits.supprimer") && {
-            key: "delete",
-            label: t("admin.products.table.actions.delete"),
-            onClick: () => onActionClick("delete", record.id),
-            danger: true,
-          },
-        ];
-
-        // Dans la vue « Avaries », seules les actions liées à l'avarie restent :
-        // consulter le détail (historique), déclarer une avarie ou solder.
-        const disponibles = allItems.filter((item) => !!item) as Exclude<(typeof allItems)[number], false>[];
-        const items = showAvaries
-          ? disponibles.filter((item) => ["details", "expired", "solder"].includes(String(item.key)))
-          : disponibles;
-
-        return (
-          <Dropdown menu={{ items: items as any }} trigger={["click"]}>
-            <Button
-              type="text"
-              icon={<MoreVertical size={20} className="text-gray-500" />}
-            />
-          </Dropdown>
-        );
-      },
+      render: (_: unknown, record: Product) => menuActions(record),
     },
   ].filter((col) => isAdmin || col.key !== "purchasePrice");
 
@@ -639,9 +694,72 @@ const ProductTable: React.FC<ProductTableProps> = ({
             </div>
           </div>
         )}
+        {products.length > 0 && (
+          <div className="mb-3 flex justify-end">
+            <Segmented
+              value={vue}
+              onChange={(v) => { setVueChoisie(v as "tableau" | "cartes"); setPage(1); }}
+              options={[
+                { value: "tableau", label: <span className="flex items-center gap-1.5"><Table2 size={15} />{t("pagination.table")}</span> },
+                { value: "cartes", label: <span className="flex items-center gap-1.5"><LayoutGrid size={15} />{t("pagination.cards")}</span> },
+              ]}
+            />
+          </div>
+        )}
+        {vue === "cartes" && products.length > 0 ? (
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {articlesPage.map((p) => {
+              const devise = t("delivery.productSelection.currency");
+              const nombre = (v: number) => (v ?? 0).toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US");
+              const coche = selection.includes(p.id);
+              return (
+                <li key={p.id} className={`list-none rounded-2xl border bg-white p-4 shadow-sm ${coche ? "border-purple-400 ring-1 ring-purple-300" : "border-slate-200"}`}>
+                  <div className="flex items-start gap-3">
+                    {peutSupprimer && (
+                      <Checkbox className="mt-3" checked={coche}
+                        onChange={(e) => setSelection((avant) => e.target.checked ? [...avant, p.id] : avant.filter((id) => id !== p.id))} />
+                    )}
+                    <Avatar src={getImageSrc(p.image)} shape="square" size={48} icon={<Box />} className="shrink-0" />
+                    <Link to={`/admin/dashboard/produits_approvisionnements/add_product/productdetail/${p.id}`} className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] font-bold text-slate-900">{p.name}</div>
+                      <div className="truncate text-xs text-slate-500">{p.category || "—"}</div>
+                      {(p.estSolde || p.suiviSerie) && (
+                        <div className="mt-1 flex gap-1">
+                          {p.estSolde && <Tag className="!m-0 !rounded-full !border-amber-200 !bg-amber-50 !text-amber-700">Soldé</Tag>}
+                          {p.suiviSerie && <Tag className="!m-0 !rounded-full !border-purple-200 !bg-purple-50 !text-purple-800">N° de série</Tag>}
+                        </div>
+                      )}
+                    </Link>
+                    <div className="-me-2 -mt-1">{menuActions(p)}</div>
+                  </div>
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <div>
+                      <div className="text-xs text-slate-500">{t("admin.products.table.columns.remaining")}</div>
+                      <div className="text-lg font-extrabold text-slate-900">{nombre(p.remainingQuantity)}</div>
+                    </div>
+                    <ProductStatusTag inStock={p.status === "in_stock"} />
+                  </div>
+                  <div className={`mt-3 grid gap-2 border-t border-slate-100 pt-3 text-sm ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {isAdmin && (
+                      <div>
+                        <div className="text-xs text-slate-500">{t("admin.products.table.columns.price_purchase")}</div>
+                        <div className="font-semibold text-slate-700">{nombre(p.purchasePrice)} {devise}</div>
+                      </div>
+                    )}
+                    <div className={isAdmin ? "text-end" : ""}>
+                      <div className="text-xs text-slate-500">{t("admin.products.table.columns.price_sale")}</div>
+                      <div className="font-bold text-purple-950">{nombre(p.price)} {devise}</div>
+                    </div>
+                  </div>
+                  {showAvaries && p.avarie && <div className="mt-3 border-t border-slate-100 pt-3">{renduAvarie(p)}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <Table
           columns={columns}
-          dataSource={products}
+          dataSource={articlesPage}
           rowSelection={
             peutSupprimer
               ? {
@@ -654,12 +772,8 @@ const ProductTable: React.FC<ProductTableProps> = ({
           }
           rowKey="id"
           scroll={{ x: 1200 }}
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: false,
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} sur ${total} articles`,
-          }}
+          // Pagination commune sous la liste (même que l'écran des ventes).
+          pagination={false}
           className="custom-antd-table border border-gray-100 rounded-lg overflow-hidden"
           locale={{
             emptyText: (
@@ -679,6 +793,21 @@ const ProductTable: React.FC<ProductTableProps> = ({
             ),
           }}
         />
+        )}
+        {products.length > 0 && (
+          <Pagination
+            totalItems={products.length}
+            itemsPerPage={parPage}
+            currentPage={page}
+            onPageChange={setPage}
+            pageSizeOptions={cartesOrdinateur ? TAILLES_CARTES : TAILLES_PAGE}
+            onItemsPerPageChange={(n) => {
+              localStorage.setItem(cartesOrdinateur ? "articles.parPageCartes" : "articles.parPage", String(n));
+              (cartesOrdinateur ? setParPageCartes : setParPageListe)(n);
+              setPage(1);
+            }}
+          />
+        )}
 
         {/* Modal Approvisionner */}
         <Modal

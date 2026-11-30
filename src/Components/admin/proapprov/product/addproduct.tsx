@@ -316,13 +316,14 @@ const AddProduct: React.FC = () => {
       const formData = new FormData();
       formData.append("nom", values.productName);
       formData.append("description", values.description || "");
-      formData.append("prix", values.price.toString());
-      if (values.purchasePrice) {
-        formData.append("prix_achat", values.purchasePrice.toString());
-      }
-      formData.append("quantite", values.quantity.toString());
-      formData.append("categorie_id", values.category);
-      formData.append("fournisseur_id", values.fournisseur);
+      formData.append("prix", String(values.price));
+      // Coût d'achat obligatoire (0 accepté) : premier lot de la valorisation.
+      formData.append("prix_achat", String(values.purchasePrice ?? 0));
+      formData.append("quantite", String(values.quantity ?? 0));
+      // Catégorie et fournisseur : envoyés seulement s'ils sont choisis
+      // (sinon le texte « undefined » partait au serveur).
+      if (values.category) formData.append("categorie_id", values.category);
+      if (values.fournisseur) formData.append("fournisseur_id", values.fournisseur);
       formData.append("unite", values.unit);
       
       if (values.date_peremption) {
@@ -359,9 +360,23 @@ const AddProduct: React.FC = () => {
       msg.success("Article créé avec succès.");
       navigate("/admin/dashboard/produits_approvisionnements");
     } catch (err: any) {
+      const d = err.response?.data;
+      // Erreurs de validation : chaque champ fautif est aussi signalé dans le formulaire.
+      if (d?.errors && typeof d.errors === "object") {
+        const champs: Record<string, string> = {
+          nom: "productName", prix: "price", prix_achat: "purchasePrice", quantite: "quantity",
+          categorie_id: "category", fournisseur_id: "fournisseur", unite: "unit", code_barre: "code_barre",
+          date_peremption: "date_peremption", seuil_alerte: "seuil_alerte", reference_fournisseur: "reference_fournisseur",
+        };
+        form.setFields(
+          Object.entries(d.errors)
+            .filter(([cle]) => champs[cle])
+            .map(([cle]) => ({ name: champs[cle], errors: ["Champ obligatoire ou valeur invalide."] })),
+        );
+      }
       msg.error(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
+        d?.message ||
+        d?.error ||
         "Une erreur est survenue lors de la création de l'article."
       );
     } finally {
@@ -511,7 +526,7 @@ const AddProduct: React.FC = () => {
                     </div>
 
                     <div className="flex flex-col">
-                      <Form.Item name="fournisseur" label="Fournisseur" rules={[{ required: true, message: "Requis" }]} className="!mb-2">
+                      <Form.Item name="fournisseur" label="Fournisseur" rules={[{ required: true, message: "Choisissez le fournisseur" }]} className="!mb-2">
                         <Select
                           placeholder="Sélectionner un fournisseur"
                           showSearch
@@ -574,7 +589,7 @@ const AddProduct: React.FC = () => {
                 <Card title="Prix & Stock Initial" className="!rounded-xl shadow-sm border-gray-100">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                     <div className="flex flex-col">
-                      <Form.Item name="unit" label="Unité de mesure" rules={[{ required: true }]} className="!mb-2">
+                      <Form.Item name="unit" label="Unité de mesure" rules={[{ required: true, message: "Choisissez l'unité de mesure" }]} className="!mb-2">
                         <Select
                           placeholder="Sélectionner"
                           showSearch
@@ -619,7 +634,7 @@ const AddProduct: React.FC = () => {
                     <Form.Item
                       name="quantity"
                       label="Quantité initiale"
-                      rules={[{ required: true }]}
+                      rules={[{ required: true, message: "Indiquez la quantité initiale (0 si aucun stock)" }]}
                       extra={suiviSerie ? "Calculée : un numéro de série saisi = une unité." : undefined}
                     >
                       <InputNumber className="w-full" min={0} placeholder="0" style={{ width: '100%' }} disabled={Boolean(suiviSerie)} />
@@ -648,7 +663,13 @@ const AddProduct: React.FC = () => {
                       </div>
                     )}
 
-                    <Form.Item name="purchasePrice" label="Coût d'achat unitaire" className="md:col-span-2" tooltip="Prix payé au fournisseur pour la quantité initiale. Il devient le premier lot de la valorisation (CMUP, FIFO ou LIFO).">
+                    <Form.Item
+                      name="purchasePrice"
+                      label="Coût d'achat unitaire"
+                      className="md:col-span-2"
+                      tooltip="Prix payé au fournisseur pour la quantité initiale. Il devient le premier lot de la valorisation (CMUP, FIFO ou LIFO)."
+                      rules={[{ required: true, message: "Indiquez le coût d'achat (0 si l'article n'a rien coûté)" }]}
+                    >
                       <InputNumber
                         className="w-full"
                         style={{ width: '100%' }}
@@ -659,7 +680,7 @@ const AddProduct: React.FC = () => {
                       />
                     </Form.Item>
 
-                    <Form.Item name="price" label="Prix de vente unitaire" className="md:col-span-2" rules={[{ required: true }]}>
+                    <Form.Item name="price" label="Prix de vente unitaire" className="md:col-span-2" rules={[{ required: true, message: "Indiquez le prix de vente" }]}>
                       <InputNumber
                         className="w-full"
                         style={{ width: '100%' }}

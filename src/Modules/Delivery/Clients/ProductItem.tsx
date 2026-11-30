@@ -7,6 +7,8 @@ import { Conditioning } from './../NewDelivery';
 import { useTranslation } from 'react-i18next';
 import { contenuConditionnement, getConditioningId } from '../../../Components/admin/approvisonnement/conditioning';
 import ImageArticle from "../../../Components/ImageArticle";
+import { LigneConditionnement } from "../../../Components/admin/livaision/selectionproduct/Clients/ProductItem";
+import { symboleDevise } from "../../../devise";
 
 interface ProductItemProps {
   id: string;
@@ -32,7 +34,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   conditionconfig,
 }) => {
   const { t } = useTranslation();
-  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning } = useProductStore();
+  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning, updateConditioningPrice } = useProductStore();
   const { getProductById, updateProductQuantity, addProductConditioning, updateProductConditionedQuantity, removeProductConditioning } = useDeliveryStore();
 
   const [selectedConditioningId, setSelectedConditioningId] = useState<string | null>(null);
@@ -207,7 +209,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                     }} 
                     className="font-medium text-[#0F172A] cursor-pointer hover:underline flex items-center gap-1 text-red-500"
                    >
-                     {(price || 0).toLocaleString()} FCFA
+                     {(price || 0).toLocaleString()} {symboleDevise()}
                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                      </svg>
@@ -267,7 +269,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         <div className="flex items-center gap-4 pl-4 border-l border-gray-100 min-w-[120px] justify-end">
             <div className="text-right">
                 <div className="font-bold text-[#0F172A] text-lg">{(total || 0).toLocaleString()}</div>
-                <div className="text-xs text-gray-400">FCFA</div>
+                <div className="text-xs text-gray-400">{symboleDevise()}</div>
             </div>
             <Tooltip title={t('delivery.deliveryConfig.productRemove')}>
                  <button 
@@ -285,37 +287,24 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         <div className="mt-4 pt-3 border-t border-gray-50">
             {/* List of active conditionings */}
             <div className="space-y-2 mb-3">
-                {conditionconfig.map((config) => (
-                    <div key={getConditioningId(config.selectedConditioning._id)} className="flex items-center justify-between text-sm bg-gray-50 px-3 py-2 rounded-md">
-                        <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-700">{config.selectedConditioning.nom}</span>
-                            <span className="text-xs text-gray-400">({config.selectedConditioning.facteur} {t('delivery.deliveryConfig.productUnitShort')})</span>
-                        </div>
-                         <div className="flex items-center gap-3">
-                             <div className="flex items-center bg-white rounded border border-gray-200 h-7">
-                                  <button 
-                                    onClick={() => handleDecrementConditioned(getConditioningId(config.selectedConditioning._id))}
-                                    className="px-2 hover:bg-gray-100 text-gray-500"
-                                >-</button>
-                                  <span className="px-2 font-medium text-gray-700 min-w-[20px] text-center">{config.conditionedQuantity}</span>
-                                   <button 
-                                    onClick={() => handleIncrementConditioned(getConditioningId(config.selectedConditioning._id))}
-                                    disabled={
-                                        config.conditionedQuantity * config.selectedConditioning.facteur >=
-                                        maxIndividualStock - totalUsedUnits + config.conditionedQuantity * config.selectedConditioning.facteur
-                                      }
-                                    className="px-2 hover:bg-gray-100 text-gray-500"
-                                >+</button>
-                             </div>
-                             <button 
-                                onClick={() => handleRemoveConditioning(getConditioningId(config.selectedConditioning._id))}
-                                className="text-gray-400 hover:text-red-500"
-                            >
-                                <DeleteOutlined />
-                             </button>
-                         </div>
-                    </div>
-                ))}
+                {conditionconfig.map((config) => {
+                    const condId = getConditioningId(config.selectedConditioning._id);
+                    return (
+                        <LigneConditionnement
+                            key={condId}
+                            config={config}
+                            bloque={false}
+                            plusDesactive={
+                                config.conditionedQuantity * config.selectedConditioning.facteur >=
+                                maxIndividualStock - totalUsedUnits + config.conditionedQuantity * config.selectedConditioning.facteur
+                            }
+                            onMoins={() => handleDecrementConditioned(condId)}
+                            onPlus={() => handleIncrementConditioned(condId)}
+                            onRetirer={() => handleRemoveConditioning(condId)}
+                            onPrix={(prix) => updateConditioningPrice(id, condId, prix)}
+                        />
+                    );
+                })}
             </div>
 
             {/* Add new conditioning */}

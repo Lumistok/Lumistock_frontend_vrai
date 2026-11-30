@@ -1,6 +1,6 @@
 import { Bell, Play, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { getUrlServer } from "../../../configServer"; 
+import { getUrlServer } from "../../configServer";
 
 const Notification = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,7 +20,10 @@ const Notification = () => {
         }
       });
       
-      if (!response.ok) throw new Error("Erreur serveur");
+      if (!response.ok) {
+        const corps = await response.json().catch(() => null);
+        throw new Error(corps?.error || "Le résumé vocal n'a pas pu être préparé.");
+      }
       
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -45,11 +48,10 @@ const Notification = () => {
   return (
     <div className="relative">
       <div 
-        className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+        className="p-1 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
         onClick={() => setIsOpen(!isOpen)}
       >
         <Bell className="text-gray-600 w-6 h-6 cursor-pointer" />
-        <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
       </div>
 
       {isOpen && (

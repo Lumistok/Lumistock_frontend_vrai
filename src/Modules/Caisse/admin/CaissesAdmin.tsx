@@ -1,4 +1,6 @@
-// Suivi des caisses pour l'admin et le manager : caissiers, caisses ouvertes, fermetures et écarts, réglages.
+// Suivi des caisses : caissiers, caisses ouvertes, fermetures et écarts, réglages.
+// Admin et manager : tous les caissiers du magasin. Gérant : les caissiers de SA
+// boutique (il les crée ici ; ils vendent le stock que l'admin lui a remis).
 import { useMemo, useState } from "react";
 import { App, DatePicker, Drawer, Input, InputNumber, Select, Spin, Switch } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,6 +13,7 @@ import { api, argent, dateHeure, heure, messageErreur, symboleDevise } from "../
 import { Ecart, ResumeSessionCaisse } from "../MaCaisse";
 import { formatterMontant, parserMontant } from "../pos/OuvertureCaisse";
 import useCompteConnecte, { EVENEMENT_DROITS } from "../../../hooks/useCompteConnecte";
+import { estGerantConnecte } from "../../../espaceRole";
 
 function DetailSession({ session, onFermer, onMaj }: { session: SessionCaisse | null; onFermer: () => void; onMaj: () => void }) {
   const { message } = App.useApp();
@@ -73,6 +76,16 @@ export default function CaissesAdmin() {
   const [statut, setStatut] = useState<string | undefined>();
   const [plage, setPlage] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [choisie, setChoisie] = useState<SessionCaisse | null>(null);
+  const gerant = estGerantConnecte();
+  const [bascule, setBascule] = useState<string | null>(null);
+  const activer = async (id: string, actif: boolean) => {
+    setBascule(id);
+    try {
+      await api.activerCaissierGerant(id, actif);
+      message.success(actif ? "Compte du caissier réactivé." : "Compte du caissier désactivé.");
+      qc.invalidateQueries({ queryKey: ["caisse", "admin"] });
+    } catch (e) { message.error(messageErreur(e)); } finally { setBascule(null); }
+  };
 
   const equipe = useQuery({ queryKey: ["caisse", "admin", "caissiers"], queryFn: api.caissiers, refetchInterval: 60_000 });
   const parametres = useQuery({ queryKey: ["caisse", "admin", "parametres"], queryFn: api.parametres });
@@ -103,21 +116,42 @@ export default function CaissesAdmin() {
 
   const t = sessions.data?.totaux;
   const limite = equipe.data ? `${equipe.data.utilises} / ${equipe.data.limite}` : "…";
+  // Licence du magasin complète : aucun caissier de plus (ceux des gérants compris).
+  const licencePleine = !!equipe.data && equipe.data.utilises >= equipe.data.limite;
 
   return (
     <>
       <PageTitle>Caisses</PageTitle>
       <div className="mx-auto w-full max-w-[1400px] space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-500">Vos caissiers, leurs caisses du jour et les écarts de fermeture.</p>
+          <p className="text-sm text-slate-500">
+            {gerant
+              ? "Les caissiers de votre boutique : leurs caisses du jour, leurs ventes et les écarts de fermeture."
+              : "Vos caissiers, leurs caisses du jour et les écarts de fermeture."}
+          </p>
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-900 ring-1 ring-purple-200">Licence : {limite} caissiers</span>
-            <Link to="/admin/dashboard/users/addusersadmin"
-              className="inline-flex items-center gap-2 rounded-xl !bg-purple-950 px-3.5 py-2 text-sm font-semibold !text-white hover:!bg-purple-900">
-              <UserPlus size={16} /> Ajouter un caissier
-            </Link>
+            {gerant ? (
+              // Même fiche complète que chez l'admin (page dédiée).
+              <Link to="/dashboard/caissiers/nouveau"
+                className="inline-flex items-center gap-2 rounded-xl !bg-purple-950 px-3.5 py-2 text-sm font-semibold !text-white hover:!bg-purple-900">
+                <UserPlus size={16} /> Ajouter un caissier
+              </Link>
+            ) : (
+              <Link to="/admin/dashboard/users/addusersadmin"
+                className="inline-flex items-center gap-2 rounded-xl !bg-purple-950 px-3.5 py-2 text-sm font-semibold !text-white hover:!bg-purple-900">
+                <UserPlus size={16} /> Ajouter un caissier
+              </Link>
+            )}
           </div>
         </div>
+
+        {gerant && licencePleine && (
+          <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+            La licence du magasin est complète ({limite} caissiers) : demandez à l'administrateur de libérer une place
+            ou d'augmenter la licence pour ajouter un caissier à votre boutique.
+          </div>
+        )}
 
         {/* Caissiers et état de leur caisse */}
         {equipe.isLoading ? (
@@ -126,7 +160,17 @@ export default function CaissesAdmin() {
           <div className="flex flex-col items-center rounded-3xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-purple-100/70">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-50 text-purple-800"><Vault size={26} /></span>
             <p className="mt-3 font-semibold text-slate-800">Aucun caissier pour l'instant</p>
-            <p className="mt-1 max-w-md text-sm text-slate-500">Un caissier vend au comptoir depuis le stock du magasin et ne voit que ses propres ventes.</p>
+            <p className="mt-1 max-w-md text-sm text-slate-500">
+              {gerant
+                ? "Créez un caissier : il vendra au comptoir le stock de votre boutique, et vous suivrez sa caisse et ses ventes."
+                : "Un caissier vend au comptoir depuis le stock du magasin et ne voit que ses propres ventes."}
+            </p>
+            {gerant && (
+              <Link to="/dashboard/caissiers/nouveau"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl !bg-purple-950 px-4 py-2.5 text-sm font-semibold !text-white hover:!bg-purple-900">
+                <UserPlus size={16} /> Ajouter un caissier
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -136,6 +180,11 @@ export default function CaissesAdmin() {
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-slate-900">{c.nom}</p>
                     <p className="truncate text-xs text-slate-500">{c.email}</p>
+                    {!gerant && c.gerant_id && (
+                      <p className="mt-1 inline-flex rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-900 ring-1 ring-purple-200">
+                        Boutique de {c.gerant_nom || "un gérant"}
+                      </p>
+                    )}
                   </div>
                   {!c.actif ? (
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">Désactivé</span>
@@ -151,6 +200,12 @@ export default function CaissesAdmin() {
                   <div className="rounded-xl bg-slate-50 py-2"><p className="text-[11px] text-slate-500">Ventes du jour</p><p className="font-bold text-slate-900">{c.aujourdhui.ventes}</p></div>
                   <div className="col-span-2 rounded-xl bg-slate-50 py-2"><p className="text-[11px] text-slate-500">Chiffre d'affaires du jour</p><p className="font-bold text-slate-900">{argent(c.aujourdhui.chiffre_affaires)}</p></div>
                 </div>
+                {gerant && (
+                  <div className="mt-3 flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm">
+                    <span className="text-slate-600">{c.actif ? "Compte actif" : "Compte désactivé"}</span>
+                    <Switch size="small" checked={c.actif} loading={bascule === c.id} onChange={(v) => activer(c.id, v)} />
+                  </div>
+                )}
                 {c.session && (
                   <button onClick={() => setChoisie(c.session)} className="mt-3 flex w-full cursor-pointer items-center justify-between rounded-xl bg-purple-950 px-3 py-2.5 text-sm text-white hover:bg-purple-900">
                     <span>Espèces attendues</span><span className="font-bold">{argent(c.session.resume.especes_attendues)}</span>

@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { ConfigProvider, DatePicker, Spin, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { cheminsVente, estCaissier } from '../venteRole';
+import { cheminsVente, estCaissier, estGerant } from '../venteRole';
 
 const { RangePicker } = DatePicker;
 const PURPLE_950 = '#3b0764';
@@ -150,7 +150,7 @@ const SearchAndActionsBar: React.FC<SearchAndActionsBarProps> = ({
                         className="flex items-center gap-2 px-5 py-2.5 hover:opacity-90 !text-white rounded-xl font-bold text-sm shadow-lg shadow-purple-950/20 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 active:scale-95 whitespace-nowrap"
                     >
                         <Plus className="h-5 w-5" />
-                        <span className="hidden sm:inline">{estCaissier() ? 'Nouvelle vente' : t('admin.deliveries.actions.start')}</span>
+                        <span className="hidden sm:inline">{estCaissier() || estGerant() ? 'Nouvelle vente' : t('admin.deliveries.actions.start')}</span>
                     </Link>
                 </div>
             </div>
@@ -227,7 +227,7 @@ const SearchAndActionsBar: React.FC<SearchAndActionsBarProps> = ({
                                     ))}
                                 </select>
                             </div>
-                            {!estCaissier() && <>
+                            {!estCaissier() && !estGerant() && <>
                             <div>
                                 <label className={libelle}>{t('admin.deliveries.filters.driver')}</label>
                                 <select

@@ -8,6 +8,7 @@ import { getUrlServer } from '../../../configServer';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getConditioningId } from '../../../Components/admin/approvisonnement/conditioning';
+import { symboleDevise } from "../../../devise";
 
 const API_URL = getUrlServer()
 
@@ -34,7 +35,7 @@ export const ActionsSection: React.FC = () => {
 
     const totalAPayer = totalAmount + (is_dette_ancienne_active ? dette_ancienne : 0);
     if (statut_paiement !== 'non payé' && montant_paye > totalAPayer) {
-      message.error(`Le montant payé (${montant_paye.toLocaleString()} CFA) ne peut pas être supérieur au total à payer (${totalAPayer.toLocaleString()} CFA).`);
+      message.error(`Le montant payé (${montant_paye.toLocaleString()} ${symboleDevise()}) ne peut pas être supérieur au total à payer (${totalAPayer.toLocaleString()} ${symboleDevise()}).`);
       return;
     }
 
@@ -60,6 +61,7 @@ export const ActionsSection: React.FC = () => {
               produit_id: p.id,
               conditionnement_id: getConditioningId(config.selectedConditioning._id),
               quantite_conditionnement: config.conditionedQuantity,
+              ...(config.prixConditionnement != null && { prix_conditionnement: config.prixConditionnement }),
             })
           }
         })

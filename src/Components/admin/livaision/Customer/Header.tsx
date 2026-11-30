@@ -1,4 +1,6 @@
-import { Search, Filter, X, Trash2, UserPlus, ChevronRight, FileDown } from 'lucide-react';
+import React from 'react';
+import { Search, Filter, X, Trash2, UserPlus, ChevronRight } from 'lucide-react';
+import { espace } from "../../../../espaceRole";
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,17 +18,19 @@ interface FilterState {
 }
 
 interface HeaderProps {
-  onExport: () => void;
+  /** Menu « Exporter » (Excel, PDF, impression). */
+  menuExport: React.ReactNode;
   searchTerm: string;
   onSearch: (term: string) => void;
   filters: FilterState;
   onFilterChange: (filters: Partial<FilterState>) => void;
   onClearFilters: () => void;
-  onOpenCorbeille: () => void;
+  /** Absent : pas de bouton « Clients supprimés » (gérant). */
+  onOpenCorbeille?: () => void;
 }
 
 const Header = ({ 
-  onExport, 
+  menuExport,
   searchTerm, 
   onSearch, 
   filters, 
@@ -66,15 +70,7 @@ const Header = ({
 
         {/* Boutons d'action */}
         <div className="w-full sm:w-auto flex flex-wrap items-center gap-2.5">
-          <Tooltip title="Exporter la liste des clients (Excel)">
-            <button
-              onClick={onExport}
-              className="group flex items-center gap-2 px-4 py-2.5 text-[#3b0764] bg-white hover:bg-purple-50 rounded-xl transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm"
-            >
-              <FileDown className="w-4 h-4" />
-              <span className="hidden sm:inline">Exporter Excel</span>
-            </button>
-          </Tooltip>
+          {menuExport}
 
           <button 
             onClick={() => setShowFilters(!showFilters)}
@@ -94,6 +90,7 @@ const Header = ({
           </button>
 
           
+          {onOpenCorbeille && (
           <Tooltip title="Voir les clients supprimés (restaurables)">
             <button
               onClick={onOpenCorbeille}
@@ -103,9 +100,10 @@ const Header = ({
               <Trash2 className="h-5 w-5 group-hover:scale-110 transition-transform" />
             </button>
           </Tooltip>
+          )}
           
           <Link 
-            to="/admin/dashboard/customers/addusers"
+            to={espace().nouveauClient}
             // Couleur en style direct : le style global d'antd sur les liens <a>
             // écrase les classes bg-*.
             style={{ backgroundColor: '#3b0764', color: '#fff' }}

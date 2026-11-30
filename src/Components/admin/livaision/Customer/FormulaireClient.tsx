@@ -15,10 +15,11 @@ import TelephoneInternational, {
   nomPays,
   numeroInternational,
   numeroValide,
-  PAYS_PAR_DEFAUT,
+  paysParDefaut,
 } from "../livraisonfinal/TelephoneInternational";
 import VilleQuartier from "./VilleQuartier";
 import { useTvaMagasin } from "../selectionproduct/Clients/tva";
+import { symboleDevise } from "../../../../devise";
 
 export const PURPLE_950 = "#3b0764";
 const TAILLE_MAX_PHOTO = 5 * 1024 * 1024;
@@ -79,7 +80,7 @@ const montantCfa = {
   placeholder: "0",
   formatter: (v: number | string | undefined) => `${v ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, " "),
   parser: (v: string | undefined) => Number((v || "").replace(/\s|CFA/g, "")),
-  addonAfter: "CFA",
+  addonAfter: symboleDevise(),
 };
 
 const FormulaireClient: React.FC<Props> = ({ onCree, onAnnuler, compact = false, avecDette = true }) => {
@@ -95,7 +96,7 @@ const FormulaireClient: React.FC<Props> = ({ onCree, onAnnuler, compact = false,
   // Le pays du client est celui choisi avec son numéro (par défaut : pays du magasin).
   const [paysChoisi, setPaysChoisi] = useState(false);
   const [telephone, setTelephone] = useState<{ pays: CountryCode; chiffres: string }>({
-    pays: PAYS_PAR_DEFAUT,
+    pays: paysParDefaut(),
     chiffres: "",
   });
   const pays = telephone.pays;

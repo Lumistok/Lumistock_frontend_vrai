@@ -7,6 +7,7 @@ import { Product } from './types';
 import { fetchProducts } from './productService';
 import { Skeleton, Typography, Empty, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../devise";
 
 const { Text } = Typography;
 
@@ -95,7 +96,7 @@ const ProductsInventory: React.FC = () => {
             <div>
               <p className="text-base text-emerald-600 font-medium mb-1">{t('inventory.stats.totalValue')}</p>
               <h4 className="text-2xl font-bold text-emerald-900">
-                {stats.totalVal.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} FCFA
+                {stats.totalVal.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
               </h4>
               <p className="text-xs text-emerald-500 mt-1">{t('inventory.stats.valuationDesc')}</p>
             </div>

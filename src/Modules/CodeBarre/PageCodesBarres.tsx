@@ -33,9 +33,10 @@ import { CLE_CATALOGUE, useCatalogue, type ProduitCatalogue } from "./AssocierCo
 import { associerCode, chercherParCode, genererCodesManquants, messageErreur } from "./api";
 import { bipErreur, bipOk } from "./sons";
 import { ApercuEtiquettes, CodeBarreSvg, FORMATS, ZoneImpressionEtiquettes, type Etiquette } from "./Etiquettes";
+import { montantDevise } from "../../devise";
 
 const PURPLE_950 = "#3b0764";
-const prix = (n: number) => `${Math.round(n || 0).toLocaleString("fr-FR")} FCFA`;
+const prix = (n: number) => montantDevise(n || 0);
 const correspond = (p: ProduitCatalogue, q: string) =>
   !q ||
   p.nom.toLowerCase().includes(q) ||

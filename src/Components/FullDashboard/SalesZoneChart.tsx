@@ -14,6 +14,7 @@ import axios from 'axios';
 import { getUrlServer } from '../../../configServer';
 import { ArrowUpOutlined, DollarOutlined, BankOutlined, CreditCardOutlined } from '@ant-design/icons';
 import images from "@/assets/no_data.png";
+import { symboleDevise, decimalesDevise } from "../../devise";
 
 const { Text } = Typography;
 
@@ -145,10 +146,10 @@ const SalesZoneChart = () => {
               <Statistic
                 title="Total Dette Restante"
                 value={data?.total_dette || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#cf1322', fontWeight: 600, fontSize: '20px' }}
                 prefix={<ArrowUpOutlined />}
-                suffix="FCFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -157,10 +158,10 @@ const SalesZoneChart = () => {
               <Statistic
                 title="Total Montant Payé"
                 value={data?.total_paye || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#3f8600', fontWeight: 600, fontSize: '20px' }}
                 prefix={<DollarOutlined />}
-                suffix="FCFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -169,10 +170,10 @@ const SalesZoneChart = () => {
               <Statistic
                 title="Montant Total des Livraisons"
                 value={data?.total_montant || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#0958d9', fontWeight: 600, fontSize: '20px' }}
                 prefix={<CreditCardOutlined />}
-                suffix="FCFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -215,19 +216,19 @@ const SalesZoneChart = () => {
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-blue-500"></div> Total
                             </span>
-                            <span className="font-semibold text-gray-800">{params['Montant Total'].toLocaleString('fr-FR')} FCFA</span>
+                            <span className="font-semibold text-gray-800">{params['Montant Total'].toLocaleString('fr-FR')} {symboleDevise()}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-emerald-500"></div> Payé
                             </span>
-                            <span className="font-semibold text-gray-800">{params['Montant Payé'].toLocaleString('fr-FR')} FCFA</span>
+                            <span className="font-semibold text-gray-800">{params['Montant Payé'].toLocaleString('fr-FR')} {symboleDevise()}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-red-500"></div> Dette
                             </span>
-                            <span className="font-semibold text-gray-800">{params['Dette'].toLocaleString('fr-FR')} FCFA</span>
+                            <span className="font-semibold text-gray-800">{params['Dette'].toLocaleString('fr-FR')} {symboleDevise()}</span>
                           </div>
                           <Divider style={{ margin: '8px 0' }} />
                           <div className="flex justify-between items-center text-xs text-gray-400">

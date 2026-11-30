@@ -1,17 +1,18 @@
 // Cartes du tableau de bord admin : paiements, classements, créances, équipe, stock, ventes récentes, IA.
 import React from "react";
 import { Link } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import {
   Boxes, CheckCircle2, ChevronRight, CircleAlert, CircleDashed, CreditCard, HandCoins, Phone,
-  Receipt, Sparkles, Trophy, UserRound, UsersRound,
+  Receipt, RefreshCw, Sparkles, Trophy, UserRound, UsersRound,
 } from "lucide-react";
 import type { VueMagasin } from "./api";
-import { fetchConseilsIA, messageErreurServeur } from "./api";
+import { fetchConseilsIA, fetchDerniereAnalyseIA, messageErreurServeur } from "./api";
 import { Barre, Carte, MessageVide } from "../../dashboard/ui";
 import { COULEURS, formatMontant, formatNombre } from "../../dashboard/theme";
 import { useTextes } from "./textes";
+import { espace } from "../../../espaceRole";
 
 const lienFin = "inline-flex items-center text-sm font-semibold !text-purple-950 hover:!text-purple-700";
 
@@ -129,7 +130,7 @@ export const TopClientsCard: React.FC<{ data: VueMagasin }> = ({ data }) => {
         </ol>
       )}
       <div className="mt-4 border-t border-slate-100 pt-3">
-        <Link to="/admin/dashboard/customers" className={lienFin}>{t.voir} <ChevronRight size={16} /></Link>
+        <Link to={espace().clients} className={lienFin}>{t.voir} <ChevronRight size={16} /></Link>
       </div>
     </Carte>
   );
@@ -197,13 +198,16 @@ export const StockCard: React.FC<{ data: VueMagasin }> = ({ data }) => {
     { libelle: t.produitsRef, valeur: formatNombre(s.produits), alerte: false },
     { libelle: t.ruptures, valeur: formatNombre(s.ruptures), alerte: s.ruptures > 0 },
     { libelle: t.stockBas, valeur: formatNombre(s.stock_bas), alerte: s.stock_bas > 0 },
-    { libelle: t.perimes, valeur: formatNombre(s.perimes), alerte: s.perimes > 0 },
-    { libelle: t.bientot, valeur: formatNombre(s.bientot_perimes), alerte: s.bientot_perimes > 0 },
+    // Le gérant ne suit pas les dates de péremption de son stock.
+    ...(data.gerant ? [] : [
+      { libelle: t.perimes, valeur: formatNombre(s.perimes), alerte: s.perimes > 0 },
+      { libelle: t.bientot, valeur: formatNombre(s.bientot_perimes), alerte: s.bientot_perimes > 0 },
+    ]),
   ];
   return (
     <Carte titre={t.stock} sousTitre={t.stockSous} icone={<Boxes size={18} />}>
       <div className="mb-4 rounded-xl bg-purple-50/60 p-3">
-        <p className="text-xs text-slate-500">{t.valeurStock}</p>
+        <p className="text-xs text-slate-500">{data.gerant ? "Valeur (prix de vente)" : t.valeurStock}</p>
         <p className="text-xl font-bold text-purple-950">{formatMontant(s.valeur, data.magasin.devise)}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -221,7 +225,7 @@ export const StockCard: React.FC<{ data: VueMagasin }> = ({ data }) => {
         <ul className="divide-y divide-slate-100">
           {s.a_reapprovisionner.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-              <Link to={`/admin/dashboard/produits_approvisionnements/add_product/productdetail/${p.id}`}
+              <Link to={espace().articleDetail(p.id)}
                 className="min-w-0 truncate text-sm !text-slate-800 hover:!text-purple-800">{p.nom}</Link>
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                 p.quantite <= 0 ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
@@ -246,12 +250,12 @@ export const VentesRecentesCard: React.FC<{ data: VueMagasin }> = ({ data }) => 
     statut === "payé" ? "bg-green-50 text-green-800" : statut === "partiellement payé" ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700";
   return (
     <Carte titre={t.recentes} icone={<Receipt size={18} />}
-      action={<Link to="/admin/dashboard/deliverys" className={lienFin}>{t.toutes} <ChevronRight size={16} /></Link>}>
+      action={<Link to={espace().ventes} className={lienFin}>{t.toutes} <ChevronRight size={16} /></Link>}>
       {data.ventes_recentes.length === 0 ? <MessageVide texte={t.aucuneVente} /> : (
         <ul className="divide-y divide-slate-100">
           {data.ventes_recentes.map((v) => (
             <li key={v.id}>
-              <Link to={`/admin/dashboard/deliverys/detaillivrason/${v.id}`}
+              <Link to={espace().venteDetail(v.id)}
                 className="flex items-center justify-between gap-3 py-2.5 !text-slate-800 hover:!text-purple-900">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{v.client}</p>
@@ -281,42 +285,64 @@ export const VentesRecentesCard: React.FC<{ data: VueMagasin }> = ({ data }) => 
 
 export const ConseilsIACard: React.FC = () => {
   const { t, locale } = useTextes();
-  const analyse = useMutation({ mutationFn: (forcer: boolean) => fetchConseilsIA(forcer) });
-  const resultat = analyse.data;
+  const queryClient = useQueryClient();
+  const CLE_ANALYSE_IA = cleAnalyseIA();
+  // Dernière analyse déjà faite : réaffichée en revenant sur la page, sans appel à l'IA.
+  const derniere = useQuery({
+    queryKey: CLE_ANALYSE_IA,
+    queryFn: fetchDerniereAnalyseIA,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const analyse = useMutation({
+    mutationFn: (forcer: boolean) => fetchConseilsIA(forcer),
+    // La nouvelle analyse remplace l'ancienne seulement une fois arrivée.
+    onSuccess: (donnees) => queryClient.setQueryData(CLE_ANALYSE_IA, donnees),
+  });
+  // Pendant une relance ou après un échec, l'analyse précédente reste affichée.
+  const resultat = derniere.data ?? null;
   return (
     <Carte titre={t.ia} sousTitre={t.iaSous} icone={<Sparkles size={18} />}
       action={
         <button type="button" onClick={() => analyse.mutate(Boolean(resultat))} disabled={analyse.isPending}
           className="inline-flex h-9 items-center gap-2 rounded-xl bg-purple-950 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-purple-900 disabled:opacity-60">
-          <Sparkles size={15} /> {analyse.isPending ? t.iaChargement : resultat ? t.iaRelancer : t.iaBouton}
+          {analyse.isPending ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+          {analyse.isPending ? t.iaChargement : resultat ? t.iaRelancer : t.iaBouton}
         </button>
       }>
       {analyse.isError && (
         // Message exact du serveur : IA non configurée, fournisseur indisponible…
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <CircleAlert size={17} className="mt-0.5 shrink-0" />
           <span>{messageErreurServeur(analyse.error, t.iaErreur)}</span>
         </div>
       )}
-      {analyse.isPending && (
+      {analyse.isPending && !resultat && (
         <div className="space-y-2">
           {[90, 75, 82, 60].map((l) => <div key={l} className="h-3 animate-pulse rounded bg-slate-100" style={{ width: `${l}%` }} />)}
         </div>
       )}
-      {resultat && !analyse.isPending && (
-        <>
+      {resultat && (
+        <div aria-busy={analyse.isPending}>
           <p className="mb-3 text-xs text-slate-400">
             {t.iaGenereLe(new Date(resultat.genere_le).toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}
             {resultat.depuis_cache && ` · ${t.iaCache}`}
           </p>
-          <div className="max-w-none text-sm leading-relaxed text-slate-700 [&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-purple-950 [&_h2:first-child]:mt-0 [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1.5 [&_strong]:text-slate-900 [&_ul]:list-disc [&_ul]:pl-5">
+          {analyse.isPending && (
+            <p className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">{t.iaMiseAJour}</p>
+          )}
+          <div className={`max-w-none text-sm leading-relaxed text-slate-700 transition-opacity [&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-purple-950 [&_h2:first-child]:mt-0 [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1.5 [&_strong]:text-slate-900 [&_ul]:list-disc [&_ul]:pl-5 ${analyse.isPending ? "opacity-50" : ""}`}>
             <ReactMarkdown>{resultat.insights}</ReactMarkdown>
           </div>
-        </>
+        </div>
       )}
       <div className="mt-3">
-        <Link to="/admin/dashboard/ia" className={lienFin}>{t.iaDiscuter} <ChevronRight size={16} /></Link>
+        <Link to={espace().ia} className={lienFin}>{t.iaDiscuter} <ChevronRight size={16} /></Link>
       </div>
     </Carte>
   );
 };
+
+/** Clé React Query de la dernière analyse de l'IA, propre au compte connecté
+ * (lue à chaque rendu : un autre compte ouvert dans l'onglet a sa propre analyse). */
+const cleAnalyseIA = () => ["ia", "analyse", localStorage.getItem("role"), localStorage.getItem("email")] as const;

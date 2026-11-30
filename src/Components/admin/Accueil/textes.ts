@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 const fr = {
   salutation: (heure: number): string => (heure < 5 ? "Bonsoir" : heure < 18 ? "Bonjour" : "Bonsoir"),
-  roles: { admin: "Administrateur", manager: "Manager" } as Record<string, string>,
+  roles: { admin: "Administrateur", manager: "Manager", gerant: "Gérant", livreur: "Gérant" } as Record<string, string>,
   sousTitre: "Voici l'essentiel de votre magasin aujourd'hui.",
   actions: {
     vente: "Nouvelle vente",
@@ -81,19 +81,40 @@ const fr = {
   },
   ohada: {
     badge: "Espace OHADA",
-    titre: "Conçu pour l'espace OHADA, prêt pour toute l'Afrique",
+    titre: "Conçu pour l'espace OHADA, ouvert au monde entier",
     intro: (n: number) =>
       `Lumistock applique les règles comptables et fiscales des 17 États membres de l'OHADA. Au Cameroun, au Sénégal, en Côte d'Ivoire ou en RD Congo, la même application tient vos ventes, votre stock et votre comptabilité selon les règles de votre pays — et la TVA est déjà configurée pour ${n} pays.`,
     piliers: [
       { titre: "Comptabilité SYSCOHADA révisé", texte: "Journal en partie double, balance, compte de résultat et bilan de clôture, avec les comptes du plan OHADA : 701 Ventes, 601 Achats, 411 Clients, 401 Fournisseurs, 4431 TVA facturée." },
       { titre: "La TVA de chaque pays", texte: "Le taux du pays du magasin s'applique tout seul : 19,25 % au Cameroun, 18 % en Côte d'Ivoire et au Sénégal, 16 % en RD Congo… TVA collectée et TVA déductible sont suivies." },
-      { titre: "Franc CFA et autres devises", texte: "Montants en FCFA BEAC (XAF) ou BCEAO (XOF) arrondis à l'unité, et aussi franc guinéen, franc comorien, euro, dollar…" },
-      { titre: "Les paiements d'ici", texte: "Espèces, Orange Money, MTN Mobile Money et virement, ventes à crédit et relances des clients par SMS. Application en français et en anglais." },
+      { titre: "Franc CFA et autres devises", texte: "Montants en FCFA BEAC (XAF) ou BCEAO (XOF) arrondis à l'unité, et dans la monnaie de tout autre pays : franc guinéen, naira, euro, dollar…" },
+      { titre: "Les paiements d'ici", texte: "Espèces, Orange Money, MTN Mobile Money et virement, ventes à crédit et relances des clients par SMS. Application en 6 langues : français, anglais, espagnol, allemand, chinois et arabe." },
       { titre: "Un stock juste", texte: "Valorisation au coût moyen pondéré (CMUP), FIFO ou LIFO, alertes de rupture et de péremption, stock confié aux gérants suivi à part." },
       { titre: "Des comptes verrouillés", texte: "Un exercice clôturé ne peut plus être modifié : vos chiffres restent fiables pour le fisc, la banque et vos associés." },
     ],
     pays: "Les 17 États membres",
     votrePays: "votre pays",
+  },
+  // Magasin hors de l'espace OHADA : ce que l'application règle pour son pays.
+  international: {
+    badge: "International",
+    titre: "Votre magasin, aux règles de votre pays",
+    intro: (pays: string) =>
+      `Lumistock s'adapte au pays du magasin (${pays}) : monnaie, taux de TVA, fuseau horaire et indicatif téléphonique sont réglés automatiquement et restent modifiables.`,
+    reglages: "Réglages de votre pays",
+    monnaie: "Monnaie",
+    tva: "TVA",
+    tvaASaisir: "À saisir dans les réglages fiscaux",
+    fuseau: "Fuseau horaire",
+    indicatif: "Indicatif téléphonique",
+    piliers: [
+      { titre: "Comptabilité en partie double", texte: "Journal, balance, compte de résultat et bilan de clôture tenus à chaque vente, achat et charge. Le plan de comptes suit la numérotation SYSCOHADA (701 Ventes, 601 Achats, 411 Clients, 401 Fournisseurs) : faites-le valider par votre comptable." },
+      { titre: "La TVA de votre pays", texte: "Le taux standard de votre pays s'applique tout seul (20 % en France, 19 % en Allemagne…), ou celui que vous saisissez dans les réglages fiscaux. TVA collectée et TVA déductible sont suivies." },
+      { titre: "Votre monnaie", texte: "Tous les montants dans la monnaie de votre pays, avec ses décimales : euro, dollar, livre sterling, yen, franc suisse…" },
+      { titre: "Paiements et relances", texte: "Espèces, mobile money et virement, ventes à crédit et relances des clients par SMS ou email. Application en 6 langues : français, anglais, espagnol, allemand, chinois et arabe." },
+      { titre: "Un stock juste", texte: "Valorisation au coût moyen pondéré (CMUP), FIFO ou LIFO, alertes de rupture et de péremption, stock confié aux gérants suivi à part." },
+      { titre: "Des comptes verrouillés", texte: "Un exercice clôturé ne peut plus être modifié : vos chiffres restent fiables pour le fisc, la banque et vos associés." },
+    ],
   },
 };
 
@@ -101,7 +122,7 @@ type Textes = typeof fr;
 
 const en: Textes = {
   salutation: (heure) => (heure < 5 ? "Good evening" : heure < 12 ? "Good morning" : heure < 18 ? "Good afternoon" : "Good evening"),
-  roles: { admin: "Administrator", manager: "Manager" },
+  roles: { admin: "Administrator", manager: "Manager", gerant: "Store manager", livreur: "Store manager" },
   sousTitre: "Here is what matters in your store today.",
   actions: { vente: "New sale", produit: "Add a product", client: "New customer", appro: "Restock" },
   septJours: "Last 7 days",
@@ -169,19 +190,39 @@ const en: Textes = {
   },
   ohada: {
     badge: "OHADA area",
-    titre: "Built for the OHADA area, ready for all of Africa",
+    titre: "Built for the OHADA area, open to the whole world",
     intro: (n) =>
       `Lumistock applies the accounting and tax rules of the 17 OHADA member states. In Cameroon, Senegal, Côte d'Ivoire or DR Congo, the same app keeps your sales, stock and accounts according to your country's rules — and VAT is already set up for ${n} countries.`,
     piliers: [
       { titre: "Revised SYSCOHADA accounting", texte: "Double-entry journal, trial balance, income statement and closing balance sheet, with OHADA chart accounts: 701 Sales, 601 Purchases, 411 Customers, 401 Suppliers, 4431 VAT invoiced." },
       { titre: "Each country's VAT", texte: "The store's country rate applies automatically: 19.25 % in Cameroon, 18 % in Côte d'Ivoire and Senegal, 16 % in DR Congo… Collected and deductible VAT are tracked." },
-      { titre: "CFA franc and other currencies", texte: "Amounts in BEAC (XAF) or BCEAO (XOF) CFA francs rounded to the unit, plus Guinean franc, Comorian franc, euro, dollar…" },
-      { titre: "Local payments", texte: "Cash, Orange Money, MTN Mobile Money and bank transfer, credit sales and SMS reminders to customers. App in French and English." },
+      { titre: "CFA franc and other currencies", texte: "Amounts in BEAC (XAF) or BCEAO (XOF) CFA francs rounded to the unit, and in any other country's currency: Guinean franc, naira, euro, dollar…" },
+      { titre: "Local payments", texte: "Cash, Orange Money, MTN Mobile Money and bank transfer, credit sales and SMS reminders to customers. App in 6 languages: French, English, Spanish, German, Chinese and Arabic." },
       { titre: "Accurate stock", texte: "Weighted average cost (CMUP), FIFO or LIFO valuation, stock-out and expiry alerts, stock held by store keepers tracked separately." },
       { titre: "Locked accounts", texte: "A closed fiscal year can no longer be changed: your figures stay reliable for tax authorities, banks and partners." },
     ],
     pays: "The 17 member states",
     votrePays: "your country",
+  },
+  international: {
+    badge: "International",
+    titre: "Your store, under your country's rules",
+    intro: (pays) =>
+      `Lumistock adapts to the store's country (${pays}): currency, VAT rate, time zone and dialling code are set automatically and can still be changed.`,
+    reglages: "Your country settings",
+    monnaie: "Currency",
+    tva: "VAT",
+    tvaASaisir: "To enter in the tax settings",
+    fuseau: "Time zone",
+    indicatif: "Dialling code",
+    piliers: [
+      { titre: "Double-entry accounting", texte: "Journal, trial balance, income statement and closing balance sheet kept with every sale, purchase and expense. The chart of accounts follows SYSCOHADA numbering (701 Sales, 601 Purchases, 411 Customers, 401 Suppliers): have it checked by your accountant." },
+      { titre: "Your country's VAT", texte: "Your country's standard rate applies automatically (20 % in France, 19 % in Germany…), or the one you enter in the tax settings. Collected and deductible VAT are tracked." },
+      { titre: "Your currency", texte: "All amounts in your country's currency, with its decimals: euro, dollar, pound sterling, yen, Swiss franc…" },
+      { titre: "Payments and reminders", texte: "Cash, mobile money and bank transfer, credit sales and customer reminders by SMS or email. App in 6 languages: French, English, Spanish, German, Chinese and Arabic." },
+      { titre: "Accurate stock", texte: "Weighted average cost (CMUP), FIFO or LIFO valuation, stock-out and expiry alerts, stock held by store keepers tracked separately." },
+      { titre: "Locked accounts", texte: "A closed fiscal year can no longer be changed: your figures stay reliable for tax authorities, banks and partners." },
+    ],
   },
 };
 

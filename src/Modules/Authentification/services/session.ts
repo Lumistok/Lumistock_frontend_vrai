@@ -4,6 +4,8 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { jwtDecode } from "jwt-decode";
 import { getUrlServer } from "../../../configServer";
+import { oublierDeviseMagasin } from "../../../devise";
+import { oublierTvaMagasin } from "../../../Components/admin/livaision/selectionproduct/Clients/tva";
 
 // Clés liées à la session. La déconnexion n'efface que celles-ci : la langue
 // et le thème choisis par l'utilisateur sont conservés.
@@ -16,6 +18,9 @@ export const CLES_SESSION = [
   "logo_magasin",
   "magasin_id",
   "user_id",
+  "devise_magasin",
+  "indicatif_magasin",
+  "pays_magasin",
 ];
 
 // Un access token est renouvelé quand il lui reste moins de 2 minutes.
@@ -23,6 +28,8 @@ const MARGE_RENOUVELLEMENT = 120;
 
 export const effacerSession = () => {
   CLES_SESSION.forEach((cle) => localStorage.removeItem(cle));
+  oublierDeviseMagasin();
+  oublierTvaMagasin();
 };
 
 /** Secondes avant expiration d'un token (négatif s'il est expiré). */

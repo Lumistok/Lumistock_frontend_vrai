@@ -14,6 +14,7 @@ import {
 } from "antd";
 import { CheckCircleFilled, TagOutlined } from "@ant-design/icons";
 import { getUrlServer } from "../../../configServer";
+import { symboleDevise } from "../../../devise";
 
 const APP_COLOR = "#3b1558";
 const APP_COLOR_LIGHT = "#f5f0fa";
@@ -160,7 +161,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
               </div>
               <div className="px-4 py-3 rounded-xl bg-gray-50">
                 <p className="text-xs text-gray-500 mb-0">Prix normal</p>
-                <p className="font-bold mb-0 text-lg text-gray-800">{nombre(price)} CFA</p>
+                <p className="font-bold mb-0 text-lg text-gray-800">{nombre(price)} {symboleDevise()}</p>
               </div>
             </div>
 
@@ -208,7 +209,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
                   <InputNumber
                     min={0}
                     style={{ width: "100%" }}
-                    addonAfter="CFA"
+                    addonAfter={symboleDevise()}
                     formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
                     parser={(value) => value!.replace(/\s?/g, "") as any}
                   />
@@ -222,7 +223,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
                   </span>
                   <span className="text-gray-600">
                     Recette attendue{" "}
-                    <span className="font-semibold text-purple-950">{nombre(quantite * prixSolde)} CFA</span>
+                    <span className="font-semibold text-purple-950">{nombre(quantite * prixSolde)} {symboleDevise()}</span>
                   </span>
                 </div>
               )}

@@ -6,6 +6,7 @@ import MultiLineChart from "../../component/MultiLineChart";
 import { getUrlServer } from "../../../configServer";
 import { Spin, Alert } from "antd";
 import { useTranslation } from "react-i18next";
+import { symboleDevise } from "../../../devise";
 
 interface LossDetails {
   returns_value: number;
@@ -151,7 +152,7 @@ function Globalmulti() {
                 {t("admin.dashboard.stats.total", { defaultValue: "Total CA" })}
               </span>
               <span className="text-sm font-black text-slate-900">
-                {data.global_stats.total_revenue.toLocaleString()} CFA
+                {data.global_stats.total_revenue.toLocaleString()} {symboleDevise()}
               </span>
             </div>
           </div>
@@ -172,7 +173,7 @@ function Globalmulti() {
             Impact Retours
           </p>
           <p className="text-lg font-black text-blue-900">
-            {data?.global_stats.total_returns_loss.toLocaleString()} CFA
+            {data?.global_stats.total_returns_loss.toLocaleString()} {symboleDevise()}
           </p>
         </div>
         <div className="bg-rose-50/50 p-3 rounded-xl border border-rose-100/50">
@@ -180,7 +181,7 @@ function Globalmulti() {
             Impayés Cumulés
           </p>
           <p className="text-lg font-black text-rose-900">
-            {data?.global_stats.total_unpaid.toLocaleString()} CFA
+            {data?.global_stats.total_unpaid.toLocaleString()} {symboleDevise()}
           </p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">

@@ -19,7 +19,7 @@ export default function EtatCaisse() {
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Caisse ouverte depuis {heure(session.ouverte_le)}
             </span>
             <span className="block truncate text-xs text-slate-500">
-              Espèces attendues : {argent(session.resume.especes_attendues)}
+              {ctx.boutique ? `${ctx.boutique.nom} · ` : ""}Espèces attendues : {argent(session.resume.especes_attendues)}
             </span>
           </NavLink>
         ) : (
@@ -27,7 +27,9 @@ export default function EtatCaisse() {
             <span className="flex items-center gap-2 text-sm font-semibold !text-amber-800">
               <span className="h-2 w-2 rounded-full bg-amber-500" /> Caisse fermée
             </span>
-            <span className="block truncate text-xs text-slate-500">Ouvrez-la pour commencer à vendre</span>
+            <span className="block truncate text-xs text-slate-500">
+              {ctx.boutique ? `${ctx.boutique.nom} · ` : ""}Ouvrez-la pour commencer à vendre
+            </span>
           </NavLink>
         ))}
     </div>

@@ -1,6 +1,7 @@
-import { ReactNode } from 'react';
+import { Fragment, ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { effacerSession } from './services/session';
+import { useDeviseMagasin } from '../../devise';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -11,6 +12,9 @@ interface ProtectedRouteProps {
 const ProtectedRoute = ({ children, allowedRoles, requiresAuth = true }: ProtectedRouteProps) => {
   const token = localStorage.getItem('access_token');
   const role = localStorage.getItem('role');
+  // Monnaie du magasin (FCFA, €…) : les écrans s'affichent à nouveau quand
+  // elle est connue (une seule fois, à la première page après la connexion).
+  const devise = useDeviseMagasin();
 
   // Si la route demande une authentification et qu'il n'y a pas de token
   if (requiresAuth && !token) {
@@ -37,7 +41,7 @@ const ProtectedRoute = ({ children, allowedRoles, requiresAuth = true }: Protect
     }
   }
 
-  return children;
+  return <Fragment key={devise}>{children}</Fragment>;
 };
 
 export default ProtectedRoute;

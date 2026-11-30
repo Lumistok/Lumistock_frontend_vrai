@@ -115,14 +115,9 @@ const DeliveryReportPage: React.FC = () => {
           </div>
         </div>
         <div className="rounded-3xl border border-purple-100 bg-white p-3 shadow-sm sm:p-5">
-          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="rapports-onglets" destroyOnHidden />
+          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="onglets-lumistock" destroyOnHidden />
         </div>
       </div>
-      <style>{`
-        .rapports-onglets .ant-tabs-nav { margin-bottom: 20px; }
-        .rapports-onglets .ant-tabs-tab { padding: 10px 4px; font-weight: 600; }
-        .rapports-onglets .ant-tabs-tab:not(.ant-tabs-tab-active) .ant-tabs-tab-btn { color: #64748b; }
-      `}</style>
     </ConfigProvider>
   );
 };

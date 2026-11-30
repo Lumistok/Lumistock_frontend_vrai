@@ -6,6 +6,7 @@ import { Table, Card, Select, Tag, Spin } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import images from "@/assets/no_data.png";
+import { symboleDevise } from "../../../../devise";
 
 const { Option } = Select;
 
@@ -104,7 +105,7 @@ const PaymentFiltering: React.FC<PaymentFilteringProps> = ({
       dataIndex: "montant_total",
       key: "montant_total",
       render: (amount) => (
-        <span className="font-bold">{amount?.toLocaleString() || 0} CFA</span>
+        <span className="font-bold">{amount?.toLocaleString() || 0} {symboleDevise()}</span>
       ),
     },
     {
@@ -197,7 +198,7 @@ const PaymentFiltering: React.FC<PaymentFilteringProps> = ({
                   {data?.total_general !== undefined
                     ? data.total_general.toLocaleString()
                     : "0"}{" "}
-                  CFA
+                  {symboleDevise()}
                 </span>
               </div>
             </div>

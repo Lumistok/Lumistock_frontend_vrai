@@ -2327,5 +2327,13 @@
     "partout": "Mich auch auf allen anderen Geräten abmelden",
     "confirmer": "Abmelden",
     "annuler": "Abbrechen"
+  },
+  "pagination": {
+    "items": "Verkaufte Artikel",
+    "others": "weitere",
+    "perPage": "/ Seite",
+    "table": "Tabelle",
+    "cards": "Karten",
+    "range": "{{start}}–{{end}} von {{total}}"
   }
 }

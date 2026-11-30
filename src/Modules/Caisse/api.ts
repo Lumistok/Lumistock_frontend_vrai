@@ -62,7 +62,11 @@ export interface ContexteCaisse {
   tva: { taux: number | null; pays: string | null };
   client_de_passage_id: string;
   session: SessionCaisse | null;
+  /** Caissier d'un gérant : la boutique dont il vend le stock. */
+  boutique?: Boutique | null;
 }
+
+export interface Boutique { gerant_id: string; gerant: string; nom: string; ville?: string | null; telephone?: string | null }
 
 export interface LigneVente {
   produit_id: string; nom: string; quantite: number; prix_unitaire: number; total: number;
@@ -87,7 +91,7 @@ export interface Apercu {
   a_encaisser: number; articles: number;
 }
 
-export type Periode = "jour" | "semaine" | "mois" | "personnalisee";
+export type Periode = "jour" | "semaine" | "mois" | "annee" | "personnalisee";
 export interface Statistiques {
   periode: { type: Periode; debut: string; fin: string };
   kpis: {
@@ -96,7 +100,9 @@ export interface Statistiques {
     variations: { chiffre_affaires: number | null; ventes: number | null; panier_moyen: number | null };
   };
   modes: ModeResume[];
-  serie: { granularite: "heure" | "jour"; points: { cle: string; libelle: string; chiffre_affaires: number; ventes: number }[] };
+  serie: { granularite: "heure" | "jour" | "mois"; points: { cle: string; libelle: string; chiffre_affaires: number; ventes: number }[] };
+  /** Années où le caissier a vendu (filtre « Année »), la plus récente d'abord. */
+  annees?: number[];
   top_produits: { produit_id: string; nom: string; quantite: number; chiffre_affaires: number }[];
   credits: { total: number; clients: { client_id: string; nom: string; reste: number }[] };
 }
@@ -133,7 +139,7 @@ export const api = {
   }> => (await axios.get(url("/ventes"), { ...entetes(), params })).data,
   vente: async (id: string): Promise<VenteCaisse> => (await axios.get(url(`/ventes/${id}`), entetes())).data,
   /** Admin / manager : ticket d'une vente du magasin (vente + en-tête du magasin). */
-  ticket: async (id: string): Promise<{ vente: VenteCaisse; magasin: ContexteCaisse["magasin"] }> =>
+  ticket: async (id: string): Promise<{ vente: VenteCaisse; magasin: ContexteCaisse["magasin"]; boutique?: Boutique | null }> =>
     (await axios.get(url(`/tickets/${id}`), entetes())).data,
   encaisser: async (id: string, montant: number, methode: ModePaiement): Promise<VenteCaisse> =>
     (await axios.post(url(`/ventes/${id}/paiement`), { montant, methode }, entetes())).data,
@@ -157,9 +163,17 @@ export const api = {
     (await axios.put(url("/parametres"), { remises_autorisees }, entetes())).data as ContexteCaisse["parametres"],
   caissiers: async (): Promise<{
     caissiers: { id: string; nom: string; email: string; actif: boolean; session: SessionCaisse | null;
+      telephone?: string | null; gerant_id?: string | null; gerant_nom?: string | null;
       aujourdhui: { chiffre_affaires: number; ventes: number; articles: number; panier_moyen: number } }[];
     limite: number; utilises: number;
   }> => (await axios.get(url("/caissiers"), entetes())).data,
+  // Gérant : ses caissiers (ils vendent le stock de sa boutique).
+  // Même fiche que la création d'un caissier par l'admin (voir equipe.ts › corpsDepuisForm).
+  creerCaissierGerant: async (data: object) =>
+    (await axios.post(`${getUrlServer()}/users/gerant/caissiers`, data, entetes())).data as
+      { message: string; user_id: string; invitation_envoyee?: boolean },
+  activerCaissierGerant: async (id: string, actif: boolean) =>
+    (await axios.put(`${getUrlServer()}/users/gerant/caissiers/${id}/actif`, { actif }, entetes())).data,
 };
 
 /* ------------------------------------------------------------------ */

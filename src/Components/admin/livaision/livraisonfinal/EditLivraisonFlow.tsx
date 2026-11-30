@@ -21,6 +21,7 @@ import {
 
 import { lignesFigees, regrouperLignesVente } from "./editionVente";
 import ArticlesFiges from "./ArticlesFiges";
+import { cheminsVente, stockVendable } from "../venteRole";
 
 
 const API_URL = getUrlServer();
@@ -142,7 +143,8 @@ const EditLivraisonFlow: React.FC = () => {
               size: l.unite || t("admin.deliveries.config.client.product.unit"),
               image: l.image || null,
               // Stock disponible pour cette vente : le magasin + ce que la vente a déjà pris.
-              quantite_magasin_initiale: (Number(l.quantite_magasin) || 0) + article.unitesDansLaVente,
+              // Stock disponible : celui du magasin, ou celui du gérant pour sa vente.
+              quantite_magasin_initiale: stockVendable(l) + article.unitesDansLaVente,
               conditionnements: suivi ? [] : article.conditionnements,
               suiviSerie: suivi,
               numerosSerie: [],
@@ -226,7 +228,7 @@ const EditLivraisonFlow: React.FC = () => {
       <div className="min-h-screen bg-white pb-16">
         <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3 text-sm font-medium sm:px-6">
           <Link
-            to="/admin/dashboard/deliverys"
+            to={cheminsVente().liste}
             style={{ backgroundColor: "#3b0764" }}
             className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold !text-white shadow-sm hover:opacity-90"
           >

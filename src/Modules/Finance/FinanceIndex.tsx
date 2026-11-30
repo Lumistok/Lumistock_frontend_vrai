@@ -190,7 +190,7 @@ const FinanceIndex: React.FC = () => {
             </span>
           )}
         </BarreFiltres>
-        <Tabs activeKey={onglet} onChange={changerOnglet} items={onglets} destroyInactiveTabPane />
+        <Tabs activeKey={onglet} onChange={changerOnglet} items={onglets} className="onglets-lumistock" destroyInactiveTabPane />
       </div>
     </ThemeFinance>
   );

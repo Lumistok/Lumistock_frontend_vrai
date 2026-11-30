@@ -13,6 +13,7 @@ import { Card, Result, Spin, Space, Typography } from 'antd';
 import { TrophyOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import images from "../../assets/no_data.png";
+import { symboleDevise } from "../../devise";
 
 const { Title, Text } = Typography;
 
@@ -101,7 +102,7 @@ const TopClients: React.FC = () => {
       id: item.client_id,
       name: item.nom ?? t('common.unknown', { defaultValue: 'Inconnu' }),
       initials: generateInitials(item.nom),
-      purchaseAmount: `${item.montant_total.toLocaleString().replace(/\s/g, '.')} CFA`,
+      purchaseAmount: `${item.montant_total.toLocaleString().replace(/\s/g, '.')} ${symboleDevise()}`,
       value: item.nombre_livraisons,
       avatarColor: avatarColors[index % avatarColors.length],
     }));

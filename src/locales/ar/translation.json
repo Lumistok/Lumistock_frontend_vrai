@@ -2327,5 +2327,13 @@
     "partout": "تسجيل خروجي أيضًا من كل أجهزتي الأخرى",
     "confirmer": "تسجيل الخروج",
     "annuler": "إلغاء"
+  },
+  "pagination": {
+    "items": "المواد المباعة",
+    "others": "أخرى",
+    "perPage": "/ صفحة",
+    "table": "جدول",
+    "cards": "بطاقات",
+    "range": "{{start}}–{{end}} من {{total}}"
   }
 }

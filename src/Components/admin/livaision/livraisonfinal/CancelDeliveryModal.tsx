@@ -10,12 +10,13 @@ import TelephoneInternational, {
   numeroValide,
 } from './TelephoneInternational';
 import { apiVente } from '../venteRole';
+import { montantDevise } from "../../../../devise";
 
 const PURPLE_950 = '#3b0764';
 const AVEC_REFERENCE: ModeRemboursement[] = ['om', 'momo', 'bancaire'];
 const AVEC_TELEPHONE: ModeRemboursement[] = ['om', 'momo'];
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR')} CFA`;
+const fmt = (n: number) => montantDevise(n || 0);
 
 // Message du serveur ({ error } ou { error: { champ: [...] } }) ou texte par défaut.
 const messageServeur = (error: unknown, defaut: string): string => {
@@ -42,7 +43,7 @@ interface CancelDeliveryModalProps {
 const CancelDeliveryModal: React.FC<CancelDeliveryModalProps> = ({ order, onCancel, onCancelled }) => {
   const aRendre = montantARendre(order);
   const creditRestitue = Number(order.montant_deduit_caisse) || 0;
-  const clientDePassage = !order.client?.nom || order.client.nom.toLowerCase() === 'autres';
+  const clientDePassage = !order.client?.nom || ['autres', 'client divers'].includes(order.client.nom.trim().toLowerCase());
 
   const [mode, setMode] = useState<ModeRemboursement>('especes');
   const [reference, setReference] = useState('');

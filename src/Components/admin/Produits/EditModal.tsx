@@ -19,7 +19,7 @@ import {
   Switch,
 } from "antd";
 import SaisieNumeros from "../../../Modules/NumerosSerie/SaisieNumeros";
-import { useSuiviSerieActif } from "../../../Modules/NumerosSerie/api";
+import { useNumerosDisponibles, useSuiviSerieActif } from "../../../Modules/NumerosSerie/api";
 import {
   PlusOutlined,
   DeleteOutlined,
@@ -90,6 +90,15 @@ const EditProduct: React.FC = () => {
   const coutSaisi = Form.useWatch("purchasePrice", form);
   const uniteSaisie = Form.useWatch("unit", form);
   const activationSerie = Boolean(suiviSerie) && !suiviInitial;
+  // Article déjà suivi : ses numéros en stock, et ceux qu'on ajoute ici.
+  const ajoutSerie = Boolean(suiviSerie) && suiviInitial;
+  const numerosSaisis: string[] = Form.useWatch("numeros_serie", form) || [];
+  const { data: enStock } = useNumerosDisponibles(suiviInitial ? id : undefined);
+  // Stock qui sera enregistré pour un article suivi : les numéros font la quantité.
+  const stockSerie = activationSerie ? numerosSaisis.length : stockInitial + (ajoutSerie ? numerosSaisis.length : 0);
+  useEffect(() => {
+    if (suiviSerie) form.setFieldValue("quantity", stockSerie);
+  }, [suiviSerie, stockSerie, form]);
 
   // States
   const [categories, setCategories] = useState<Category[]>([]);
@@ -299,11 +308,13 @@ const EditProduct: React.FC = () => {
       formData.append("quantite", values.quantity.toString());
       if (optionSerie || suiviInitial) {
         formData.append("suivi_serie", values.suivi_serie ? "true" : "false");
-        if (values.suivi_serie && !suiviInitial) {
+        // Activation : numéros des unités en stock ; déjà suivi : unités ajoutées.
+        if (values.suivi_serie && (!suiviInitial || (values.numeros_serie || []).length > 0)) {
           formData.append("numeros_serie", JSON.stringify(values.numeros_serie || []));
         }
       }
-      formData.append("categorie_id", values.category);
+      // Vide = catégorie retirée (et non le texte « undefined »).
+      formData.append("categorie_id", values.category || "");
       if (values.fournisseur) {
         formData.append("fournisseur_id", values.fournisseur);
       }
@@ -574,7 +585,7 @@ const EditProduct: React.FC = () => {
                 <Card title="Prix & Stock Initial" className="!rounded-xl shadow-sm border-gray-100">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                     <div className="flex flex-col">
-                      <Form.Item name="unit" label="Unité de mesure" rules={[{ required: true }]} className="!mb-2">
+                      <Form.Item name="unit" label="Unité de mesure" rules={[{ required: true, message: "Choisissez l'unité de mesure" }]} className="!mb-2">
                         <Select
                           placeholder="Sélectionner"
                           showSearch
@@ -619,8 +630,8 @@ const EditProduct: React.FC = () => {
                     <Form.Item
                       name="quantity"
                       label="Quantité (Stock)"
-                      rules={[{ required: true }]}
-                      extra={suiviSerie ? "Article suivi par numéro de série : le stock change par un approvisionnement ou une avarie." : undefined}
+                      rules={[{ required: true, message: "Indiquez la quantité (0 si aucun stock)" }]}
+                      extra={suiviSerie ? `Article suivi par numéro de série : le stock est le nombre de numéros (${stockSerie} après enregistrement).` : undefined}
                     >
                       <InputNumber className="w-full" min={0} placeholder="0" style={{ width: '100%' }} disabled={Boolean(suiviSerie)} />
                     </Form.Item>
@@ -636,19 +647,46 @@ const EditProduct: React.FC = () => {
                         >
                           <Switch disabled={!optionSerie && !suiviInitial} />
                         </Form.Item>
-                        {activationSerie && stockInitial > 0 && (
+                        {activationSerie && (
                           <Form.Item
                             name="numeros_serie"
-                            label={`Numéros de série des ${stockInitial} unité(s) en stock`}
+                            label="Numéros de série des unités en stock"
                             className="!mb-0"
+                            extra={
+                              numerosSaisis.length !== stockInitial
+                                ? `Le stock passera de ${stockInitial} à ${numerosSaisis.length} unité(s) : un numéro = une unité.`
+                                : `Un numéro par unité en stock (${stockInitial}).`
+                            }
                             rules={[{
-                              validator: (_, v: string[] = []) => v.length === stockInitial
+                              validator: (_, v: string[] = []) => v.length > 0
                                 ? Promise.resolve()
-                                : Promise.reject(new Error(`Saisissez ${stockInitial} numéro(s) : un par unité en stock.`)),
+                                : Promise.reject(new Error("Saisissez au moins un numéro de série (un par unité en stock).")),
                             }]}
                           >
-                            <SaisieNumeros attendu={stockInitial} />
+                            <SaisieNumeros />
                           </Form.Item>
+                        )}
+                        {ajoutSerie && (
+                          <>
+                            <div className="mb-3 text-xs text-slate-600">
+                              <span className="font-semibold text-purple-950">{enStock?.numeros.length ?? stockInitial} unité(s) en stock</span>
+                              {enStock && enStock.numeros.length > 0 && (
+                                <div className="mt-1.5 flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+                                  {enStock.numeros.map((n) => (
+                                    <span key={n} className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-purple-100">{n}</span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <Form.Item
+                              name="numeros_serie"
+                              label="Ajouter des unités (nouveaux numéros de série)"
+                              className="!mb-0"
+                              extra="Chaque numéro ajouté est une unité de plus en stock (inventaire, au dernier coût d'achat). Pour un achat, préférez l'approvisionnement ; pour retirer une unité : vente ou avarie."
+                            >
+                              <SaisieNumeros />
+                            </Form.Item>
+                          </>
                         )}
                         {suiviInitial && !suiviSerie && (
                           <p className="text-xs text-amber-700">
@@ -677,7 +715,7 @@ const EditProduct: React.FC = () => {
                       />
                     </Form.Item>
 
-                    <Form.Item name="price" label="Prix de vente unitaire" className="md:col-span-2" rules={[{ required: true }]}>
+                    <Form.Item name="price" label="Prix de vente unitaire" className="md:col-span-2" rules={[{ required: true, message: "Indiquez le prix de vente" }]}>
                       <InputNumber
                         className="w-full"
                         style={{ width: '100%' }}

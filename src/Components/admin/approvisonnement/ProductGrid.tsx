@@ -3,6 +3,7 @@ import { Check, Trash2, Minus, Plus, Edit3, Package } from 'lucide-react';
 import { Tag, Tooltip, App } from 'antd';
 import { getConditioningId, type ConditioningId } from './conditioning';
 import ImageArticle from "../../ImageArticle";
+import { symboleDevise } from "../../../devise";
 
 const APP_COLOR = '#3b1558';
 const MIN_TOTAL_MESSAGE = 'La quantité totale doit être d\'au moins 1. Retirez l\'article pour l\'enlever de la sélection.';
@@ -246,7 +247,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                 <div className="flex items-center justify-between min-w-0">
                   <span className="text-[11px] text-gray-400 truncate">{product.size}</span>
                   <span className="font-bold text-[11px] shrink-0 ml-1" style={{ color: APP_COLOR }}>
-                    {product.price.toLocaleString()} CFA
+                    {product.price.toLocaleString()} {symboleDevise()}
                   </span>
                 </div>
 

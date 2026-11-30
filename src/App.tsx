@@ -5,13 +5,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import AuthentificationPage from "./Modules/Authentification";
-import DashboardLayout from "./layouts/DashboardLayout";
 import DashboardLayouts from "./layouts/DashboardLayouts";
-import Dashboard from "./Modules/Dashboard";
-import NewDelivery from "./Modules/Delivery/NewDelivery";
-import Delivery from "./Modules/Delivery";
-import ClientSelection from "./Modules/Delivery/ClientSelection";
-import CompanyProfile from "./Modules/Parametre/CompanyProfile";
 import ForgotPassword from "./Modules/Authentification/forgotpassword";
 import ResetPassword from "./Modules/Authentification/ResetPassword";
 import Adminsdashboard from "./Modules/Dashboard/index1";
@@ -48,20 +42,16 @@ import ConversationsAssistant from "./Components/super-admin/assistant/Conversat
 import MessagerieSupport from "./Components/support/MessagerieSupport";
 import SupportAdmin from "./Components/support/SupportAdmin";
 import EditProduct from "./Components/admin/Produits/EditModal";
-import ClientLivreur from "./Modules/Delivery/Customer/client";
-import AddClientlivreur from "./Modules/Delivery/Customer/add_clients";
 import LivraisonDetailsPage from "./Components/admin/livaision/livraisonfinal/Admindetail";
 import EditLivraisonFlow from "./Components/admin/livaision/livraisonfinal/EditLivraisonFlow";
-import EditLivraisonFlowLivreur from "./Modules/Delivery/EditLivraisonFlow";
-import ProductsInventory from "./Modules/Produits/Produit";
+import MonStock from "./Modules/Produits/MonStock";
 import AccueilAdmin from "./Modules/Dashboard/AccueilAdmin";
-import ProductDetailLivreur from "./Modules/Produits/produictdetail";
 import Secure from "./Modules/Authentification/services/secure";
 import AIChat from "./Components/admin/IA/AIChat";
 import MaCaisse from "./Modules/Caisse/MaCaisse";
 import MesStatistiques from "./Modules/Caisse/MesStatistiques";
-import MaSecurite from "./Modules/Caisse/MaSecurite";
 import CaissesAdmin from "./Modules/Caisse/admin/CaissesAdmin";
+import AjouterCaissierGerant from "./Modules/Caisse/AjouterCaissierGerant";
 import DeliveryReportPage from "./Modules/Reports/DeliveryReportPage";
 import FinanceIndex from "./Modules/Finance/FinanceIndex";
 import Charges from "./Modules/Charges";
@@ -76,7 +66,7 @@ import deDE from "antd/locale/de_DE";
 import zhCN from "antd/locale/zh_CN";
 import arEG from "antd/locale/ar_EG";
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { CHEMINS_SITE, URL_SITE } from "./configServer";
 import { useTranslation } from "react-i18next";
 import { langueDe, type CodeLangue } from "./langues";
@@ -92,6 +82,13 @@ const VersSite = () => {
     window.location.replace(URL_SITE + pathname + search + hash);
   }, [pathname, search, hash]);
   return null;
+};
+
+/** Ancienne adresse de la fiche d'un article du gérant : la fiche s'ouvre
+ * désormais dans la page « Mon stock ». */
+const VersFicheArticle = () => {
+  const { id } = useParams();
+  return <Navigate to={`/dashboard/products${id ? `?article=${id}` : ""}`} replace />;
 };
 
 const App = () => {
@@ -185,44 +182,48 @@ const App = () => {
               element={
                 <Secure>
                   <ProtectedRoute allowedRoles={["livreur", "gerant"]}>
-                    <DashboardLayout />
+                    {/* Même mise en page que l'admin (menu par sections, lecteur
+                        de code-barre) ; Side.tsx affiche le menu du gérant. */}
+                    <DashboardLayouts />
                   </ProtectedRoute>
                 </Secure>
               }
             >
               <Route index element={<Navigate to="accueil" replace />} />
               <Route path="accueil" element={<AccueilAdmin />} />
-              <Route path="home" element={<Dashboard />} />
+              <Route path="home" element={<Adminsdashboard />} />
+              {/* Ventes du gérant : mêmes écrans que l'admin et le manager
+                  (venteRole.ts choisit ses routes serveur et son stock). */}
               <Route path="delivery">
-                <Route index element={<Delivery />} />
-                <Route path="new-delivery" element={<NewDelivery />} />
+                <Route index element={<OrderTableadmin />} />
+                <Route path="new-delivery" element={<ProductSelectionadmin />} />
                 <Route
                   path="new-delivery/client-selection"
-                  element={<ClientSelection />}
+                  element={<Configurattionadmin />}
                 />
-                <Route
-                  path="update/:id"
-                  element={<EditLivraisonFlowLivreur />}
-                />
+                <Route path="update/:id" element={<EditLivraisonFlow />} />
               </Route>
+              {/* Stock du gérant (lecture seule) ; la fiche s'ouvre par ?article=… */}
               <Route path="products">
-                <Route index element={<ProductsInventory />} />
-                <Route path="details/:id" element={<ProductDetailLivreur />} />
+                <Route index element={<MonStock />} />
+                <Route path="details/:id" element={<VersFicheArticle />} />
               </Route>
+              {/* Clients du gérant : même écran que l'admin, limité à ses clients. */}
               <Route path="clients">
-                <Route index element={<ClientLivreur />} />
+                <Route index element={<ClientAdmin />} />
                 <Route
                   path="add-clients"
-                  element={
-                    <AddClientlivreur onCancel={() => window.history.back()} />
-                  }
+                  element={<AddClient onCancel={() => window.history.back()} />}
                 />
               </Route>
               <Route path="ia">
                 <Route index element={<AIChat />} />
               </Route>
               <Route path="reports" element={<DeliveryReportPage />} />
-              <Route path="settings" element={<CompanyProfile />} />
+              {/* Caissiers de la boutique du gérant : il les crée et suit leurs caisses. */}
+              <Route path="caissiers" element={<CaissesAdmin />} />
+              <Route path="caissiers/nouveau" element={<AjouterCaissierGerant />} />
+              <Route path="settings" element={<CompanyProfiles />} />
             </Route>
 
             <Route
@@ -317,7 +318,9 @@ const App = () => {
               <Route path="ventes/nouvelle/clientselection" element={<Configurattionadmin />} />
               <Route path="session" element={<MaCaisse />} />
               <Route path="statistiques" element={<MesStatistiques />} />
-              <Route path="securite" element={<MaSecurite />} />
+              {/* Ses propres informations, ses préférences et sa sécurité. */}
+              <Route path="parametres" element={<CompanyProfiles />} />
+              <Route path="securite" element={<Navigate to="/caisse/parametres?onglet=securite" replace />} />
               <Route path="ia" element={<AIChat />} />
             </Route>
 

@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { Button, Card, Input, InputNumber, Select, Tag, Typography } from "antd";
 import { DeleteOutlined, PlusOutlined, ShoppingOutlined } from "@ant-design/icons";
+import { symboleDevise } from "../../../devise";
 
 const { Text } = Typography;
 const APP_COLOR = "#3b1558";
@@ -34,7 +35,7 @@ interface Props {
 }
 
 const cle = (nom?: string | null) => (nom ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-const cfa = (n: number) => `${Math.round(n * 100) / 100 > 0 ? (Math.round(n * 100) / 100).toLocaleString("fr-FR") : 0} CFA`;
+const cfa = (n: number) => `${Math.round(n * 100) / 100 > 0 ? (Math.round(n * 100) / 100).toLocaleString("fr-FR") : 0} ${symboleDevise()}`;
 
 /** Nombre d'unités d'un conditionnement, en suivant ce qu'il contient. */
 export const unitesDe = (c: ConditionnementSaisi, liste: ConditionnementSaisi[], vus = new Set<string>()): number => {
@@ -138,7 +139,7 @@ const ConditionnementsEditor: React.FC<Props> = ({ value, onChange, prixUnitaire
             <label className="text-sm md:col-span-2">
               <span className="mb-1 block font-medium text-slate-700">Prix de vente du conditionnement entier</span>
               <InputNumber className="!w-full" min={1} value={prix} onChange={(v) => setPrix(v)}
-                addonAfter="CFA" placeholder={prixBrouillon ? `Vide : ${cfa(prixBrouillon)}` : "Vide : prix de ce qu'il contient"} />
+                addonAfter={symboleDevise()} placeholder={prixBrouillon ? `Vide : ${cfa(prixBrouillon)}` : "Vide : prix de ce qu'il contient"} />
             </label>
           </div>
           {unitesBrouillon > 0 && (

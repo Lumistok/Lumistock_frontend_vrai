@@ -15,9 +15,20 @@ export interface TvaMagasin {
 }
 
 let cache: Promise<TvaMagasin> | null = null;
+// Magasin du cache : changer de magasin (déconnexion puis autre compte) relit la TVA.
+let magasinCache: string | null = null;
+
+/** À la déconnexion ou au changement de magasin. */
+export const oublierTvaMagasin = () => {
+  cache = null;
+  magasinCache = null;
+};
 
 const chargerTva = (): Promise<TvaMagasin> => {
+  const magasin = localStorage.getItem("magasin_id") || "";
+  if (cache && magasinCache !== magasin) cache = null;
   if (!cache) {
+    magasinCache = magasin;
     // axios (et non fetch) : l'intercepteur de session renouvelle le token
     // expiré et rejoue la requête, au lieu d'afficher « serveur injoignable ».
     const token = localStorage.getItem("access_token");

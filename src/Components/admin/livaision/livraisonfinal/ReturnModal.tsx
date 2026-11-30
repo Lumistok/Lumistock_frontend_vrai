@@ -6,6 +6,7 @@ import { Minus, Package, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import { Order } from './types';
 import { appliquerReductions, Reduction } from '../selectionproduct/Clients/reductions';
 import ChoixNumeros from '../../../../Modules/NumerosSerie/ChoixNumeros';
+import { montantDevise } from "../../../../devise";
 
 const { TextArea } = Input;
 const PURPLE_950 = '#3b0764';
@@ -52,7 +53,7 @@ const extraireId = (id: unknown): string => {
   return '';
 };
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR')} CFA`;
+const fmt = (n: number) => montantDevise(n || 0);
 
 // Retour d'articles par le client : quantités par ligne, motif, et estimation
 // du montant à rembourser (même calcul que le serveur, réductions comprises).

@@ -96,7 +96,8 @@ const fr = {
   iaChargement: "Analyse en cours…",
   iaErreur: "L'analyse n'a pas pu être faite. Réessayez plus tard.",
   iaGenereLe: (d: string) => `Analyse du ${d}`,
-  iaCache: "reprise de la dernière analyse (moins de 15 min)",
+  iaCache: "dernière analyse enregistrée",
+  iaMiseAJour: "Nouvelle analyse en cours… la précédente reste affichée.",
   iaDiscuter: "Discuter avec l'IA",
 };
 
@@ -189,7 +190,8 @@ const en: Textes = {
   iaChargement: "Analysing…",
   iaErreur: "The analysis could not be done. Try again later.",
   iaGenereLe: (d) => `Analysis of ${d}`,
-  iaCache: "last analysis reused (less than 15 min old)",
+  iaCache: "last saved analysis",
+  iaMiseAJour: "New analysis in progress… the previous one stays visible.",
   iaDiscuter: "Chat with the AI",
 };
 

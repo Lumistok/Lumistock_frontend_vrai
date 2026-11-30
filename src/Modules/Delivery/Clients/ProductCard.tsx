@@ -5,6 +5,7 @@ import { Select, Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { contenuConditionnement, getConditioningId } from '../../../Components/admin/approvisonnement/conditioning';
 import ImageArticle from "../../../Components/ImageArticle";
+import { symboleDevise } from "../../../devise";
 
 interface ProductCardProps {
   id: string;
@@ -182,11 +183,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div className="bg-gray-50 rounded-lg p-3">
                   <p className="text-sm text-gray-600 mb-1">{t('delivery.deliveryConfig.productUnitPrice')}</p>
-                  <p className="text-lg font-bold text-gray-900">{(price || 0).toLocaleString()} CFA</p>
+                  <p className="text-lg font-bold text-gray-900">{(price || 0).toLocaleString()} {symboleDevise()}</p>
                 </div>
                 <div className="bg-[#0f172a] rounded-lg p-3 text-white shadow-md">
                   <p className="text-sm opacity-90 mb-1">{t('delivery.deliveryConfig.productTotal')}</p>
-                  <p className="text-2xl font-bold">{(total || 0).toLocaleString()} CFA</p>
+                  <p className="text-2xl font-bold">{(total || 0).toLocaleString()} {symboleDevise()}</p>
                 </div>
               </div>
             </div>
@@ -228,7 +229,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-blue-50 rounded-lg p-3">
               <p className="text-sm text-blue-600">{t('delivery.deliveryConfig.productUnitPrice')}</p>
-              <p className="text-base font-bold text-blue-700">{(price || 0).toLocaleString()} CFA</p>
+              <p className="text-base font-bold text-blue-700">{(price || 0).toLocaleString()} {symboleDevise()}</p>
             </div>
             <div className="bg-green-50 rounded-lg p-3">
               <p className="text-sm text-green-600">{t('delivery.deliveryConfig.productAvailableStock')}</p>
@@ -237,7 +238,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
           <div className="bg-gradient-to-r from-#0F172A to-pink-500 rounded-lg p-3 text-white">
             <p className="text-sm opacity-90">{t('delivery.deliveryConfig.productTotal')}</p>
-            <p className="text-xl font-bold">{(total || 0).toLocaleString()} CFA</p>
+            <p className="text-xl font-bold">{(total || 0).toLocaleString()} {symboleDevise()}</p>
           </div>
         </div>
       </div>
@@ -351,7 +352,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <div className="mb-2 sm:mb-0">
                       <p className="text-sm font-semibold text-[#1E293B]">{config.selectedConditioning.nom}</p>
                       <p className="text-xs text-[#0F172A]">{t('delivery.deliveryConfig.productFactor')} {config.selectedConditioning.facteur} {t('delivery.deliveryConfig.productUnitShort')}</p>
-                      <p className="text-xs text-[#0F172A]">{t('delivery.deliveryConfig.productPrice')} {(config.selectedConditioning.prix_conditionnement || 0).toLocaleString()} CFA</p>
+                      <p className="text-xs text-[#0F172A]">{t('delivery.deliveryConfig.productPrice')} {(config.selectedConditioning.prix_conditionnement || 0).toLocaleString()} {symboleDevise()}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button

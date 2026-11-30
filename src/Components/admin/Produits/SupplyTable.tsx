@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUrlServer } from "../../../configServer";
 import {
@@ -13,12 +13,15 @@ import {
   Drawer,
   Divider,
   Tooltip,
+  Grid,
+  Segmented,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import images from "@/assets/no_data.png";
 import AvatarWithPopover from "../../super-admin/users.tsx/components/AvatarWithPopover";
-import { MoreVertical, Eye, Trash2, X, Edit, Download, UserCheck, Truck } from "lucide-react";
+import { MoreVertical, Eye, Trash2, X, Edit, Download, UserCheck, Truck, Table2, LayoutGrid } from "lucide-react";
+import Pagination from "../livaision/livraisonfinal/Pagination";
 import { ConfigProvider } from "antd";
 import {
   generateSupplyPdf,
@@ -26,6 +29,7 @@ import {
   type SupplyPdfData,
   type SupplyPdfStore,
 } from "./supplyPdf";
+import { symboleDevise, montantDevise } from "../../../devise";
 
 const APP_COLOR = "#3b1558";
 
@@ -52,11 +56,19 @@ export interface Supply {
   auteur: string;
   auteurRole: string;
   modifiePar: string;
-  articles: { nom: string; quantite: number; unite: string }[];
-  fournisseur_id?: string;
+  articles: { produit_id?: string; nom: string; quantite: number; unite: string }[];
 }
 
-const cfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} CFA`;
+// Tableau et cartes sur téléphone : 10 / 20 / 50 / 100 ; cartes sur ordinateur : multiples de 12.
+const TAILLES_PAGE = [10, 20, 50, 100];
+const TAILLES_CARTES = [12, 24, 48, 96];
+const lireTaille = (cle: string, tailles: number[]) => {
+  const n = Number(localStorage.getItem(cle));
+  return tailles.includes(n) ? n : tailles[0];
+};
+type Tri = { cle: string; ordre: "ascend" | "descend" } | null;
+
+const cfa = (n: number) => montantDevise(n);
 
 interface SupplyTableProps {
   supplies: Supply[];
@@ -224,13 +236,62 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
     }
   };
 
+  // Menu « ⋮ » d'un approvisionnement : le même dans le tableau et dans les cartes.
+  const menuActions = (record: Supply) => {
+    const items = [
+      {
+        key: "details",
+        label: t("admin.supplies.table.actions.details"),
+        icon: <Eye size={16} />,
+        onClick: () => fetchSupplyDetails(record.id),
+      },
+      {
+        key: "edit",
+        label: t("admin.supplies.table.actions.edit", "Modifier"),
+        icon: <Edit size={16} className="text-blue-500" />,
+        onClick: () =>
+          navigate(
+            `/admin/dashboard/produits_approvisionnements/edit_approv/${record.id}`,
+          ),
+      },
+      {
+        key: "delete",
+        label: t("admin.supplies.table.actions.delete"),
+        icon: <Trash2 size={16} />,
+        onClick: () => showDeleteConfirm(record.id),
+        danger: true,
+      },
+    ];
+
+    return (
+      <Dropdown menu={{ items: items as any }} trigger={["click"]}>
+        <Button
+          type="text"
+          aria-label={t("admin.supplies.table.columns.action")}
+          icon={<MoreVertical size={20} className="text-gray-500" />}
+          loading={isDeleting === record.id}
+        />
+      </Dropdown>
+    );
+  };
+
+  // Tableau ou cartes (cartes par défaut sur téléphone) ; tri et pagination sur toute la liste.
+  const ecrans = Grid.useBreakpoint();
+  const [vueChoisie, setVueChoisie] = useState<"tableau" | "cartes" | null>(null);
+  const vue = vueChoisie ?? (ecrans.md ? "tableau" : "cartes");
+  const cartesOrdinateur = vue === "cartes" && !!ecrans.md;
+  const [parPageListe, setParPageListe] = useState(() => lireTaille("approvisionnements.parPage", TAILLES_PAGE));
+  const [parPageCartes, setParPageCartes] = useState(() => lireTaille("approvisionnements.parPageCartes", TAILLES_CARTES));
+  const parPage = cartesOrdinateur ? parPageCartes : parPageListe;
+  const [pageDemandee, setPage] = useState(1);
+  const [tri, setTri] = useState<Tri>({ cle: "reference", ordre: "descend" });
+
   const columns: ColumnsType<Supply> = [
     {
       title: "Référence et date",
       dataIndex: "createdAt",
       key: "reference",
       width: 140,
-      defaultSortOrder: "descend",
       sorter: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       render: (_, record) => {
         const d = new Date(record.createdAt);
@@ -340,44 +401,21 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
       key: "action",
       fixed: "right",
       width: 80,
-      render: (_, record) => {
-        const items = [
-          {
-            key: "details",
-            label: t("admin.supplies.table.actions.details"),
-            icon: <Eye size={16} />,
-            onClick: () => fetchSupplyDetails(record.id),
-          },
-          {
-            key: "edit",
-            label: t("admin.supplies.table.actions.edit", "Modifier"),
-            icon: <Edit size={16} className="text-blue-500" />,
-            onClick: () =>
-              navigate(
-                `/admin/dashboard/produits_approvisionnements/edit_approv/${record.id}`,
-              ),
-          },
-          {
-            key: "delete",
-            label: t("admin.supplies.table.actions.delete"),
-            icon: <Trash2 size={16} />,
-            onClick: () => showDeleteConfirm(record.id),
-            danger: true,
-          },
-        ];
-
-        return (
-          <Dropdown menu={{ items: items as any }} trigger={["click"]}>
-            <Button
-              type="text"
-              icon={<MoreVertical size={20} className="text-gray-500" />}
-              loading={isDeleting === record.id}
-            />
-          </Dropdown>
-        );
-      },
+      render: (_, record) => menuActions(record),
     },
   ];
+
+  // Tri appliqué à toute la liste avant de la couper en pages (antd ne trierait que la page).
+  const colonnesTriees = columns.map((c) => ({ ...c, sortOrder: tri && c.key === tri.cle ? tri.ordre : null }));
+  const listeTriee = useMemo(() => {
+    const col = columns.find((c) => c.key === tri?.cle);
+    const comparer = col && typeof col.sorter === "function" ? (col.sorter as (a: Supply, b: Supply) => number) : null;
+    if (!tri || !comparer) return supplies;
+    return [...supplies].sort((a, b) => (tri.ordre === "ascend" ? comparer(a, b) : -comparer(a, b)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supplies, tri]);
+  const page = Math.min(pageDemandee, Math.max(1, Math.ceil(listeTriee.length / parPage)));
+  const lignesPage = listeTriee.slice((page - 1) * parPage, page * parPage);
 
   const detailColumns: ColumnsType<any> = [
     {
@@ -459,7 +497,7 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
   ];
 
   return (
-    <div className="bg-white p-4">
+    <div className="bg-white">
       {/* Couleur de l'application pour le panneau de détails et ses boutons */}
       <ConfigProvider
         theme={{
@@ -467,12 +505,78 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
           components: { Button: { colorPrimary: APP_COLOR, colorPrimaryHover: "#5b2286" } },
         }}
       >
+      {supplies.length > 0 && (
+        <div className="mb-3 flex justify-end">
+          <Segmented
+            value={vue}
+            onChange={(v) => { setVueChoisie(v as "tableau" | "cartes"); setPage(1); }}
+            options={[
+              { value: "tableau", label: <span className="flex items-center gap-1.5"><Table2 size={15} />{t("pagination.table")}</span> },
+              { value: "cartes", label: <span className="flex items-center gap-1.5"><LayoutGrid size={15} />{t("pagination.cards")}</span> },
+            ]}
+          />
+        </div>
+      )}
+      {vue === "cartes" && supplies.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {lignesPage.map((s) => {
+            const d = new Date(s.createdAt);
+            const heure = isNaN(d.getTime()) ? "" : d.toLocaleTimeString(i18n.language === "fr" ? "fr-FR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+            const n = s.articles.length;
+            return (
+              <li key={s.id} className="list-none rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="whitespace-nowrap rounded-md bg-purple-50 px-2 py-0.5 font-mono text-xs font-semibold text-purple-950">{s.reference}</span>
+                    <div className="mt-1 text-xs text-slate-500">{s.date}{heure && ` · ${heure}`}</div>
+                  </div>
+                  <div className="-me-2 -mt-1">{menuActions(s)}</div>
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <AvatarWithPopover name={s.deliverer} email={s.delivererEmail} size={40} />
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] font-bold text-slate-900">{s.deliverer}</div>
+                    <div className="truncate text-xs text-slate-500">{s.delivererPhone || `Stock actuel : ${s.stockTotal.toLocaleString("fr-FR")} unités`}</div>
+                  </div>
+                </div>
+                <button type="button" onClick={() => fetchSupplyDetails(s.id)} className="mt-3 w-full rounded-xl bg-slate-50 px-3 py-2 text-start text-[13px] leading-snug">
+                  <span className="font-semibold text-slate-500">{n} article{n > 1 ? "s" : ""} · </span>
+                  <span className="font-semibold text-slate-900">{s.articles.slice(0, 3).map((a) => a.nom).join(", ")}</span>
+                  {n > 3 && <span className="ms-1 font-semibold text-purple-950">+{n - 3}</span>}
+                </button>
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
+                  <div>
+                    <div className="text-xs text-slate-500">{t("admin.supplies.table.columns.quantity")}</div>
+                    <div className="font-bold text-slate-900">{s.quantity.toLocaleString("fr-FR")} unités</div>
+                  </div>
+                  <div className="text-end">
+                    <div className="text-xs text-slate-500">Valeur</div>
+                    <div className="font-bold text-purple-950">{cfa(s.amountValue)}</div>
+                    <div className="text-[11px] text-slate-500">Coût : {cfa(s.coutAchat)}</div>
+                  </div>
+                </div>
+                {(s.auteur || s.modifiePar) && (
+                  <div className="mt-2 truncate text-xs text-slate-500">
+                    Fait par <span className="font-semibold text-slate-700">{s.auteur || "—"}</span>
+                    {s.modifiePar && ` · modifié par ${s.modifiePar}`}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
       <Table
-        columns={columns}
-        dataSource={supplies}
+        columns={colonnesTriees}
+        dataSource={lignesPage}
         rowKey="id"
         scroll={{ x: "max-content" }}
-        pagination={{ pageSize: 10 }}
+        pagination={false}
+        onChange={(_p, _f, sorter) => {
+          const s = Array.isArray(sorter) ? sorter[0] : sorter;
+          setTri(s?.order ? { cle: String(s.columnKey), ordre: s.order } : null);
+          setPage(1);
+        }}
         className="custom-antd-table border border-gray-100 rounded-lg overflow-hidden"
         loading={isLoading || loading}
         locale={{
@@ -493,6 +597,21 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
           ),
         }}
       />
+      )}
+      {supplies.length > 0 && (
+        <Pagination
+          totalItems={supplies.length}
+          itemsPerPage={parPage}
+          currentPage={page}
+          onPageChange={setPage}
+          pageSizeOptions={cartesOrdinateur ? TAILLES_CARTES : TAILLES_PAGE}
+          onItemsPerPageChange={(n) => {
+            localStorage.setItem(cartesOrdinateur ? "approvisionnements.parPageCartes" : "approvisionnements.parPage", String(n));
+            (cartesOrdinateur ? setParPageCartes : setParPageListe)(n);
+            setPage(1);
+          }}
+        />
+      )}
 
       <Drawer
         title={
@@ -724,7 +843,7 @@ const SupplyTable: React.FC<SupplyTableProps> = ({
                     {(supplyDetails.montant ?? 0).toLocaleString(
                       i18n.language === "fr" ? "fr-FR" : "en-US",
                     )}{" "}
-                    <span className="text-xl">CFA</span>
+                    <span className="text-xl">{symboleDevise()}</span>
                   </div>
                 </div>
               </div>

@@ -33,9 +33,11 @@ const ValorisationArticle = ({ articleId, devise = "FCFA" }: { articleId: string
     <div className="py-2 space-y-4">
       <Alert type="info" showIcon message={v.methode_nom} description={EXPLICATION[v.methode]} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Statistic title="Coût d'achat" value={formatMontant(v.cout_achat)} suffix={devise} />
+        {/* Coût d'achat selon la méthode (celui de la prochaine unité vendue) ; la
+            moyenne des lots restants donne la valeur du stock. En CMUP, les deux sont égaux. */}
+        <Statistic title={`Coût d'achat (${v.methode})`} value={formatMontant(v.cout_prochaine_sortie)} suffix={devise} />
         <Statistic title="Valeur du stock" value={formatMontant(v.valeur_stock)} suffix={devise} />
-        <Statistic title="Coût de la prochaine vente" value={formatMontant(v.cout_prochaine_sortie)} suffix={devise} />
+        <Statistic title="Coût moyen du stock" value={formatMontant(v.cout_achat)} suffix={devise} />
         <Statistic title="Dernier prix payé" value={formatMontant(v.dernier_prix_achat)} suffix={devise} />
       </div>
       <Table

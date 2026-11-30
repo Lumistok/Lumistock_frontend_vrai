@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Conditioning } from '../../../index/NewDeliveryadmin';
 import { persist } from 'zustand/middleware'
 import { getConditioningId } from '../../../../approvisonnement/conditioning'
+import { stockVendable } from '../../../venteRole'
 
 const API_URL = getUrlServer()
 
@@ -17,7 +18,11 @@ export interface SelectedProduct {
   size: string
   quantite_magasin_initiale: number
   conditionnements?: Conditioning[]
-  conditionconfig: { selectedConditioning: Conditioning, conditionedQuantity: number, quantity: number }[]
+  conditionconfig: {
+    selectedConditioning: Conditioning, conditionedQuantity: number, quantity: number
+    /** Prix négocié pour cette vente (1 palette à 1 500 pour l'un, 1 700 pour l'autre) ; absent = prix de la fiche. */
+    prixConditionnement?: number
+  }[]
   quantite_livreur_initiale?: number // For mapping from store data
   /** Article suivi par numéro de série : la quantité = nombre de numéros choisis. */
   suiviSerie?: boolean
@@ -37,6 +42,8 @@ interface ProductStore {
   updateConditionedQuantity: (productId: string, conditioningId: string, newConditionedAmount: number) => void
   removeConditioning: (productId: string, conditioningId: string) => void
   updatePrice: (id: string, newPrice: number) => void
+  /** Prix d'un conditionnement pour cette vente ; null revient au prix de la fiche. */
+  updateConditioningPrice: (productId: string, conditioningId: string, prix: number | null) => void
   /** Unités choisies d'un article suivi par numéro de série. */
   setNumerosSerie: (id: string, numeros: string[]) => void
   clearProducts: () => void
@@ -47,6 +54,10 @@ interface ProductStore {
   _hasHydrated: boolean
   setHasHydrated: (value: boolean) => void
 }
+
+/** Prix appliqué à un conditionnement de la vente : négocié s'il a été saisi, sinon celui de la fiche. */
+export const prixDuConditionnement = (config: SelectedProduct['conditionconfig'][number]) =>
+  Number(config.prixConditionnement ?? config.selectedConditioning?.prix_conditionnement) || 0
 
 const calculateProductTotals = (product: SelectedProduct) => {
   const quantity = Number(product.quantity) || 0
@@ -59,7 +70,7 @@ const calculateProductTotals = (product: SelectedProduct) => {
     product.conditionconfig.forEach((config) => {
       const condQty = Number(config.conditionedQuantity) || 0
       const facteur = Number(config.selectedConditioning?.facteur) || 1
-      const condPrice = Number(config.selectedConditioning?.prix_conditionnement) || 0
+      const condPrice = prixDuConditionnement(config)
 
       const tempQuantity = condQty * facteur
       const tempTotal = condQty * condPrice
@@ -244,6 +255,26 @@ export const useProductStore = create<ProductStore>()(
         })
       },
 
+      updateConditioningPrice: (productId, conditioningId, prix) => {
+        const state = get()
+        const product = state.selectedProducts.find(p => p.id === productId)
+        if (!product) return
+        const updatedProduct = {
+          ...product,
+          conditionconfig: product.conditionconfig.map(config => {
+            if (getConditioningId(config.selectedConditioning._id) !== conditioningId) return config
+            const { prixConditionnement: _ancien, ...reste } = config
+            void _ancien
+            return prix == null ? reste : { ...reste, prixConditionnement: prix }
+          }),
+        }
+        updatedProduct.total = calculateProductTotals(updatedProduct).newTotal
+        set({
+          selectedProducts: state.selectedProducts.map(p => p.id === productId ? updatedProduct : p),
+          totalAmount: state.selectedProducts.reduce((sum, p) => sum + (p.id === productId ? updatedProduct.total : p.total), 0),
+        })
+      },
+
       setNumerosSerie: (id, numeros) => {
         const state = get()
         const product = state.selectedProducts.find(p => p.id === id)
@@ -307,7 +338,7 @@ export const useProductSelection = () => {
             price: foundProduct.prix,
             image: foundProduct.image || null,
             size: foundProduct.unite,
-            quantite_magasin_initiale: foundProduct.quantite_magasin ?? foundProduct.quantite_livreur ?? 0,
+            quantite_magasin_initiale: stockVendable(foundProduct),
             conditionnements: foundProduct.suivi_serie ? [] : foundProduct.conditionnements || [],
             suiviSerie: Boolean(foundProduct.suivi_serie),
             numerosSerie: [],

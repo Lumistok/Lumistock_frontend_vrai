@@ -1,7 +1,8 @@
 // Articles › Fournisseurs : liste des fournisseurs du magasin, avec le nombre
 // de produits qu'ils fournissent ; création, modification et suppression.
 import React, { useState } from "react";
-import { App, Button, ConfigProvider, Form, Input, Modal, Popconfirm, Table, Tag, Tooltip } from "antd";
+import { App, Button, ConfigProvider, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
+import type { CountryCode } from "libphonenumber-js";
 import type { ColumnsType } from "antd/es/table";
 import { Pencil, Plus, Trash2, Truck } from "lucide-react";
 import dayjs from "dayjs";
@@ -11,6 +12,39 @@ import { messageErreur } from "../../api/client";
 import Entete from "./Entete";
 import AvatarWithPopover from "../../Components/super-admin/users.tsx/components/AvatarWithPopover";
 import { THEME_PAGE } from "./theme";
+import TelephoneInternational, {
+  Drapeau,
+  LISTE_PAYS,
+  decouperNumero,
+  nomPays,
+  numeroInternational,
+  numeroValide,
+  paysParDefaut,
+} from "../../Components/admin/livaision/livraisonfinal/TelephoneInternational";
+
+/** Code ISO d'un pays enregistré par son nom (« France », « Cameroun », « Cameroon »…). */
+const codeDuPays = (nom?: string | null): CountryCode | undefined => {
+  const n = (nom || "").trim().toLowerCase();
+  if (!n) return undefined;
+  const trouve = LISTE_PAYS.find((p) => p.nom.toLowerCase() === n || p.code.toLowerCase() === n);
+  if (trouve) return trouve.code;
+  try {
+    const anglais = new Intl.DisplayNames(["en"], { type: "region" });
+    return LISTE_PAYS.find((p) => (anglais.of(p.code) || "").toLowerCase() === n)?.code;
+  } catch {
+    return undefined;
+  }
+};
+
+const OPTIONS_PAYS = LISTE_PAYS.map((p) => ({
+  value: p.nom,
+  label: (
+    <span className="flex items-center gap-2">
+      <Drapeau code={p.code} /> {p.nom}
+    </span>
+  ),
+  recherche: `${p.nom} ${p.code}`.toLowerCase(),
+}));
 import {
   useEnregistrerFournisseur,
   useFournisseurs,
@@ -33,21 +67,42 @@ const PageFournisseurs: React.FC = () => {
   const [recherche, setRecherche] = useState("");
   const [edition, setEdition] = useState<Fournisseur | "nouveau" | null>(null);
   const [form] = Form.useForm<FournisseurSaisi>();
+  // Téléphone du fournisseur : pays (par défaut celui du magasin) + numéro national.
+  const [tel, setTel] = useState<{ pays: CountryCode; chiffres: string }>(() => ({ pays: paysParDefaut(), chiffres: "" }));
 
   const q = recherche.trim().toLowerCase();
   const liste = fournisseurs.filter((f) => correspond(f, q));
 
   const ouvrir = (f: Fournisseur | "nouveau") => {
     setEdition(f);
-    form.setFieldsValue(
-      f === "nouveau"
-        ? { nom: "", telephone: "", email: "", pays: "", ville: "", adresse: "" }
-        : { nom: f.nom, telephone: f.telephone, email: f.email, pays: f.pays, ville: f.ville, adresse: f.adresse },
-    );
+    const paysMag = paysParDefaut();
+    if (f === "nouveau") {
+      // Nouveau fournisseur : pays du magasin proposé (France pour un magasin en France…).
+      setTel({ pays: paysMag, chiffres: "" });
+      form.setFieldsValue({ nom: "", telephone: "", email: "", pays: nomPays(paysMag), ville: "", adresse: "" });
+    } else {
+      setTel(decouperNumero(f.telephone || "", codeDuPays(f.pays) || paysMag));
+      form.setFieldsValue({ nom: f.nom, telephone: f.telephone, email: f.email, pays: f.pays, ville: f.ville, adresse: f.adresse });
+    }
+  };
+
+  const changerTel = (pays: CountryCode, chiffres: string) => {
+    setTel({ pays, chiffres });
+    form.setFieldValue("telephone", chiffres ? numeroInternational(pays, chiffres) : "");
+  };
+
+  // Autre pays du fournisseur : le numéro (encore vide) suit ce pays.
+  const changerPays = (nom: string) => {
+    const code = codeDuPays(nom);
+    if (code && !tel.chiffres) setTel({ pays: code, chiffres: "" });
   };
 
   const valider = async () => {
     const valeurs = await form.validateFields();
+    if (tel.chiffres && !numeroValide(tel.pays, tel.chiffres)) {
+      message.error(`Le numéro de téléphone n'est pas valide pour ${nomPays(tel.pays)}.`);
+      return;
+    }
     // Un champ vidé est envoyé vide (il est effacé), sauf l'email : le
     // serveur refuse une adresse vide.
     const donnees = Object.fromEntries(
@@ -223,8 +278,11 @@ const PageFournisseurs: React.FC = () => {
             <Input autoFocus maxLength={120} />
           </Form.Item>
           <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
-            <Form.Item name="telephone" label="Téléphone">
-              <Input maxLength={30} />
+            <Form.Item name="telephone" hidden>
+              <Input />
+            </Form.Item>
+            <Form.Item label="Téléphone" className="sm:col-span-2">
+              <TelephoneInternational pays={tel.pays} chiffres={tel.chiffres} onChange={changerTel} />
             </Form.Item>
             <Form.Item name="email" label="Email" rules={[{ type: "email", message: "Adresse email invalide." }]}>
               <Input maxLength={120} />
@@ -233,7 +291,14 @@ const PageFournisseurs: React.FC = () => {
               <Input maxLength={80} />
             </Form.Item>
             <Form.Item name="pays" label="Pays">
-              <Input maxLength={80} />
+              <Select
+                showSearch
+                allowClear
+                options={OPTIONS_PAYS}
+                filterOption={(saisie, option) => !!option?.recherche.includes(saisie.toLowerCase())}
+                onChange={(v?: string) => v && changerPays(v)}
+                placeholder="Choisir le pays"
+              />
             </Form.Item>
           </div>
           <Form.Item name="adresse" label="Adresse">

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { getUrlServer } from '../../../configServer';
 import PageTitle from '../PageTitle';
 import DebtLivreurTable from './DebtLivreurTable';
+import { symboleDevise } from "../../devise";
 
 interface ClientDebt {
   client_id: string;
@@ -102,7 +103,7 @@ const ClientDebtLivreur: React.FC<ClientDebtLivreurProps> = ({ isTabMode = false
           <div className="p-2 sm:p-4 bg-red-50 rounded-lg border border-red-200">
             <p className="text-[10px] sm:text-xs text-red-600 font-medium uppercase">{t('admin.customers.debt.stats.totalDebt')}</p>
             <p className="text-lg sm:text-2xl font-bold text-red-700 mt-1">
-              {totalDette.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} <span className="text-xs sm:text-sm">FCFA</span>
+              {totalDette.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} <span className="text-xs sm:text-sm">{symboleDevise()}</span>
             </p>
           </div>
           <div className="p-2 sm:p-4 bg-blue-50 rounded-lg border border-blue-200">
@@ -112,7 +113,7 @@ const ClientDebtLivreur: React.FC<ClientDebtLivreurProps> = ({ isTabMode = false
           <div className="p-2 sm:p-4 bg-yellow-50 rounded-lg border border-yellow-200">
             <p className="text-[10px] sm:text-xs text-yellow-600 font-medium uppercase">{t('admin.customers.debt.stats.averageDebt')}</p>
             <p className="text-lg sm:text-2xl font-bold text-yellow-700 mt-1">
-              {detteMoyenne.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: 0 })} <span className="text-xs sm:text-sm">FCFA</span>
+              {detteMoyenne.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: 0 })} <span className="text-xs sm:text-sm">{symboleDevise()}</span>
             </p>
           </div>
         </div>

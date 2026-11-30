@@ -29,6 +29,7 @@ const { Text } = Typography;
 const ITEMS_PER_PAGE = 10;
 
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../devise";
 
 const OrderTable: React.FC = () => {
   const { t } = useTranslation();
@@ -384,7 +385,7 @@ const OrderTable: React.FC = () => {
             <div className="bg-emerald-50 p-5 rounded-xl border border-emerald-100 flex items-center justify-between shadow-sm hover:shadow-md transition-all">
               <div>
                 <p className="text-base text-emerald-600 font-medium mb-1">{t('delivery.stats.totalAmount')}</p>
-                <h4 className="text-2xl font-bold text-emerald-900">{stats.totalAmount.toLocaleString('fr-FR')} FCFA</h4>
+                <h4 className="text-2xl font-bold text-emerald-900">{stats.totalAmount.toLocaleString('fr-FR')} {symboleDevise()}</h4>
                 <p className="text-xs text-emerald-500 mt-1">{t('delivery.stats.amountSubtext')}</p>
               </div>
               <div className="bg-emerald-100 p-3 rounded-full">

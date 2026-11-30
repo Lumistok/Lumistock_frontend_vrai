@@ -21,6 +21,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { isValidPhoneNumber, type Country } from "react-phone-number-input";
+import { libelleLongueurTelephone, limiterTelephone, longueurTelephoneValide } from "../../../telephoneLongueurs";
 import axios from "axios";
 import type { Dayjs } from "dayjs";
 import { api } from "../../../api/client";
@@ -35,6 +36,7 @@ import {
 import { getApiErrorMessage } from "./apiErrors";
 import CitySelect from "./CitySelect";
 import { currencyOptions, deviseDuPays } from "./storeOptions";
+import { libellesLegaux } from "../../../paysRegles";
 
 const { Dragger } = Upload;
 
@@ -81,6 +83,11 @@ const NouveauMagasin: React.FC = () => {
         new Error(
           "Au Cameroun, le numéro doit contenir exactement 9 chiffres.",
         ),
+      );
+    }
+    if (!longueurTelephoneValide(selectedCountryCode || "CM", digits)) {
+      return Promise.reject(
+        new Error(`Le numéro doit contenir ${libelleLongueurTelephone(selectedCountryCode || "CM")}.`),
       );
     }
     if (!isValidPhoneNumber(digits, (selectedCountryCode || "CM") as Country)) {
@@ -296,6 +303,9 @@ const NouveauMagasin: React.FC = () => {
                                   ville: undefined,
                                   quartier: undefined,
                                   devise: deviseDuPays(code),
+                                  // Les numéros déjà saisis sont recoupés à la longueur du nouveau pays.
+                                  telephone: limiterTelephone(code, form.getFieldValue("telephone") || "") || undefined,
+                                  admin_telephone: limiterTelephone(code, form.getFieldValue("admin_telephone") || "") || undefined,
                                 })
                               }
                               className="h-10"
@@ -403,6 +413,7 @@ const NouveauMagasin: React.FC = () => {
                               </span>
                             }
                             name="telephone"
+                            normalize={(v?: string) => limiterTelephone(selectedCountryCode || "CM", v || "")}
                             rules={[
                               {
                                 required: true,
@@ -420,8 +431,7 @@ const NouveauMagasin: React.FC = () => {
                               }
                               placeholder={phonePlaceholder}
                               className="h-10"
-                              maxLength={16}
-                              inputMode="tel"
+                              inputMode="numeric"
                             />
                           </Form.Item>
                         </Col>
@@ -552,6 +562,7 @@ const NouveauMagasin: React.FC = () => {
                               </span>
                             }
                             name="admin_telephone"
+                            normalize={(v?: string) => limiterTelephone(selectedCountryCode || "CM", v || "")}
                             rules={[{ validator: validatePhone }]}
                           >
                             <Input
@@ -562,8 +573,7 @@ const NouveauMagasin: React.FC = () => {
                               }
                               placeholder={phonePlaceholder}
                               className="h-10"
-                              maxLength={16}
-                              inputMode="tel"
+                              inputMode="numeric"
                             />
                           </Form.Item>
                         </Col>
@@ -654,7 +664,7 @@ const NouveauMagasin: React.FC = () => {
                           <Form.Item
                             label={
                               <span className="font-semibold text-slate-700 text-sm">
-                                N° d’immatriculation
+                                {libellesLegaux(selectedCountryCode).immatriculationLong}
                               </span>
                             }
                             name="numero_immatriculation"
@@ -670,7 +680,7 @@ const NouveauMagasin: React.FC = () => {
                           <Form.Item
                             label={
                               <span className="font-semibold text-slate-700 text-sm">
-                                Numéro fiscal (NIU)
+                                {libellesLegaux(selectedCountryCode).fiscalLong}
                               </span>
                             }
                             name="numero_fiscal"

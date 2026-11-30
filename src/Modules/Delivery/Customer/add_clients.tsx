@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getUrlServer } from './../../../configServer';
 import PageTitle from '../../../Components/PageTitle';
 import cameroonFlag from './../../../Modules/Delivery/images/cameroun.png';
+import { symboleDevise } from "../../../devise";
 
 interface AddClientProps {
   onSubmit?: (clientData: ClientFormData) => void;
@@ -245,7 +246,7 @@ const AddClientlivreur: React.FC<AddClientProps> = ({ onSubmit, onCancel }) => {
               placeholder="0"
               formatter={(v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
               parser={(v) => Number((v || '').replace(/\s|CFA/g, ''))}
-              addonAfter="CFA"
+              addonAfter={symboleDevise()}
             />
           </Form.Item>
 

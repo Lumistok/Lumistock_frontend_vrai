@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { App, ConfigProvider, Spin, Tabs } from "antd";
+import { espace } from "../../../../espaceRole";
+import { useSearchParams } from "react-router-dom";
+import { ConfigProvider, Spin, Tabs } from "antd";
 import type { TabsProps } from "antd";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Users, Wallet } from "lucide-react";
+import { AlertTriangle, HandCoins, Users, Wallet } from "lucide-react";
 import PageTitle from "../../../PageTitle";
 import Header from "./Header";
 import ClientTable from "./ClientTable";
-import Pagination from "./Pagination";
+import Pagination from "../livraisonfinal/Pagination";
 import EditClientModal from "./EditClientModal";
 import DeleteClientModal from "./DeleteClientModal";
 import AddToCashModal from "./AddToCashModal";
@@ -17,6 +19,7 @@ import WithdrawFromCashModal from "./WithdrawFromCashModal";
 import ClientDetailDrawer from "./ClientDetailDrawer";
 import CorbeilleClientDrawer from "./CorbeilleClientDrawer";
 import ClientDebtAdmin from "../../clients/ClientDebtAdmin";
+import MenuExportClients from "../../../Client/MenuExportClients";
 import { getUrlServer } from "../../../../configServer";
 
 const PURPLE_950 = "#3b0764";
@@ -29,7 +32,7 @@ export interface Client {
   montant_en_caisse?: number;
   /** Reste à payer cumulé de ses ventes. */
   dette?: number;
-  /** Client de passage « Autres » : ni renommable ni supprimable. */
+  /** Client de passage « Client divers » : ni renommable ni supprimable. */
   par_defaut?: boolean;
   nom: string;
   email: string | null;
@@ -67,13 +70,15 @@ const FILTRES_VIDES: FilterState = {
 };
 
 /** Texte comparable : les champs vides (null) ne font plus planter la recherche. */
+const TAILLES_CLIENTS = [10, 20, 50, 100];
+const CLE_TAILLE_CLIENTS = "clients.parPage";
+
 const txt = (v: unknown) => String(v ?? "").toLowerCase();
 
 const dateCreation = (c: Client) => (c.created_at ? new Date(c.created_at) : null);
 
 const ClientAdmin: React.FC = () => {
   const { t } = useTranslation();
-  const { message } = App.useApp();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +101,20 @@ const ClientAdmin: React.FC = () => {
   const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
   const [corbeilleDrawerOpen, setCorbeilleDrawerOpen] = useState(false);
 
-  const itemsPerPage = 10;
+  // Même pagination que la liste des ventes : 10 / 20 / 50 / 100 par page, mémorisé.
+  const [itemsPerPage, setItemsPerPage] = useState(() => {
+    try {
+      const n = Number(localStorage.getItem(CLE_TAILLE_CLIENTS));
+      return TAILLES_CLIENTS.includes(n) ? n : 10;
+    } catch {
+      return 10;
+    }
+  });
+  const changerTaille = (n: number) => {
+    try { localStorage.setItem(CLE_TAILLE_CLIENTS, String(n)); } catch { /* stockage indisponible */ }
+    setItemsPerPage(n);
+    setPages({ tous: 1, solde: 1 });
+  };
   const setPage = (onglet: string, page: number) => setPages((p) => ({ ...p, [onglet]: page }));
 
   const fetchClients = useCallback(
@@ -106,7 +124,8 @@ const ClientAdmin: React.FC = () => {
         const token = localStorage.getItem("access_token");
         if (!token) throw new Error(t("admin.customers.add.validation.authRequired"));
         // Tous les clients du magasin, avec ventes, dette et solde du compte.
-        const response = await fetch(`${getUrlServer()}/clients/manager/`, {
+        // Gérant : ses clients seulement (même format que pour l'admin).
+        const response = await fetch(`${getUrlServer()}/clients/${espace().gerant ? "livreur" : "manager"}/`, {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         });
         const data = await response.json().catch(() => null);
@@ -128,29 +147,7 @@ const ClientAdmin: React.FC = () => {
     fetchClients();
   }, [fetchClients]);
 
-  const handleExport = async () => {
-    try {
-      const token = localStorage.getItem("access_token");
-      if (!token) throw new Error(t("admin.customers.add.validation.authRequired"));
-      const response = await fetch(`${getUrlServer()}/clients/manager/export`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error(`Erreur HTTP : ${response.status}`);
-      const contentDisposition = response.headers.get("content-disposition");
-      const filename = contentDisposition?.match(/filename="?([^";]+)"?/)?.[1] || "clients_export.xlsx";
-      const url = window.URL.createObjectURL(await response.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      message.success(t("admin.customers.add.messages.successExport"));
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : t("admin.customers.add.validation.error"));
-    }
-  };
+
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -180,6 +177,20 @@ const ClientAdmin: React.FC = () => {
     setSelectedClient(client);
     setter(true);
   };
+
+  // « ?client=<id> » (recherche de l'en-tête) : ouvre directement la fiche du client.
+  const [params, setParams] = useSearchParams();
+  const clientDemande = params.get("client");
+  useEffect(() => {
+    if (!clientDemande || !clients.length) return;
+    const c = clients.find((x) => (x._id || x.client_id) === clientDemande);
+    if (c) {
+      setSelectedClient(c);
+      setDetailDrawerOpen(true);
+    }
+    params.delete("client");
+    setParams(params, { replace: true });
+  }, [clientDemande, clients, params, setParams]);
 
   // Recherche, filtres et tri (sur tous les clients du magasin)
   const filteredClients = useMemo(() => {
@@ -229,7 +240,7 @@ const ClientAdmin: React.FC = () => {
 
   if (loading && clients.length === 0) {
     return (
-      <div className="flex min-h-screen items-center justify-center rounded-[10px] bg-white p-6">
+      <div className="flex min-h-[60vh] items-center justify-center rounded-[10px] bg-white p-6">
         <Spin />
       </div>
     );
@@ -237,7 +248,7 @@ const ClientAdmin: React.FC = () => {
 
   if (error && clients.length === 0) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 rounded-[10px] bg-white p-6">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-[10px] bg-white p-6">
         <AlertTriangle className="h-8 w-8 text-red-500" />
         <p className="text-red-600">{error}</p>
         <button
@@ -268,7 +279,8 @@ const ClientAdmin: React.FC = () => {
     onDetteOuverture: ouvrir(setDetteOuvertureOpen),
     onWithdrawFromCash: ouvrir(setWithdrawFromCashModalOpen),
     onViewDetails: ouvrir(setDetailDrawerOpen),
-    onSendMessage: ouvrir(setMessageModalOpen),
+    // Messages SMS / email : module de l'admin et du manager.
+    onSendMessage: espace().gerant ? undefined : ouvrir(setMessageModalOpen),
   };
 
   const badge = (n: number, actif: boolean) => (
@@ -290,13 +302,13 @@ const ClientAdmin: React.FC = () => {
       children: (
         <div className="relative flex h-full w-full flex-col rounded-lg">
           <Header
-            onExport={handleExport}
+            menuExport={<MenuExportClients clients={clients} />}
             searchTerm={searchTerm}
             onSearch={handleSearch}
             filters={filters}
             onFilterChange={handleFilterChange}
             onClearFilters={clearFilters}
-            onOpenCorbeille={() => setCorbeilleDrawerOpen(true)}
+            onOpenCorbeille={espace().gerant ? undefined : () => setCorbeilleDrawerOpen(true)}
           />
           <div className="flex-1 overflow-hidden">
             <ClientTable clients={page("tous", filteredClients)} {...tableProps} hiddenColumns={["address"]} />
@@ -306,6 +318,8 @@ const ClientAdmin: React.FC = () => {
             itemsPerPage={itemsPerPage}
             currentPage={pages.tous}
             onPageChange={(p) => setPage("tous", p)}
+            pageSizeOptions={TAILLES_CLIENTS}
+            onItemsPerPageChange={changerTaille}
           />
         </div>
       ),
@@ -335,13 +349,19 @@ const ClientAdmin: React.FC = () => {
             itemsPerPage={itemsPerPage}
             currentPage={pages.solde}
             onPageChange={(p) => setPage("solde", p)}
+            pageSizeOptions={TAILLES_CLIENTS}
+            onItemsPerPageChange={changerTaille}
           />
         </div>
       ),
     },
     {
       key: "dettes",
-      label: t("admin.customers.tabs.debts"),
+      label: (
+        <span className="flex items-center gap-2">
+          <HandCoins size={16} /> {t("admin.customers.tabs.debts")}
+        </span>
+      ),
       children: <ClientDebtAdmin isTabMode={true} />,
     },
   ];
@@ -356,46 +376,14 @@ const ClientAdmin: React.FC = () => {
       }}
     >
       <PageTitle>{t("admin.customers.title")}</PageTitle>
-      <div className="h-screen w-full overflow-y-auto bg-white p-2 sm:p-6">
+      <div className="w-full bg-white p-2 sm:p-6">
         <Tabs
           activeKey={ongletActif}
           onChange={setOngletActif}
-          size="large"
-          type="card"
           items={tabItems}
-          className="clients-tabs"
+          className="onglets-lumistock"
         />
 
-        <style>{`
-          .clients-tabs .ant-tabs-nav::before {
-            border-bottom: 2px solid #e9d5ff !important;
-          }
-          .clients-tabs .ant-tabs-tab {
-            background-color: #faf5ff !important;
-            border: 1px solid #e9d5ff !important;
-            border-bottom: none !important;
-            border-radius: 10px 10px 0 0 !important;
-            transition: all 0.3s ease;
-            padding: 12px 22px !important;
-            margin-right: 6px !important;
-          }
-          .clients-tabs .ant-tabs-tab-btn {
-            font-weight: 600 !important;
-            font-size: 15px !important;
-            color: #6b21a8 !important;
-          }
-          .clients-tabs .ant-tabs-tab:hover {
-            background-color: #f3e8ff !important;
-          }
-          .clients-tabs .ant-tabs-tab-active {
-            background-color: ${PURPLE_950} !important;
-            border-color: ${PURPLE_950} !important;
-            box-shadow: 0 -4px 10px -2px rgba(59, 7, 100, 0.35);
-          }
-          .clients-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
-            color: white !important;
-          }
-        `}</style>
       </div>
 
       <EditClientModal

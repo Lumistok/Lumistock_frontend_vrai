@@ -5,6 +5,7 @@ import { BarChart4, Truck, Users, Package } from 'lucide-react';
 import StatCard from './StatsCard';
 import { getUrlServer } from '../../../configServer';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../../devise";
 
 const API_URL = getUrlServer();
 
@@ -66,7 +67,7 @@ const DashboardStats: React.FC = () => {
   const stats = [
     {
       title: t('admin.dashboard.revenue'),
-      value: caData?.valeur !== undefined ? `${caData.valeur.toFixed(1)} CFA` : t('admin.dashboard.loading'),
+      value: caData?.valeur !== undefined ? `${caData.valeur.toFixed(1)} ${symboleDevise()}` : t('admin.dashboard.loading'),
       change: caData?.variation_percent ?? 0,
       icon: (
         <div className="bg-green-100 p-1 xs:p-2 rounded-md">

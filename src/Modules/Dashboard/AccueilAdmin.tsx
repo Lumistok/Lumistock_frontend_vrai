@@ -15,6 +15,8 @@ import { Alertes } from "../../Components/admin/Dashboard/Synthese";
 import { VentesRecentesCard } from "../../Components/admin/Dashboard/Cartes";
 import { formatMontant, formatNombre, montantEnParties } from "../../Components/dashboard/theme";
 import { useTextesAccueil } from "../../Components/admin/Accueil/textes";
+import { espace } from "../../espaceRole";
+import { libellesLegaux } from "../../paysRegles";
 
 /* ------------------------------------------------------------------ */
 /* Données                                                              */
@@ -30,6 +32,7 @@ interface Profil {
   };
   conformite: {
     membre_ohada: boolean; zone: string | null; referentiel: string; taux_tva: number | null; devise: string;
+    fuseau_horaire?: string | null; indicatif?: string | null;
     valorisation: string; exercice_en_cours: number;
     derniere_cloture: { exercice: number; date_fin: string; resultat: number } | null;
   };
@@ -84,11 +87,13 @@ const Bandeau: React.FC<{ moi?: Moi; data?: VueMagasin; profil?: Profil; chargem
   const role = moi?.role || localStorage.getItem("role") || "admin";
   const date = maintenant.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
+  const e = espace();
+  // Gérant : ni création d'article ni approvisionnement (réservés à l'admin et au manager).
   const actions = [
-    { libelle: t.actions.vente, lien: "/admin/dashboard/deliverys/develive", icone: <ShoppingCart size={17} />, principale: true },
-    { libelle: t.actions.produit, lien: "/admin/dashboard/produits_approvisionnements/add_product", icone: <PackagePlus size={17} /> },
-    { libelle: t.actions.client, lien: "/admin/dashboard/customers/addusers", icone: <UserPlus size={17} /> },
-    { libelle: t.actions.appro, lien: "/admin/dashboard/produits_approvisionnements/productselect", icone: <Truck size={17} /> },
+    { libelle: t.actions.vente, lien: e.nouvelleVente, icone: <ShoppingCart size={17} />, principale: true },
+    ...(e.nouvelArticle ? [{ libelle: t.actions.produit, lien: e.nouvelArticle, icone: <PackagePlus size={17} /> }] : []),
+    { libelle: t.actions.client, lien: e.nouveauClient, icone: <UserPlus size={17} /> },
+    ...(e.approvisionner ? [{ libelle: t.actions.appro, lien: e.approvisionner, icone: <Truck size={17} /> }] : []),
   ];
 
   const k = data?.kpis;
@@ -233,8 +238,9 @@ const FicheEntreprise: React.FC<{ profil: Profil }> = ({ profil }) => {
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-5">
         {/* Identité légale */}
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3">
-          <Info icone={<BookOpenCheck size={16} />} libelle={f.rccm} valeur={id.rccm} vide={f.nonRenseigne} />
-          <Info icone={<Receipt size={16} />} libelle={f.niu} valeur={id.niu} vide={f.nonRenseigne} />
+          {/* RCCM / NIU dans l'espace OHADA ; SIREN / TVA en France ; générique ailleurs. */}
+          <Info icone={<BookOpenCheck size={16} />} libelle={c.membre_ohada ? f.rccm : libellesLegaux(id.code_pays).immatriculationLong} valeur={id.rccm} vide={f.nonRenseigne} />
+          <Info icone={<Receipt size={16} />} libelle={c.membre_ohada ? f.niu : libellesLegaux(id.code_pays).fiscalLong} valeur={id.niu} vide={f.nonRenseigne} />
           <Info icone={<MapPin size={16} />} libelle={f.adresse} valeur={id.adresse} vide={f.nonRenseigne} />
           <Info icone={<Phone size={16} />} libelle={f.telephone} valeur={id.telephone} vide={f.nonRenseigne} />
           <Info icone={<Mail size={16} />} libelle={f.email} valeur={id.email} vide={f.nonRenseigne} />
@@ -300,6 +306,9 @@ const ICONES_PILIERS = [
 
 const EspaceOhada: React.FC<{ profil: Profil }> = ({ profil }) => {
   const { t } = useTextesAccueil();
+  // Magasin hors OHADA (France, Brésil…) : la liste des 17 États membres ne le
+  // concerne pas ; on montre plutôt ce qui est réglé pour son pays.
+  if (!profil.conformite.membre_ohada) return <EspaceInternational profil={profil} />;
   const o = t.ohada;
   const monPays = profil.identite.code_pays;
   return (
@@ -349,6 +358,52 @@ const EspaceOhada: React.FC<{ profil: Profil }> = ({ profil }) => {
   );
 };
 
+const EspaceInternational: React.FC<{ profil: Profil }> = ({ profil }) => {
+  const { t, locale } = useTextesAccueil();
+  const o = t.international;
+  const c = profil.conformite;
+  const nomPays = profil.identite.pays || profil.identite.code_pays || "—";
+  const lignes: [string, string][] = [
+    [o.monnaie, c.devise],
+    [o.tva, c.taux_tva !== null ? `${c.taux_tva.toLocaleString(locale)} %` : o.tvaASaisir],
+    [o.fuseau, c.fuseau_horaire || "—"],
+    [o.indicatif, c.indicatif || "—"],
+  ];
+  return (
+    <section className="overflow-hidden rounded-2xl border border-purple-100/70 bg-white shadow-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-5">
+        <div className="bg-purple-50/60 p-5 sm:p-7 lg:col-span-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-950 px-3 py-1 text-xs font-semibold text-white">
+            <Globe2 size={13} /> {o.badge}
+          </span>
+          <h2 className="mt-4 text-xl font-bold leading-tight text-purple-950 sm:text-2xl">{o.titre}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">{o.intro(nomPays)}</p>
+
+          <p className="mb-3 mt-6 text-xs font-semibold uppercase tracking-wider text-slate-500">{o.reglages}</p>
+          <dl className="divide-y divide-purple-100 rounded-xl bg-white ring-1 ring-purple-100">
+            {lignes.map(([libelle, valeur]) => (
+              <div key={libelle} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                <dt className="text-slate-500">{libelle}</dt>
+                <dd className="m-0 text-right font-semibold text-slate-800">{valeur}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2 lg:col-span-3">
+          {o.piliers.map((p, i) => (
+            <div key={p.titre} className="bg-white p-5 sm:p-6">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${ICONES_PILIERS[i].teinte}`}>{ICONES_PILIERS[i].icone}</span>
+              <h3 className="mt-3 text-sm font-semibold text-slate-900 sm:text-base">{p.titre}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{p.texte}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /* ------------------------------------------------------------------ */
 /* Votre espace : accès aux modules                                     */
 /* ------------------------------------------------------------------ */
@@ -358,22 +413,34 @@ interface Module { cle: string; titre: string; desc: string; lien: string; icone
 const Espace: React.FC<{ data?: VueMagasin }> = ({ data }) => {
   const { t } = useTextesAccueil();
   const m = t.modules;
-  const modules: Module[] = [
-    { cle: "dashboard", ...m.dashboard, lien: "/admin/dashboard/home", icone: <LayoutDashboard size={22} />, teinte: "bg-purple-100 text-purple-950", trait: "bg-purple-700",
+  const e = espace();
+  const tous: (Omit<Module, "lien"> & { lien: string | null })[] = [
+    { cle: "dashboard", ...m.dashboard, lien: e.tableau, icone: <LayoutDashboard size={22} />, teinte: "bg-purple-100 text-purple-950", trait: "bg-purple-700",
       info: data ? t.infos.dashboard(nombreAlertes(data)) : undefined },
-    { cle: "ventes", ...m.ventes, lien: "/admin/dashboard/deliverys", icone: <ShoppingBag size={22} />, teinte: "bg-orange-100 text-orange-700", trait: "bg-orange-500",
+    { cle: "ventes", ...m.ventes, lien: e.ventes, icone: <ShoppingBag size={22} />, teinte: "bg-orange-100 text-orange-700", trait: "bg-orange-500",
       info: data ? t.infos.ventes(data.kpis.ventes.valeur) : undefined },
-    { cle: "produits", ...m.produits, lien: "/admin/dashboard/produits_approvisionnements", icone: <Boxes size={22} />, teinte: "bg-emerald-100 text-emerald-800", trait: "bg-emerald-500",
+    { cle: "produits", ...m.produits, lien: e.articles, icone: <Boxes size={22} />, teinte: "bg-emerald-100 text-emerald-800", trait: "bg-emerald-500",
       info: data ? t.infos.produits(data.stock.produits, data.stock.ruptures) : undefined },
-    { cle: "clients", ...m.clients, lien: "/admin/dashboard/customers", icone: <Users size={22} />, teinte: "bg-sky-100 text-sky-800", trait: "bg-sky-500",
+    { cle: "clients", ...m.clients, lien: e.clients, icone: <Users size={22} />, teinte: "bg-sky-100 text-sky-800", trait: "bg-sky-500",
       info: data ? t.infos.clients(data.kpis.creances.clients) : undefined },
-    { cle: "equipe", ...m.equipe, lien: "/admin/dashboard/users", icone: <UsersRound size={22} />, teinte: "bg-indigo-100 text-indigo-800", trait: "bg-indigo-500",
+    { cle: "equipe", ...m.equipe, lien: e.equipe, icone: <UsersRound size={22} />, teinte: "bg-indigo-100 text-indigo-800", trait: "bg-indigo-500",
       info: data ? t.infos.equipe(data.vendeurs.length) : undefined },
-    { cle: "messages", ...m.messages, lien: "/admin/dashboard/messages", icone: <MessageSquareText size={22} />, teinte: "bg-rose-100 text-rose-700", trait: "bg-rose-500", info: t.infos.messages },
-    { cle: "finances", ...m.finances, lien: "/admin/dashboard/finance", icone: <Calculator size={22} />, teinte: "bg-teal-100 text-teal-800", trait: "bg-teal-500",
+    { cle: "messages", ...m.messages, lien: e.messages, icone: <MessageSquareText size={22} />, teinte: "bg-rose-100 text-rose-700", trait: "bg-rose-500", info: t.infos.messages },
+    { cle: "finances", ...m.finances, lien: e.finance, icone: <Calculator size={22} />, teinte: "bg-teal-100 text-teal-800", trait: "bg-teal-500",
       info: data ? `${t.infos.finances} : ${formatMontant(data.kpis.resultat.valeur, data.magasin.devise)}` : undefined },
-    { cle: "rapports", ...m.rapports, lien: "/admin/dashboard/reports", icone: <FileBarChart size={22} />, teinte: "bg-amber-100 text-amber-800", trait: "bg-amber-500", info: t.infos.rapports },
+    { cle: "rapports", ...m.rapports, lien: e.rapports, icone: <FileBarChart size={22} />, teinte: "bg-amber-100 text-amber-800", trait: "bg-amber-500", info: t.infos.rapports },
   ];
+  // Seulement les modules ouverts au rôle connecté ; le gérant lit des
+  // descriptions à sa mesure (son stock, ses ventes, ses clients).
+  const DESC_GERANT: Record<string, string> = {
+    dashboard: "Vos ventes, vos clients et votre stock en graphiques.",
+    ventes: "Enregistrer une vente, suivre vos paiements et vos retours.",
+    produits: "Les articles de votre stock et leurs quantités.",
+    clients: "Vos clients, leurs achats et leurs dettes.",
+  };
+  const modules: Module[] = tous
+    .filter((x): x is Module => x.lien !== null)
+    .map((x) => (e.gerant && DESC_GERANT[x.cle] ? { ...x, desc: DESC_GERANT[x.cle] } : x));
 
   return (
     <section>
@@ -430,7 +497,7 @@ const BlocIA: React.FC = () => {
             <li key={e} className="rounded-xl bg-white/[0.07] px-3 py-2 text-sm text-indigo-50 ring-1 ring-white/10">« {e} »</li>
           ))}
         </ul>
-        <Link to="/admin/dashboard/ia"
+        <Link to={espace().ia}
           className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl !bg-white px-4 py-2.5 text-sm font-semibold !text-[#1e1b4b] shadow-md transition-colors hover:!bg-indigo-50 sm:w-fit lg:mt-auto">
           <Sparkles size={16} /> {t.ia.bouton}
         </Link>
@@ -446,8 +513,10 @@ const BlocIA: React.FC = () => {
 const AccueilAdmin: React.FC = () => {
   const { t } = useTextesAccueil();
   const moi = useQuery({ queryKey: ["moi"], queryFn: fetchMoi, staleTime: 5 * 60 * 1000 });
-  const profil = useQuery({ queryKey: ["profil-magasin"], queryFn: fetchProfil, staleTime: 5 * 60 * 1000 });
-  const vue = useQuery({ queryKey: ["admin-vue-ensemble", 7], queryFn: () => fetchVueMagasin(7) });
+  const gerant = espace().gerant;
+  // Fiche de l'entreprise : réservée à l'admin et au manager (route /managers/…).
+  const profil = useQuery({ queryKey: ["profil-magasin"], queryFn: fetchProfil, staleTime: 5 * 60 * 1000, enabled: !gerant });
+  const vue = useQuery({ queryKey: ["vue-ensemble", localStorage.getItem("role"), 7], queryFn: () => fetchVueMagasin(7) });
   const data = vue.data;
 
   return (

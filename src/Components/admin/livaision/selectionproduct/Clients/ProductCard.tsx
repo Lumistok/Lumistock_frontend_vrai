@@ -4,6 +4,7 @@ import { useProductStore, Conditioning } from "./api/useProductStore";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { Button, Select } from "antd";
 import ImageArticle from "../../../../ImageArticle";
+import { symboleDevise } from "../../../../../devise";
 
 interface ProductCardProps {
   id: string;
@@ -238,13 +239,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <div className="bg-gray-50 rounded-lg p-3">
                   <p className="text-sm text-gray-600 mb-1">Prix unitaire</p>
                   <p className="text-lg font-bold text-gray-900">
-                    {(price || 0).toLocaleString()} CFA
+                    {(price || 0).toLocaleString()} {symboleDevise()}
                   </p>
                 </div>
                 <div className="bg-gradient-to-r from-#0F172A to-pink-500 rounded-lg p-3 text-white">
                   <p className="text-sm opacity-90 mb-1">Total</p>
                   <p className="text-2xl font-bold">
-                    {(total || 0).toLocaleString()} CFA
+                    {(total || 0).toLocaleString()} {symboleDevise()}
                   </p>
                 </div>
               </div>
@@ -300,7 +301,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <div className="bg-blue-50 rounded-lg p-3">
               <p className="text-sm text-blue-600">Prix unitaire</p>
               <p className="text-base font-bold text-blue-700">
-                {(price || 0).toLocaleString()} CFA
+                {(price || 0).toLocaleString()} {symboleDevise()}
               </p>
             </div>
             <div className="bg-green-50 rounded-lg p-3">
@@ -313,7 +314,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="bg-gradient-to-r from-#0F172A to-pink-500 rounded-lg p-3 text-white">
             <p className="text-sm opacity-90">Total</p>
             <p className="text-xl font-bold">
-              {(total || 0).toLocaleString()} CFA
+              {(total || 0).toLocaleString()} {symboleDevise()}
             </p>
           </div>
         </div>
@@ -471,7 +472,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         {(
                           config.selectedConditioning.prix_conditionnement || 0
                         ).toLocaleString()}{" "}
-                        CFA
+                        {symboleDevise()}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

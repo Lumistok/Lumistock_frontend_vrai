@@ -64,8 +64,8 @@ export default function PerformanceVendeurs({ orders, vendeurActif, onChoisir, d
   return (
     <div className="mb-6 overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm">
       <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((x) => !x)} className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left">
-        <span className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-950 text-white"><Users size={17} /></span>
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-950 text-white"><Users size={17} /></span>
           <span>
             <span className="block font-semibold text-slate-900">Ventes par vendeur</span>
             <span className="block text-xs text-slate-500">
@@ -73,7 +73,10 @@ export default function PerformanceVendeurs({ orders, vendeurActif, onChoisir, d
             </span>
           </span>
         </span>
-        {ouvert ? <ChevronUp size={18} className="text-slate-400" /> : <ChevronDown size={18} className="text-slate-400" />}
+        {/* Bien visible, surtout sur téléphone : c'est ce qui déplie le tableau. */}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-950 ring-1 ring-purple-200">
+          {ouvert ? <ChevronUp size={20} strokeWidth={2.5} /> : <ChevronDown size={20} strokeWidth={2.5} />}
+        </span>
       </button>
 
       {ouvert && (

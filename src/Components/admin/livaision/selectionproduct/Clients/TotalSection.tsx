@@ -4,15 +4,16 @@ import { useProductStore } from "./api/useProductStore";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { useMontantsVente } from "./reductions";
 import { formatTaux } from "./tva";
+import { montantDevise } from "../../../../../devise";
 
-const fmt = (value: number) => `${Math.round(value || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (value: number) => montantDevise(value || 0);
 
 // Récapitulatif de la vente, présenté comme un ticket de caisse.
 export const TotalSection: React.FC = () => {
   const { t } = useTranslation();
   const { selectedProducts } = useProductStore();
   const { statut_paiement, montant_paye } = useDeliveryStore();
-  const { brut, detail, totalReductions, net, dette, totalAPayer: aPayer, appliquerTva, tauxTva, montantTva } =
+  const { brut, detail, totalReductions, net, dette, totalAPayer: aPayer, appliquerTva, tauxTva, montantTva, creditUtilise } =
     useMontantsVente();
 
   const lignes = selectedProducts.map((p) => {
@@ -26,10 +27,11 @@ export const TotalSection: React.FC = () => {
   });
   const totalUnites = lignes.reduce((sum, l) => sum + l.unites, 0);
   const paye = statut_paiement === "non payé" || statut_paiement === "none" ? 0 : Number(montant_paye) || 0;
-  const reste = Math.max(aPayer - paye, 0);
+  // Le compte du client est déduit d'office (même pour une vente « non payée »).
+  const reste = Math.max(aPayer - creditUtilise - paye, 0);
 
   const badge =
-    paye <= 0
+    paye + creditUtilise <= 0
       ? { texte: t("admin.deliveries.payment.status.none"), classe: "bg-slate-100 text-slate-600" }
       : reste > 0
         ? { texte: t("admin.deliveries.payment.status.partial"), classe: "bg-amber-100 text-amber-700" }
@@ -110,6 +112,12 @@ export const TotalSection: React.FC = () => {
       </div>
 
       <div className="space-y-1.5 text-sm">
+        {creditUtilise > 0 && (
+          <div className="flex justify-between text-slate-600">
+            <span>Payé avec le compte client</span>
+            <span className="font-semibold text-emerald-700">{fmt(creditUtilise)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-slate-600">
           <span>Encaissé</span>
           <span className="font-semibold text-emerald-700">{fmt(paye)}</span>

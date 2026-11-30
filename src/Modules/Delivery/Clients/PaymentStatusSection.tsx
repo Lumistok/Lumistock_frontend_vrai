@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Select, InputNumber } from 'antd';
+import { InputNumber } from 'antd';
+import { LOGOS_PAIEMENT, ChoixModesPaiement } from '../../../Components/admin/livaision/selectionproduct/Clients/LogosPaiement';
 import { useDeliveryStore } from './composantclient/deliveryStore';
 import { useProductStore } from '../../../Components/componentproduitselection/stores/useProductStore';
 import { useTranslation } from 'react-i18next';
 import SituationClient from '../../../Components/Client/SituationClient';
 import { useGetClients, estClientDePassage, type Client } from '../../../Components/admin/livaision/selectionproduct/Clients/api/clientApi';
+import { symboleDevise } from "../../../devise";
 
 export const PaymentStatusSection: React.FC = () => {
   const { t } = useTranslation();
@@ -17,7 +19,7 @@ export const PaymentStatusSection: React.FC = () => {
   const { totalAmount } = useProductStore();
   const enModification = !!useDeliveryStore((state) => state.editDeliveryId);
   const { data: clients } = useGetClients();
-  // Client de passage (aucun client choisi, ou « Autres ») : on ne le connaît
+  // Client de passage (aucun client choisi, ou « Client divers ») : on ne le connaît
   // pas, la vente doit donc être payée en totalité (le serveur le vérifie aussi).
   const passage =
     !clientId || estClientDePassage((clients as Client[] | undefined)?.find((c) => String(c._id) === String(clientId)));
@@ -205,14 +207,13 @@ export const PaymentStatusSection: React.FC = () => {
               <label className="block text-gray-700 font-medium mb-2 text-sm sm:text-base">
                 {t('delivery.deliveryConfig.paymentMethods')}
               </label>
-              <Select
-                mode="multiple"
-                placeholder={t('delivery.deliveryConfig.paymentChooseMethods')}
-                value={selectedMethods}
-                onChange={handleMethodChange}
-                style={{ width: '100%' }}
+              {/* Images des modes de paiement (comme la vente côté admin). */}
+              <ChoixModesPaiement
                 options={paymentOptions}
-                size="large"
+                choisis={selectedMethods}
+                onBasculer={(m) =>
+                  handleMethodChange(selectedMethods.includes(m) ? selectedMethods.filter((x) => x !== m) : [...selectedMethods, m])
+                }
               />
             </div>
           )}
@@ -224,8 +225,9 @@ export const PaymentStatusSection: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {selectedMethods.map((method) => (
                 <div key={method} className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-gray-500 capitalize">
-                    {t('delivery.deliveryConfig.paymentAmount')} {method.replace('_', ' ')}
+                  <label className="flex items-center gap-2 text-xs font-medium text-gray-500">
+                    {LOGOS_PAIEMENT[method] && React.createElement(LOGOS_PAIEMENT[method], { className: 'h-6 w-10 shrink-0' })}
+                    {t('delivery.deliveryConfig.paymentAmount')} {paymentOptions.find((o) => o.value === method)?.label ?? method}
                   </label>
                   <InputNumber
                     className="w-full"
@@ -235,7 +237,7 @@ export const PaymentStatusSection: React.FC = () => {
                     onChange={(val) => handleAmountChange(method, val)}
                     formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
                     parser={value => value!.replace(/\s?|CFA/g, '') as any}
-                    addonAfter="CFA"
+                    addonAfter={symboleDevise()}
                   />
                 </div>
               ))}
@@ -247,13 +249,13 @@ export const PaymentStatusSection: React.FC = () => {
                 Object.values(paymentAmounts).reduce((a, b) => a + b, 0) > (totalAmount + (defaultIsDetteAncienneActive ? defaultDetteAncienne : 0)) 
                 ? 'text-red-600' : 'text-indigo-600'
               }`}>
-                {Object.values(paymentAmounts).reduce((a, b) => a + b, 0).toLocaleString()} CFA
+                {Object.values(paymentAmounts).reduce((a, b) => a + b, 0).toLocaleString()} {symboleDevise()}
               </span>
             </div>
             {((status === 'total' || status === 'partiellement payé') && 
               Object.values(paymentAmounts).reduce((a, b) => a + b, 0) > (totalAmount + (defaultIsDetteAncienneActive ? defaultDetteAncienne : 0))) && (
               <div className="text-red-600 text-sm font-medium mt-2 p-3 bg-red-50 rounded-md border border-red-200">
-                Le montant payé ({Object.values(paymentAmounts).reduce((a, b) => a + b, 0).toLocaleString()} CFA) ne peut pas dépasser le total à payer ({(totalAmount + (defaultIsDetteAncienneActive ? defaultDetteAncienne : 0)).toLocaleString()} CFA).
+                Le montant payé ({Object.values(paymentAmounts).reduce((a, b) => a + b, 0).toLocaleString()} {symboleDevise()}) ne peut pas dépasser le total à payer ({(totalAmount + (defaultIsDetteAncienneActive ? defaultDetteAncienne : 0)).toLocaleString()} {symboleDevise()}).
               </div>
             )}
           </div>
@@ -270,7 +272,7 @@ export const PaymentStatusSection: React.FC = () => {
       )}
       {defaultIsDetteAncienneActive && defaultDetteAncienne > 0 && (
         <div className="mt-3 p-3 text-sm text-slate-600 bg-slate-50 rounded-lg border border-slate-200">
-          Cette ancienne vente inclut une dette ancienne de {defaultDetteAncienne.toLocaleString()} CFA
+          Cette ancienne vente inclut une dette ancienne de {defaultDetteAncienne.toLocaleString()} {symboleDevise()}
           (ancienne méthode, conservée telle quelle).
         </div>
       )}

@@ -4,6 +4,7 @@ import { Spin, Table, Button, Empty, message, Drawer, Tag, Modal, ConfigProvider
 import axios from "axios";
 import { getUrlServer } from "../../../configServer";
 import { useTranslation } from "react-i18next";
+import { symboleDevise } from "../../../devise";
 
 const PURPLE_950 = "#3b0764"; // Tailwind purple-950
 const PURPLE_900 = "#581c87"; // Tailwind purple-900
@@ -171,7 +172,7 @@ const CorbeilleSupplyDrawer: React.FC<CorbeilleSupplyDrawerProps> = ({
           {(val || 0).toLocaleString(
             i18n.language === "fr" ? "fr-FR" : "en-US",
           )}{" "}
-          {t("delivery.productSelection.currency") || "CFA"}
+          {t("delivery.productSelection.currency") || symboleDevise()}
         </span>
       ),
     },

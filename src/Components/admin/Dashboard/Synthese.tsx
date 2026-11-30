@@ -6,6 +6,7 @@ import type { VueMagasin } from "./api";
 import { Evolution } from "../../dashboard/ui";
 import { formatMontant, formatNombre, montantEnParties } from "../../dashboard/theme";
 import { useTextes } from "./textes";
+import { espace } from "../../../espaceRole";
 
 /* ------------------------------------------------------------------ */
 /* Alertes                                                              */
@@ -17,14 +18,15 @@ export const Alertes: React.FC<{ data: VueMagasin }> = ({ data }) => {
   const m = (n: number) => formatMontant(n, magasin.devise);
   const nonPayees = paiements.statuts.find((s) => s.statut === "non payé")?.nombre ?? 0;
 
+  const e = espace();
   const alertes: { texte: string; lien: string; grave: boolean }[] = [];
-  if (kpis.creances.en_retard > 0) alertes.push({ texte: t.alerteCreances(m(kpis.creances.en_retard)), lien: "/admin/dashboard/customers", grave: true });
-  if (stock.ruptures > 0) alertes.push({ texte: t.alerteRuptures(stock.ruptures), lien: "/admin/dashboard/produits_approvisionnements", grave: true });
-  if (stock.perimes > 0) alertes.push({ texte: t.alertePerimes(stock.perimes), lien: "/admin/dashboard/produits_approvisionnements", grave: true });
-  if (kpis.resultat.valeur < 0) alertes.push({ texte: t.alerteResultat, lien: "/admin/dashboard/finance", grave: false });
-  if (stock.stock_bas > 0) alertes.push({ texte: t.alerteStockBas(stock.stock_bas), lien: "/admin/dashboard/produits_approvisionnements", grave: false });
-  if (stock.bientot_perimes > 0) alertes.push({ texte: t.alerteBientot(stock.bientot_perimes), lien: "/admin/dashboard/produits_approvisionnements", grave: false });
-  if (nonPayees > 0) alertes.push({ texte: t.alerteNonPayees(nonPayees), lien: "/admin/dashboard/deliverys", grave: false });
+  if (kpis.creances.en_retard > 0) alertes.push({ texte: t.alerteCreances(m(kpis.creances.en_retard)), lien: e.clients, grave: true });
+  if (stock.ruptures > 0) alertes.push({ texte: t.alerteRuptures(stock.ruptures), lien: e.articles, grave: true });
+  if (stock.perimes > 0) alertes.push({ texte: t.alertePerimes(stock.perimes), lien: e.articles, grave: true });
+  if (e.finance && kpis.resultat.valeur < 0) alertes.push({ texte: t.alerteResultat, lien: e.finance, grave: false });
+  if (stock.stock_bas > 0) alertes.push({ texte: t.alerteStockBas(stock.stock_bas), lien: e.articles, grave: false });
+  if (stock.bientot_perimes > 0) alertes.push({ texte: t.alerteBientot(stock.bientot_perimes), lien: e.articles, grave: false });
+  if (nonPayees > 0) alertes.push({ texte: t.alerteNonPayees(nonPayees), lien: e.ventes, grave: false });
 
   if (alertes.length === 0) {
     return (
@@ -127,9 +129,12 @@ export const Indicateurs: React.FC<{ data: VueMagasin }> = ({ data }) => {
       ) },
   ];
 
+  // Gérant : pas de coûts d'achat, donc ni marge ni résultat.
+  const visibles = data.gerant ? tuiles.filter((x) => x.titre !== t.marge && x.titre !== t.resultat) : tuiles;
+
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 2xl:grid-cols-6">
-      {tuiles.map((tuile) => (
+    <div className={`grid grid-cols-2 gap-2.5 sm:gap-4 ${data.gerant ? "xl:grid-cols-4" : "md:grid-cols-3 2xl:grid-cols-6"}`}>
+      {visibles.map((tuile) => (
         <TuileKpi key={tuile.titre} {...tuile} comparaison={t.vsPrecedente(periode.jours)} />
       ))}
     </div>

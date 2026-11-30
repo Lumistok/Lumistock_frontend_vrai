@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, SlidersHorizontal, X, Upload } from 'lucide-react';
 import { getUrlServer } from './../../../../configServer'; // Assurez-vous que le chemin est correct
+import { symboleDevise } from "../../../../devise";
 
 interface FilterOptions {
   quartier?: string;
@@ -279,7 +280,7 @@ const SearchAndActionsBar: React.FC<SearchAndActionsBarProps> = ({
             {/* Filtre par montant */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Montant (CFA)
+                Montant ({symboleDevise()})
               </label>
               <div className="flex gap-2">
                 <input

@@ -1,7 +1,7 @@
 // Étape « Client » d'une vente (nouvelle vente, modification, caisse) :
 // choisir un client enregistré, ou en créer un avec le même formulaire que
 // la page Clients › Nouveau client. Sans client, la vente est au nom du
-// client de passage « Autres », qui doit payer en totalité.
+// client par défaut « Client divers » (client de passage), qui doit payer en totalité.
 import React, { useState } from "react";
 import { ConfigProvider, Select } from "antd";
 import { UserPlus, Wallet } from "lucide-react";
@@ -11,6 +11,7 @@ import { AvatarInitiales } from "../../../../super-admin/users.tsx/components/Av
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import FormulaireClient, { PURPLE_950, type ClientCree } from "../../Customer/FormulaireClient";
 import { estCaissier } from "../../venteRole";
+import { symboleDevise } from "../../../../../devise";
 
 /** Ligne d'un client dans la liste (et dans le champ une fois choisi) :
  * initiales colorées comme dans la liste des clients, nom, téléphone, crédit. */
@@ -23,7 +24,7 @@ const OptionClient: React.FC<{ client: Client }> = ({ client }) => {
       {client.telephone && <span className="hidden truncate text-xs text-slate-500 sm:inline">{client.telephone}</span>}
       {credit > 0 && (
         <span className="ml-auto flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-          <Wallet size={11} /> {credit.toLocaleString("fr-FR")} CFA
+          <Wallet size={11} /> {credit.toLocaleString("fr-FR")} {symboleDevise()}
         </span>
       )}
     </span>
@@ -48,7 +49,7 @@ export const ChoixClient: React.FC<{ clientId: string; setClientId: (id: string)
     setCreation(false);
   };
 
-  // « Autres » (le client de passage) n'est pas proposé : ne choisir aucun
+  // « Client divers » (le client de passage) n'est pas proposé : ne choisir aucun
   // client revient au même. Une vente déjà à son nom s'affiche sans client.
   const liste = ((clients as Client[] | undefined) || []).filter((c) => !estClientDePassage(c));
   const valeur = liste.some((c) => String(c._id) === String(clientId)) ? clientId : undefined;
@@ -91,7 +92,7 @@ export const ChoixClient: React.FC<{ clientId: string; setClientId: (id: string)
           onChange={(val) => setClientId(val || "")}
           className="w-full"
           size="large"
-          placeholder="Client de passage (aucun client choisi)"
+          placeholder="Client divers (aucun client choisi)"
           disabled={isLoading}
           loading={isLoading}
           optionFilterProp="recherche"
@@ -114,7 +115,7 @@ export const ChoixClient: React.FC<{ clientId: string; setClientId: (id: string)
 
       {!valeur && (
         <p className="mt-2 text-xs text-slate-500">
-          Sans client choisi, la vente est au nom du client de passage « Autres » : elle doit être payée en totalité.
+          Sans client choisi, la vente est au nom de « Client divers » : elle doit être payée en totalité.
         </p>
       )}
     </div>

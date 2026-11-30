@@ -8,6 +8,7 @@ import {
   X, Phone, MapPin, Truck, User, Package, Printer,
   Calendar, Receipt, FileText
 } from 'lucide-react';
+import { symboleDevise } from "../../../devise";
 
 const { Text } = Typography;
 
@@ -289,15 +290,15 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm opacity-80">
                 <span>{t('delivery.detailsModal.totalAmount')}</span>
-                <span>{order.montant_total.toLocaleString()} CFA</span>
+                <span>{order.montant_total.toLocaleString()} {symboleDevise()}</span>
               </div>
               <div className="flex justify-between items-center text-sm opacity-80">
                 <span>{t('delivery.detailsModal.discount')}</span>
-                <span className="text-amber-400">-{order.ristourne.toLocaleString()} CFA</span>
+                <span className="text-amber-400">-{order.ristourne.toLocaleString()} {symboleDevise()}</span>
               </div>
               <div className="flex justify-between items-center pt-3 border-t border-white/10">
                 <span className="font-bold">{t('delivery.detailsModal.remainingToPay')}</span>
-                <span className="text-xl font-bold text-red-400">{order.montant_restant.toLocaleString()} CFA</span>
+                <span className="text-xl font-bold text-red-400">{order.montant_restant.toLocaleString()} {symboleDevise()}</span>
               </div>
             </div>
           </Card>
@@ -344,12 +345,12 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
               <div key={idx} className="py-4 first:pt-0 last:pb-0">
                 <div className="flex justify-between items-center mb-1">
                   <Text strong className="text-slate-900">{p.nom}</Text>
-                  <Text strong>{(p.quantite * p.prix).toLocaleString()} CFA</Text>
+                  <Text strong>{(p.quantite * p.prix).toLocaleString()} {symboleDevise()}</Text>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <Badge count={p.quantite} size="small" style={{ backgroundColor: '#f1f5f9', color: '#64748b' }} />
                   <span>×</span>
-                  <span>{p.prix.toLocaleString()} CFA / {p.unite}</span>
+                  <span>{p.prix.toLocaleString()} {symboleDevise()} / {p.unite}</span>
                   {p.is_conditionne && (
                     <Tag color="blue" className="ml-auto m-0 opacity-70">
                       {p.conditionnement_nom} (Facteur: {p.facteur})

@@ -10,6 +10,7 @@ import { getUrlServer } from './../../../configServer';
 import ReturnModal from './ReturnModal';
 import { useTranslation } from 'react-i18next';
 import useCompteConnecte from "../../../hooks/useCompteConnecte";
+import { symboleDevise } from "../../../devise";
 
 
 const API_URL = getUrlServer();
@@ -246,7 +247,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       dataIndex: 'montant_produits',
       key: 'montant',
 
-      render: (val) => `${(val || 0).toLocaleString()} CFA`,
+      render: (val) => `${(val || 0).toLocaleString()} ${symboleDevise()}`,
     },
     {
       title: t('delivery.ordersTable.date'),
@@ -259,14 +260,14 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       dataIndex: 'montant_paye',
       key: 'montant_paye',
 
-      render: (val) => `${(val || 0).toLocaleString()} CFA`,
+      render: (val) => `${(val || 0).toLocaleString()} ${symboleDevise()}`,
     },
     {
       title: t('delivery.ordersTable.debt'),
       dataIndex: 'montant_restant',
       key: 'montant_restant',
 
-      render: (val) => `${(val || 0).toLocaleString()} CFA`,
+      render: (val) => `${(val || 0).toLocaleString()} ${symboleDevise()}`,
     },
     {
       title: t('delivery.ordersTable.oldDebt'),
@@ -275,7 +276,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
 
       render: (val) => (
         <span className={val > 0 ? "text-red-600 font-medium" : "text-gray-600"}>
-          {(val || 0).toLocaleString()} CFA
+          {(val || 0).toLocaleString()} {symboleDevise()}
         </span>
       ),
     },
@@ -286,7 +287,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
 
       render: (val) => (
         <span className={val > 0 ? "text-red-600 font-medium" : "text-gray-600"}>
-          {(val || 0).toLocaleString()} CFA
+          {(val || 0).toLocaleString()} {symboleDevise()}
         </span>
       ),
     },
@@ -410,9 +411,9 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
           <p className="text-sm text-gray-600 mb-1">{t('delivery.ordersTable.paymentModal.orderLabel')}{paymentModal.order?.id}</p>
           <p className="font-medium mb-4">{paymentModal.order?.clientName}</p>
           <Divider />
-          <p className="text-sm mb-2">{t('delivery.ordersTable.paymentModal.totalAmount')} <span className="font-medium">{(paymentModal.order?.montant_total || 0).toLocaleString()} CFA</span></p>
-          <p className="text-sm mb-4">{t('delivery.ordersTable.paymentModal.alreadyPaid')} <span className="font-medium">{(paymentModal.order?.montant_paye || 0).toLocaleString()} CFA</span></p>
-          <p className="text-sm mb-4 font-semibold text-red-600">{t('delivery.ordersTable.paymentModal.remainingDue')} {(paymentModal.order?.montant_restant || 0).toLocaleString()} CFA</p>
+          <p className="text-sm mb-2">{t('delivery.ordersTable.paymentModal.totalAmount')} <span className="font-medium">{(paymentModal.order?.montant_total || 0).toLocaleString()} {symboleDevise()}</span></p>
+          <p className="text-sm mb-4">{t('delivery.ordersTable.paymentModal.alreadyPaid')} <span className="font-medium">{(paymentModal.order?.montant_paye || 0).toLocaleString()} {symboleDevise()}</span></p>
+          <p className="text-sm mb-4 font-semibold text-red-600">{t('delivery.ordersTable.paymentModal.remainingDue')} {(paymentModal.order?.montant_restant || 0).toLocaleString()} {symboleDevise()}</p>
 
           <label className="block text-sm font-medium text-gray-700 mb-1">
             {t('delivery.ordersTable.paymentModal.amountToCollect')}
@@ -424,7 +425,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
             min={0}
             formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
             parser={(value) => value?.replace(/\$\s?|(,*)/g, '') as unknown as number}
-            addonAfter="CFA"
+            addonAfter={symboleDevise()}
           />
           {/* Paiement exact */}
           {paymentModal.amount > 0 && paymentModal.amount === (paymentModal.order?.montant_restant || 0) && (
@@ -435,7 +436,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
           {/* Paiement partiel */}
           {paymentModal.amount > 0 && paymentModal.amount < (paymentModal.order?.montant_restant || 0) && (
             <p className="text-xs text-blue-600 mt-2">
-              {t('delivery.ordersTable.paymentModal.remainingAfterPayment')} <strong>{((paymentModal.order?.montant_restant || 0) - paymentModal.amount).toLocaleString()} CFA</strong>
+              {t('delivery.ordersTable.paymentModal.remainingAfterPayment')} <strong>{((paymentModal.order?.montant_restant || 0) - paymentModal.amount).toLocaleString()} {symboleDevise()}</strong>
             </p>
           )}
           {/* Trop-perçu */}
@@ -445,7 +446,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
                 {t('delivery.ordersTable.paymentModal.overpaymentWarning')}
               </p>
               <p className="text-xs text-amber-600 mt-1">
-                {t('delivery.ordersTable.paymentModal.surplusText')} <strong>{(paymentModal.amount - (paymentModal.order?.montant_restant || 0)).toLocaleString()} CFA</strong> {t('delivery.ordersTable.paymentModal.surplusSubtext')}
+                {t('delivery.ordersTable.paymentModal.surplusText')} <strong>{(paymentModal.amount - (paymentModal.order?.montant_restant || 0)).toLocaleString()} {symboleDevise()}</strong> {t('delivery.ordersTable.paymentModal.surplusSubtext')}
               </p>
             </div>
           )}
@@ -486,17 +487,17 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
             </div>
             <div className="flex justify-between items-center py-2 border-b border-gray-100">
               <span className="text-sm text-gray-500">{t('delivery.ordersTable.confirmModal.remainingLabel')}</span>
-              <span className="font-medium text-red-500">{(confirmPaymentModal.order?.montant_restant || 0).toLocaleString()} CFA</span>
+              <span className="font-medium text-red-500">{(confirmPaymentModal.order?.montant_restant || 0).toLocaleString()} {symboleDevise()}</span>
             </div>
             <div className="flex justify-between items-center py-3 bg-green-50 rounded-lg px-3">
               <span className="text-sm font-bold text-green-800">{t('delivery.ordersTable.confirmModal.amountLabel')}</span>
-              <span className="text-xl font-bold text-green-700">{confirmPaymentModal.amount.toLocaleString()} CFA</span>
+              <span className="text-xl font-bold text-green-700">{confirmPaymentModal.amount.toLocaleString()} {symboleDevise()}</span>
             </div>
             {/* Paiement partiel */}
             {confirmPaymentModal.amount > 0 && confirmPaymentModal.amount < (confirmPaymentModal.order?.montant_restant || 0) && (
               <div className="flex justify-between items-center py-2 bg-blue-50 rounded-lg px-3">
                 <span className="text-sm text-blue-700">{t('delivery.ordersTable.confirmModal.remainingAfterLabel')}</span>
-                <span className="font-semibold text-blue-900">{((confirmPaymentModal.order?.montant_restant || 0) - confirmPaymentModal.amount).toLocaleString()} CFA</span>
+                <span className="font-semibold text-blue-900">{((confirmPaymentModal.order?.montant_restant || 0) - confirmPaymentModal.amount).toLocaleString()} {symboleDevise()}</span>
               </div>
             )}
             {/* Paiement exact */}
@@ -511,11 +512,11 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
                 <p className="text-sm font-bold text-amber-700">{t('delivery.ordersTable.confirmModal.overpaymentWarning')}</p>
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-amber-600">{t('delivery.ordersTable.confirmModal.debtCleared')}</span>
-                  <span className="text-xs font-semibold text-green-700">✓ {(confirmPaymentModal.order?.montant_restant || 0).toLocaleString()} CFA</span>
+                  <span className="text-xs font-semibold text-green-700">✓ {(confirmPaymentModal.order?.montant_restant || 0).toLocaleString()} {symboleDevise()}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-amber-600">{t('delivery.ordersTable.confirmModal.surplusCredit')}</span>
-                  <span className="text-xs font-bold text-amber-800">{(confirmPaymentModal.amount - (confirmPaymentModal.order?.montant_restant || 0)).toLocaleString()} CFA</span>
+                  <span className="text-xs font-bold text-amber-800">{(confirmPaymentModal.amount - (confirmPaymentModal.order?.montant_restant || 0)).toLocaleString()} {symboleDevise()}</span>
                 </div>
               </div>
             )}
@@ -538,7 +539,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
           <p className="font-medium mb-4">{refundModal.order?.clientName}</p>
           <Divider />
           <p className="text-base font-semibold text-gray-800">
-            {t('delivery.ordersTable.refundModal.amountLabel')} <span className="text-[#0F172A] font-bold">{(refundModal.order?.retour || 0).toLocaleString()} CFA</span>
+            {t('delivery.ordersTable.refundModal.amountLabel')} <span className="text-[#0F172A] font-bold">{(refundModal.order?.retour || 0).toLocaleString()} {symboleDevise()}</span>
           </p>
           <p className="text-xs text-gray-500 mt-4">
             {t('delivery.ordersTable.refundModal.warningText')}

@@ -1,6 +1,7 @@
 // Page Clients › Nouveau client. Le formulaire lui-même (FormulaireClient) est
 // partagé avec l'étape « Client » d'une vente.
 import React, { useEffect } from "react";
+import { espace } from "../../../../espaceRole";
 import { App, ConfigProvider } from "antd";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +37,7 @@ const AddClient: React.FC<AddClientProps> = ({ onCancel }) => {
         {/* Fil d'Ariane */}
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm font-medium">
           <Link
-            to="/admin/dashboard/customers"
+            to={espace().clients}
             style={{ backgroundColor: PURPLE_950 }}
             className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold !text-white shadow-sm hover:opacity-90"
           >
@@ -61,7 +62,7 @@ const AddClient: React.FC<AddClientProps> = ({ onCancel }) => {
           </div>
         </div>
 
-        <FormulaireClient onCree={() => navigate("/admin/dashboard/customers")} onAnnuler={onCancel} />
+        <FormulaireClient onCree={() => navigate(espace().clients)} onAnnuler={onCancel} />
       </div>
     </ConfigProvider>
   );

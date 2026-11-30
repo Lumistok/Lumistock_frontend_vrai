@@ -14,6 +14,7 @@ import {
   reglerClient,
   repartirReglement,
 } from "../../services/ventes";
+import { symboleDevise } from "../../devise";
 
 const { Text } = Typography;
 
@@ -69,6 +70,7 @@ const ReglementClientModal: React.FC<Props> = ({ open, clientId, clientNom, onCl
       const r = await reglerClient(clientId, montant, methode);
       setResultat({ message: r.message, affectations: r.affectations });
       setCompte(r.compte);
+      message.success(r.message || "Règlement enregistré.");
       onDone?.(r.compte);
     } catch (e) {
       message.error(messageErreur(e, "Le règlement n'a pas pu être enregistré."));
@@ -164,7 +166,7 @@ const ReglementClientModal: React.FC<Props> = ({ open, clientId, clientNom, onCl
               onChange={(v) => setMontant(v)}
               formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
               parser={(v) => Number((v || "").replace(/\s|CFA/g, ""))}
-              addonAfter="CFA"
+              addonAfter={symboleDevise()}
               autoFocus
             />
           </div>

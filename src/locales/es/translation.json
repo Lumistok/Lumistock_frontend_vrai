@@ -2327,5 +2327,13 @@
     "partout": "Cerrar sesión también en todos mis otros dispositivos",
     "confirmer": "Cerrar sesión",
     "annuler": "Cancelar"
+  },
+  "pagination": {
+    "items": "Artículos vendidos",
+    "others": "más",
+    "perPage": "/ página",
+    "table": "Tabla",
+    "cards": "Tarjetas",
+    "range": "{{start}}–{{end}} de {{total}}"
   }
 }

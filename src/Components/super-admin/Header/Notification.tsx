@@ -121,7 +121,7 @@ const Notification = () => {
   return (
     <div className="relative">
       <div
-        className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+        className="p-1 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
         onClick={() => setIsOpen(!isOpen)}
       >
         <Bell className="text-gray-600 w-6 h-6 cursor-pointer" />

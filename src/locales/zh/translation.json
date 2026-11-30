@@ -2327,5 +2327,13 @@
     "partout": "同时退出我所有其他设备",
     "confirmer": "退出登录",
     "annuler": "取消"
+  },
+  "pagination": {
+    "items": "已售商品",
+    "others": "其他",
+    "perPage": "条/页",
+    "table": "表格",
+    "cards": "卡片",
+    "range": "第 {{start}}–{{end}} 条，共 {{total}} 条"
   }
 }

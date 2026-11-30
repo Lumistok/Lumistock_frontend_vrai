@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { apiVente } from "../venteRole";
 import { AlertTriangle, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { App, Button, ConfigProvider, Drawer, Empty, Modal, Spin, Table, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -8,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { getUrlServer } from "../../../../configServer";
 import { invoiceReference } from "./deliveryInvoicePdf";
 import type { Order } from "./types";
+import { montantDevise } from "../../../../devise";
 
 const PURPLE_950 = "#3b0764"; // Tailwind purple-950
 const PURPLE_900 = "#581c87"; // Tailwind purple-900
@@ -22,7 +24,7 @@ type VenteAnnulee = Order & { _id?: string | { $oid: string } };
 const idVente = (v: VenteAnnulee): string =>
   v.id || (typeof v._id === "object" ? v._id.$oid : v._id) || "";
 
-const fmt = (n: number) => `${Math.round(Number(n) || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (n: number) => montantDevise(Number(n) || 0);
 
 /** Dates UTC du serveur enregistrées sans fuseau. */
 const dateLocale = (iso?: string | null) =>
@@ -62,7 +64,7 @@ const CorbeilleModal: React.FC<CorbeilleModalProps> = ({ onClose, onRestoreSucce
     (async () => {
       setLoading(true);
       try {
-        const res = await axios.get(`${getUrlServer()}/livraisons/corbeille`, { headers: entetes() });
+        const res = await axios.get(apiVente().corbeille ?? `${getUrlServer()}/livraisons/corbeille`, { headers: entetes() });
         setVentes(res.data || []);
       } catch (error) {
         console.error("Erreur lors du chargement de la corbeille:", error);

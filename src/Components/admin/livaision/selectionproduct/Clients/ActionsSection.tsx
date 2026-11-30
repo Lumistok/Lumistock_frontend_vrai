@@ -5,14 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { useProductStore } from "./api/useProductStore";
 import { useQueryClient } from "@tanstack/react-query";
-import { getUrlServer } from "../../../../../configServer";
 import { message } from "antd";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { getConditioningId } from "../../../approvisonnement/conditioning";
 import { useMontantsVente } from "./reductions";
 import { apiVente, cheminsVente, estCaissier } from "../../venteRole";
+import { symboleDevise } from "../../../../../devise";
 
-const API_URL = getUrlServer();
 
 export const ActionsSection: React.FC = () => {
   const { t } = useTranslation();
@@ -35,7 +34,8 @@ export const ActionsSection: React.FC = () => {
   const { selectedProducts, clearProducts } = useProductStore();
   // Un caissier ne modifie jamais une vente existante : il crée toujours une nouvelle vente.
   const editDeliveryId = estCaissier() ? null : editionEnMemoire;
-  const { totalAPayer, detail: reductionsCalculees, appliquerTva } = useMontantsVente();
+  // aEncaisser : total moins ce que le compte du client couvre (déduit d'office par le serveur).
+  const { aEncaisser, creditUtilise, detail: reductionsCalculees, appliquerTva } = useMontantsVente();
   const [enregistrement, setEnregistrement] = React.useState(false);
 
   const handleSaveDelivery = async () => {
@@ -63,9 +63,9 @@ export const ActionsSection: React.FC = () => {
       return;
     }
 
-    if (statut_paiement !== "non payé" && montant_paye > totalAPayer) {
+    if (statut_paiement !== "non payé" && montant_paye > aEncaisser) {
       message.error(
-        `Le montant payé (${montant_paye.toLocaleString()} CFA) ne peut pas être supérieur au total à payer (${totalAPayer.toLocaleString()} CFA).`,
+        `Le montant payé (${montant_paye.toLocaleString()} ${symboleDevise()}) ne peut pas être supérieur à ce qui reste à encaisser (${aEncaisser.toLocaleString()} ${symboleDevise()}${creditUtilise > 0 ? `, après ${creditUtilise.toLocaleString()} ${symboleDevise()} pris sur le compte du client` : ""}).`,
       );
       return;
     }
@@ -100,6 +100,9 @@ export const ActionsSection: React.FC = () => {
               produit_id: p.id,
               conditionnement_id: getConditioningId(config.selectedConditioning._id),
               quantite_conditionnement: config.conditionedQuantity,
+              // Prix négocié pour cette vente ; sans lui, le serveur garde le prix de la fiche
+              // (ou, en modification, celui de la vente d'origine).
+              ...(config.prixConditionnement != null && { prix_conditionnement: config.prixConditionnement }),
             });
           }
         });
@@ -136,7 +139,7 @@ export const ActionsSection: React.FC = () => {
       if (editDeliveryId) {
         // Modification (PUT)
         response = await axios.put(
-          `${API_URL}/admin_or_manager/livraisons/${editDeliveryId}`,
+          apiVente().modifier(editDeliveryId),
           payload,
           {
             headers: {
@@ -174,7 +177,7 @@ export const ActionsSection: React.FC = () => {
           queryClient.invalidateQueries({ queryKey: ["caisse"] });
           navigate(`${cheminsVente().liste}?ticket=${response.data?.id ?? ""}`);
         } else {
-          navigate("/admin/dashboard/deliverys");
+          navigate(cheminsVente().liste);
         }
       }
     } catch (error: any) {
@@ -193,7 +196,7 @@ export const ActionsSection: React.FC = () => {
     }
   };
 
-  const isOverpaid = statut_paiement !== "non payé" && montant_paye > totalAPayer;
+  const isOverpaid = statut_paiement !== "non payé" && montant_paye > aEncaisser;
 
   const articlesFiges = useDeliveryStore((s) => !!s.lignesFigees);
   const desactive = (!articlesFiges && selectedProducts.length === 0) || isOverpaid || enregistrement;

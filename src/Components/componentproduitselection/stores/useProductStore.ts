@@ -17,7 +17,11 @@ export interface SelectedProduct {
   size: string
   quantite_livreur_initiale: number
   conditionnements?: Conditioning[]
-  conditionconfig: { selectedConditioning: Conditioning, conditionedQuantity: number, quantity: number }[]
+  conditionconfig: {
+    selectedConditioning: Conditioning, conditionedQuantity: number, quantity: number
+    /** Prix négocié pour cette vente ; absent = prix de la fiche. */
+    prixConditionnement?: number
+  }[]
 }
 
 interface UpdateStockFunction {
@@ -36,6 +40,8 @@ interface ProductStore {
   totalAmount: number
   updateProductStock?: UpdateStockFunction
   updatePrice: (id: string, newPrice: number) => void
+  /** Prix d'un conditionnement pour cette vente ; null revient au prix de la fiche. */
+  updateConditioningPrice: (productId: string, conditioningId: string, prix: number | null) => void
   setUpdateStockFn: (fn: UpdateStockFunction) => void
   refreshProductsFromServer: () => Promise<void>
   _hasHydrated: boolean
@@ -52,7 +58,7 @@ const calculateProductTotals = (product: SelectedProduct) => {
     product.conditionconfig.forEach((config) => {
       const condQty = Number(config.conditionedQuantity) || 0
       const facteur = Number(config.selectedConditioning?.facteur) || 1
-      const condPrice = Number(config.selectedConditioning?.prix_conditionnement) || 0
+      const condPrice = Number(config.prixConditionnement ?? config.selectedConditioning?.prix_conditionnement) || 0
 
       const tempQuantity = condQty * facteur
       const tempTotal = condQty * condPrice
@@ -126,6 +132,26 @@ export const useProductStore = create<ProductStore>()(
         set({
           selectedProducts: state.selectedProducts.map(p => p.id === id ? updatedProduct : p),
           totalAmount: state.selectedProducts.reduce((sum, p) => sum + (p.id === id ? newTotal : p.total), 0),
+        })
+      },
+
+      updateConditioningPrice: (productId, conditioningId, prix) => {
+        const state = get()
+        const product = state.selectedProducts.find(p => p.id === productId)
+        if (!product) return
+        const updatedProduct = {
+          ...product,
+          conditionconfig: product.conditionconfig.map(config => {
+            if (getConditioningId(config.selectedConditioning._id) !== conditioningId) return config
+            const { prixConditionnement: _ancien, ...reste } = config
+            void _ancien
+            return prix == null ? reste : { ...reste, prixConditionnement: prix }
+          }),
+        }
+        updatedProduct.total = calculateProductTotals(updatedProduct).newTotal
+        set({
+          selectedProducts: state.selectedProducts.map(p => p.id === productId ? updatedProduct : p),
+          totalAmount: state.selectedProducts.reduce((sum, p) => sum + (p.id === productId ? updatedProduct.total : p.total), 0),
         })
       },
 

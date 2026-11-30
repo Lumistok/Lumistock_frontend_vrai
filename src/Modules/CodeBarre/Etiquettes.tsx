@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import JsBarcode from "jsbarcode";
+import { montantDevise } from "../../devise";
 
 export interface FormatEtiquette {
   id: string;
@@ -83,7 +84,7 @@ export const CodeBarreSvg: React.FC<{ code: string; hauteur?: number; className?
 };
 
 const prixTexte = (prix?: number | null) =>
-  prix === null || prix === undefined ? "" : `${Math.round(prix).toLocaleString("fr-FR")} FCFA`;
+  prix === null || prix === undefined ? "" : montantDevise(prix);
 
 const UneEtiquette: React.FC<{ e: Etiquette; format: FormatEtiquette; magasin?: string; avecPrix: boolean }> = ({
   e,

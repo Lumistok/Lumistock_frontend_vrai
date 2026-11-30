@@ -2230,5 +2230,13 @@
     "partout": "Me déconnecter aussi de tous mes autres appareils",
     "confirmer": "Se déconnecter",
     "annuler": "Annuler"
+  },
+  "pagination": {
+    "items": "Articles vendus",
+    "others": "autre(s)",
+    "perPage": "/ page",
+    "table": "Tableau",
+    "cards": "Cartes",
+    "range": "{{start}}–{{end}} sur {{total}}"
   }
 }

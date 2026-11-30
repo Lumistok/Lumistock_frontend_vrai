@@ -1,4 +1,5 @@
-// Tableau de bord de l'admin et du manager d'un magasin.
+// Tableau de bord de l'admin et du manager d'un magasin, et du gérant (ses
+// ventes, ses clients, son stock : pas d'onglets détaillés ni de comparaison entre vendeurs).
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import {
 import { Segment, Squelette } from "../../Components/dashboard/ui";
 import { BarreOnglets, ContenuOnglet } from "../../Components/admin/Dashboard/onglets/Onglets";
 import { CLES_ONGLETS, type CleOnglet } from "../../Components/admin/Dashboard/onglets/cles";
+import { estGerantConnecte } from "../../espaceRole";
 
 const Adminsdashboard = () => {
   const { t, locale } = useTextes();
@@ -20,11 +22,12 @@ const Adminsdashboard = () => {
   // Onglet ouvert, gardé dans l'adresse (?onglet=stock) : il survit à un rafraîchissement.
   const [params, setParams] = useSearchParams();
   const demande = params.get("onglet") as CleOnglet | null;
-  const onglet: CleOnglet = demande && CLES_ONGLETS.includes(demande) ? demande : "apercu";
+  const gerant = estGerantConnecte();
+  const onglet: CleOnglet = !gerant && demande && CLES_ONGLETS.includes(demande) ? demande : "apercu";
   const changerOnglet = (o: CleOnglet) => setParams(o === "apercu" ? {} : { onglet: o }, { replace: true });
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["admin-vue-ensemble", jours],
+    queryKey: ["vue-ensemble", localStorage.getItem("role"), jours],
     queryFn: () => fetchVueMagasin(jours),
     placeholderData: keepPreviousData,
   });
@@ -53,7 +56,7 @@ const Adminsdashboard = () => {
         />
       </div>
 
-      <BarreOnglets actif={onglet} onChange={changerOnglet} />
+      {!gerant && <BarreOnglets actif={onglet} onChange={changerOnglet} />}
 
       {onglet !== "apercu" ? (
         <ContenuOnglet key={onglet} onglet={onglet} jours={jours} />
@@ -88,8 +91,8 @@ const Adminsdashboard = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
             <div className="min-w-0 md:col-span-2 xl:col-span-1"><StockCard data={data} /></div>
-            <VendeursCard data={data} />
-            <VentesRecentesCard data={data} />
+            {!gerant && <VendeursCard data={data} />}
+            <div className={`min-w-0 ${gerant ? "md:col-span-2 xl:col-span-2" : ""}`}><VentesRecentesCard data={data} /></div>
           </div>
 
           <ConseilsIACard />

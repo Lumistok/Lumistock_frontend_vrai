@@ -5,6 +5,7 @@ import axios from "axios";
 import { getUrlServer } from "../../../configServer";
 import { useTranslation } from "react-i18next";
 import useCompteConnecte from "../../../hooks/useCompteConnecte";
+import { symboleDevise } from "../../../devise";
 
 const PURPLE_950 = "#3b0764"; // Tailwind purple-950
 const PURPLE_900 = "#581c87"; // Tailwind purple-900
@@ -181,7 +182,7 @@ const CorbeilleProductDrawer: React.FC<CorbeilleProductDrawerProps> = ({
       render: (val: number) => (
         <span className="font-semibold text-purple-950">
           {val?.toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US")}{" "}
-          {t("delivery.productSelection.currency") || "CFA"}
+          {t("delivery.productSelection.currency") || symboleDevise()}
         </span>
       ),
     },
