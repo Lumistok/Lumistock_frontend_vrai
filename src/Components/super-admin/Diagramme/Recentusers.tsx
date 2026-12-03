@@ -128,7 +128,7 @@ const Recentusers: React.FC = () => {
           <h2 className="text-base font-semibold text-slate-900">Utilisateurs récents</h2>
           <p className="mt-1 text-xs text-slate-500">Les cinq dernières connexions enregistrées.</p>
         </div>
-        <Link to="/superadmin/dashboard/recentansevernel" className="flex w-fit items-center text-sm font-semibold !text-purple-950 hover:!text-purple-700">
+        <Link to="/superadmin/dashboard/utilisateurs" className="flex w-fit items-center text-sm font-semibold !text-purple-950 hover:!text-purple-700">
           Voir tous les utilisateurs <ChevronRight className="ml-1 h-4 w-4" />
         </Link>
       </div>

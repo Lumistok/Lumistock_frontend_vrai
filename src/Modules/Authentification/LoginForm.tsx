@@ -13,7 +13,7 @@ import { useContenu } from "./textes";
 const ACCUEIL_PAR_ROLE: Record<string, string> = {
   admin: "/admin/dashboard",
   manager: "/admin/dashboard",
-  staff: "/superadmin/dashboard",
+  staff: "/superadmin/dashboard/home",
   livreur: "/dashboard",
   gerant: "/dashboard",
   caissier: "/caisse",

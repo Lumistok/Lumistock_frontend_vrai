@@ -35,14 +35,23 @@ const gros = (n: number) => {
   );
 };
 
-export default function MesStatistiques() {
+/**
+ * Sans caissierId : les statistiques du caissier connecté (son écran).
+ * Avec caissierId : celles d'un caissier, vues par l'admin, le manager ou son gérant
+ * (intégrées dans sa fiche, sans titre de page).
+ */
+export default function MesStatistiques({ caissierId }: { caissierId?: string } = {}) {
+  const autre = !!caissierId;
   const [periode, setPeriode] = useState<Periode>("jour");
   // Filtre « Par année » : l'année choisie (l'année en cours par défaut).
   const [annee, setAnnee] = useState<number>(new Date().getFullYear());
   const choix = PERIODES.find((p) => p.valeur === periode)!;
   const { data, isLoading } = useQuery({
-    queryKey: ["caisse", "stats", periode, periode === "annee" ? annee : null],
-    queryFn: () => api.statistiques(periode === "annee" ? { periode, annee } : { periode }),
+    queryKey: ["caisse", "stats", caissierId ?? "moi", periode, periode === "annee" ? annee : null],
+    queryFn: () => {
+      const params = periode === "annee" ? { periode, annee } : { periode };
+      return caissierId ? api.statistiquesCaissier(caissierId, params) : api.statistiques(params);
+    },
     placeholderData: keepPreviousData,
   });
   const annees = data?.annees?.length ? data.annees : [new Date().getFullYear()];
@@ -51,13 +60,13 @@ export default function MesStatistiques() {
 
   return (
     <>
-      <PageTitle>Mes statistiques</PageTitle>
+      {!autre && <PageTitle>Mes statistiques</PageTitle>}
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-4 sm:gap-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-500">
             {periode === "annee"
-              ? `Vos ventes de l'année ${annee}, mois par mois`
-              : `Vos ventes ${choix.titre}${periode === "jour" && debut ? ` (${debut})` : debut ? ` (depuis le ${debut})` : ""}`} · vos chiffres uniquement
+              ? `${autre ? "Ses" : "Vos"} ventes de l'année ${annee}, mois par mois`
+              : `${autre ? "Ses" : "Vos"} ventes ${choix.titre}${periode === "jour" && debut ? ` (${debut})` : debut ? ` (depuis le ${debut})` : ""}`} · {autre ? "ses chiffres uniquement" : "vos chiffres uniquement"}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Segment libelle="Période" taille="md" valeur={periode} onChange={setPeriode}
@@ -80,7 +89,7 @@ export default function MesStatistiques() {
                 evolution={k.variations.chiffre_affaires} comparaison={choix.comparaison}
                 detail={`${formatNombre(k.articles)} article(s) vendu(s)`} />
               <TuileKpi titre="Encaissé" valeur={gros(k.encaisse)} icone={<Banknote size={17} />} comparaison={choix.comparaison}
-                detail={k.rendu > 0 ? `dont ${argent(k.rendu)} rendus aux clients` : "paiements reçus à votre caisse"} />
+                detail={k.rendu > 0 ? `dont ${argent(k.rendu)} rendus aux clients` : (autre ? "paiements reçus à sa caisse" : "paiements reçus à votre caisse")} />
               <TuileKpi titre="Ventes" valeur={formatNombre(k.ventes)} icone={<ShoppingBag size={17} />}
                 evolution={k.variations.ventes} comparaison={choix.comparaison}
                 detail={`panier moyen ${argent(k.panier_moyen)}${k.annulations ? ` · ${k.annulations} annulée(s)` : ""}`} />
@@ -137,7 +146,7 @@ export default function MesStatistiques() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-              <Carte titre="Mes meilleurs articles" sousTitre={`Par chiffre d'affaires, ${periode === "annee" ? `en ${annee}` : choix.titre}`} icone={<Trophy size={18} />}>
+              <Carte titre={autre ? "Ses meilleurs articles" : "Mes meilleurs articles"} sousTitre={`Par chiffre d'affaires, ${periode === "annee" ? `en ${annee}` : choix.titre}`} icone={<Trophy size={18} />}>
                 {data.top_produits.length === 0 ? <MessageVide texte="Aucune vente sur la période." /> : (
                   <ol className="space-y-4">
                     {data.top_produits.map((p, i) => (
@@ -153,8 +162,8 @@ export default function MesStatistiques() {
                 )}
               </Carte>
 
-              <Carte titre="Clients à relancer" sousTitre="Ce qui reste dû sur vos ventes, toutes périodes" icone={<HandCoins size={18} />}>
-                {data.credits.clients.length === 0 ? <MessageVide texte="Aucun crédit en cours sur vos ventes." /> : (
+              <Carte titre="Clients à relancer" sousTitre={autre ? "Ce qui reste dû sur ses ventes, toutes périodes" : "Ce qui reste dû sur vos ventes, toutes périodes"} icone={<HandCoins size={18} />}>
+                {data.credits.clients.length === 0 ? <MessageVide texte={autre ? "Aucun crédit en cours sur ses ventes." : "Aucun crédit en cours sur vos ventes."} /> : (
                   <ul className="divide-y divide-slate-100">
                     {data.credits.clients.map((c) => (
                       <li key={c.client_id} className="flex items-center justify-between gap-3 py-2.5">

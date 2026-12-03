@@ -6,7 +6,7 @@ import { App, DatePicker, Drawer, Input, InputNumber, Select, Spin, Switch } fro
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import type { Dayjs } from "dayjs";
-import { BadgePercent, Lock, UserPlus, Vault } from "lucide-react";
+import { BadgePercent, ChevronRight, Lock, Undo2, UserPlus, Vault } from "lucide-react";
 import PageTitle from "../../../Components/PageTitle";
 import type { SessionCaisse } from "../api";
 import { api, argent, dateHeure, heure, messageErreur, symboleDevise } from "../api";
@@ -15,7 +15,7 @@ import { formatterMontant, parserMontant } from "../pos/OuvertureCaisse";
 import useCompteConnecte, { EVENEMENT_DROITS } from "../../../hooks/useCompteConnecte";
 import { estGerantConnecte } from "../../../espaceRole";
 
-function DetailSession({ session, onFermer, onMaj }: { session: SessionCaisse | null; onFermer: () => void; onMaj: () => void }) {
+export function DetailSession({ session, onFermer, onMaj }: { session: SessionCaisse | null; onFermer: () => void; onMaj: () => void }) {
   const { message } = App.useApp();
   const [compte, setCompte] = useState<number | null>(null);
   const [motif, setMotif] = useState("");
@@ -107,9 +107,22 @@ export default function CaissesAdmin() {
   const { estAdmin } = useCompteConnecte();
   const changerRemises = async (v: boolean) => {
     try {
-      await api.modifierParametres(v);
+      await api.modifierParametres({ remises_autorisees: v });
       window.dispatchEvent(new Event(EVENEMENT_DROITS));
       message.success(v ? "Les caissiers peuvent faire des remises." : "Remises désactivées pour les caissiers.");
+      parametres.refetch();
+    } catch (e) { message.error(messageErreur(e)); }
+  };
+
+  // Annulation d'une vente dans les 15 minutes : l'admin décide pour les caissiers du
+  // magasin, le gérant pour les siens (refusée par défaut).
+  const peutReglerAnnulation = estAdmin || gerant;
+  const changerAnnulation = async (v: boolean) => {
+    try {
+      if (gerant) await api.modifierParametresBoutique(v);
+      else await api.modifierParametres({ annulation_autorisee: v });
+      window.dispatchEvent(new Event(EVENEMENT_DROITS));
+      message.success(v ? "Les caissiers peuvent annuler une vente dans les 15 minutes." : "Annulation désactivée pour les caissiers.");
       parametres.refetch();
     } catch (e) { message.error(messageErreur(e)); }
   };
@@ -206,6 +219,10 @@ export default function CaissesAdmin() {
                     <Switch size="small" checked={c.actif} loading={bascule === c.id} onChange={(v) => activer(c.id, v)} />
                   </div>
                 )}
+                <Link to={`${gerant ? "/dashboard/caissiers" : "/admin/dashboard/caisses"}/${c.id}`}
+                  className="mt-3 flex items-center justify-between rounded-xl border border-purple-200 px-3 py-2 text-sm font-semibold !text-purple-950 hover:bg-purple-50">
+                  <span>Voir la fiche détaillée</span><ChevronRight size={16} />
+                </Link>
                 {c.session && (
                   <button onClick={() => setChoisie(c.session)} className="mt-3 flex w-full cursor-pointer items-center justify-between rounded-xl bg-purple-950 px-3 py-2.5 text-sm text-white hover:bg-purple-900">
                     <span>Espèces attendues</span><span className="font-bold">{argent(c.session.resume.especes_attendues)}</span>
@@ -227,6 +244,27 @@ export default function CaissesAdmin() {
             </div>
           </div>
           <Switch className="mt-1 shrink-0 sm:mt-0" checked={!!parametres.data?.remises_autorisees} loading={parametres.isLoading} disabled={!estAdmin} onChange={changerRemises} />
+        </div>
+
+        <div className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-purple-100/70 sm:items-center">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><Undo2 size={19} /></span>
+            <div>
+              <p className="font-semibold text-slate-900">
+                {gerant ? "Autoriser mes caissiers à annuler une vente" : "Autoriser les caissiers à annuler une vente"}
+              </p>
+              <p className="text-sm text-slate-500">
+                Activé : le caissier peut annuler une de ses ventes dans les {parametres.data?.delai_annulation_minutes ?? 15} minutes
+                qui suivent (motif obligatoire, articles remis en stock). Désactivé : seul {gerant ? "vous" : "un responsable"} peut annuler.
+                {gerant
+                  ? " S'applique aux caissiers de votre boutique."
+                  : " S'applique aux caissiers du magasin ; chaque gérant décide pour les siens."}
+                {!peutReglerAnnulation && " Seul l'administrateur change ce réglage."}
+              </p>
+            </div>
+          </div>
+          <Switch className="mt-1 shrink-0 sm:mt-0" checked={!!parametres.data?.annulation_autorisee} loading={parametres.isLoading}
+            disabled={!peutReglerAnnulation} onChange={changerAnnulation} />
         </div>
 
         {/* Historique des sessions */}

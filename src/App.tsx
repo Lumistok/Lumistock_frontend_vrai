@@ -51,6 +51,7 @@ import AIChat from "./Components/admin/IA/AIChat";
 import MaCaisse from "./Modules/Caisse/MaCaisse";
 import MesStatistiques from "./Modules/Caisse/MesStatistiques";
 import CaissesAdmin from "./Modules/Caisse/admin/CaissesAdmin";
+import FicheCaissier from "./Modules/Caisse/admin/FicheCaissier";
 import AjouterCaissierGerant from "./Modules/Caisse/AjouterCaissierGerant";
 import DeliveryReportPage from "./Modules/Reports/DeliveryReportPage";
 import FinanceIndex from "./Modules/Finance/FinanceIndex";
@@ -72,7 +73,14 @@ import { useTranslation } from "react-i18next";
 import { langueDe, type CodeLangue } from "./langues";
 
 // Textes des composants antd (calendriers, pagination, fenêtres…) dans la langue choisie.
-const LOCALES_ANTD: Record<CodeLangue, Locale> = { fr: frFR, en: enUS, es: esES, de: deDE, zh: zhCN, ar: arEG };
+const LOCALES_ANTD: Record<CodeLangue, Locale> = {
+  fr: frFR,
+  en: enUS,
+  es: esES,
+  de: deDE,
+  zh: zhCN,
+  ar: arEG,
+};
 
 /** Ancienne adresse d'une page du site public (favori, lien d'email) : on
  * renvoie vers la même page du site, devenu un projet séparé. */
@@ -88,7 +96,9 @@ const VersSite = () => {
  * désormais dans la page « Mon stock ». */
 const VersFicheArticle = () => {
   const { id } = useParams();
-  return <Navigate to={`/dashboard/products${id ? `?article=${id}` : ""}`} replace />;
+  return (
+    <Navigate to={`/dashboard/products${id ? `?article=${id}` : ""}`} replace />
+  );
 };
 
 const App = () => {
@@ -196,7 +206,10 @@ const App = () => {
                   (venteRole.ts choisit ses routes serveur et son stock). */}
               <Route path="delivery">
                 <Route index element={<OrderTableadmin />} />
-                <Route path="new-delivery" element={<ProductSelectionadmin />} />
+                <Route
+                  path="new-delivery"
+                  element={<ProductSelectionadmin />}
+                />
                 <Route
                   path="new-delivery/client-selection"
                   element={<Configurattionadmin />}
@@ -222,7 +235,11 @@ const App = () => {
               <Route path="reports" element={<DeliveryReportPage />} />
               {/* Caissiers de la boutique du gérant : il les crée et suit leurs caisses. */}
               <Route path="caissiers" element={<CaissesAdmin />} />
-              <Route path="caissiers/nouveau" element={<AjouterCaissierGerant />} />
+              <Route path="caissiers/:id" element={<FicheCaissier />} />
+              <Route
+                path="caissiers/nouveau"
+                element={<AjouterCaissierGerant />}
+              />
               <Route path="settings" element={<CompanyProfiles />} />
             </Route>
 
@@ -278,12 +295,7 @@ const App = () => {
               </Route>
               <Route path="users">
                 <Route index element={<Equipe />} />
-                <Route
-                  path="addusersadmin"
-                  element={
-                    <AjouterMembre />
-                  }
-                />
+                <Route path="addusersadmin" element={<AjouterMembre />} />
               </Route>
               <Route path="parameter">
                 <Route index element={<CompanyProfiles />} />
@@ -295,6 +307,7 @@ const App = () => {
               <Route path="finance" element={<FinanceIndex />} />
               <Route path="charges" element={<Charges />} />
               <Route path="caisses" element={<CaissesAdmin />} />
+              <Route path="caisses/:id" element={<FicheCaissier />} />
               <Route path="messages" element={<Messagerie />} />
               <Route path="support" element={<SupportAdmin />} />
             </Route>
@@ -312,15 +325,31 @@ const App = () => {
             >
               {/* Mêmes écrans que l'admin : liste, choix des produits, vente finale. */}
               <Route index element={<Navigate to="ventes" replace />} />
-              <Route path="vendre" element={<Navigate to="/caisse/ventes/nouvelle" replace />} />
+              <Route
+                path="vendre"
+                element={<Navigate to="/caisse/ventes/nouvelle" replace />}
+              />
               <Route path="ventes" element={<OrderTableadmin />} />
-              <Route path="ventes/nouvelle" element={<ProductSelectionadmin />} />
-              <Route path="ventes/nouvelle/clientselection" element={<Configurattionadmin />} />
+              <Route
+                path="ventes/nouvelle"
+                element={<ProductSelectionadmin />}
+              />
+              <Route
+                path="ventes/nouvelle/clientselection"
+                element={<Configurattionadmin />}
+              />
               <Route path="session" element={<MaCaisse />} />
               <Route path="statistiques" element={<MesStatistiques />} />
+              {/* Articles qu'il vend : détail, historique et numéros de série (sans prix d'achat). */}
+              <Route path="articles" element={<MonStock />} />
               {/* Ses propres informations, ses préférences et sa sécurité. */}
               <Route path="parametres" element={<CompanyProfiles />} />
-              <Route path="securite" element={<Navigate to="/caisse/parametres?onglet=securite" replace />} />
+              <Route
+                path="securite"
+                element={
+                  <Navigate to="/caisse/parametres?onglet=securite" replace />
+                }
+              />
               <Route path="ia" element={<AIChat />} />
             </Route>
 
@@ -335,6 +364,7 @@ const App = () => {
                 </Secure>
               }
             >
+              <Route index element={<Navigate to="home" replace />} />
               <Route path="home" element={<Superadmindashboard />} />
               <Route path="magasin">
                 <Route index element={<StoreManagement />} />
@@ -342,7 +372,7 @@ const App = () => {
                 <Route path="update/:id" element={<EditMagasin />} />
                 <Route path="view/:id" element={<ViewMagasin />} />
               </Route>
-              <Route path="recentansevernel">
+              <Route path="utilisateurs">
                 <Route index element={<RecentStaffpapa />} />
                 <Route
                   path="utilisateur"
@@ -354,7 +384,10 @@ const App = () => {
               <Route path="settingstaff" element={<StaffProfile />} />
               <Route path="messages" element={<MessagesContact />} />
               <Route path="assistant" element={<ConversationsAssistant />} />
-              <Route path="support" element={<MessagerieSupport cote="staff" />} />
+              <Route
+                path="support"
+                element={<MessagerieSupport cote="staff" />}
+              />
               <Route path="image-management">
                 <Route index element={<ImageManagement />} />
               </Route>

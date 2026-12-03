@@ -431,6 +431,7 @@ const Side: React.FC<{
         lien({ id: "nouvelle", label: t("sidebar.items.nouvelleVente"), icon: <ShoppingCart size={20} />, path: "/caisse/ventes/nouvelle", sousPages: true }),
         lien({ id: "ventes", label: t("sidebar.items.mesVentes"), icon: <ReceiptText size={20} />, path: "/caisse/ventes", exclure: ["/caisse/ventes/nouvelle"] }),
         lien({ id: "session", label: t("sidebar.items.maCaisse"), icon: <Vault size={20} />, path: "/caisse/session" }),
+        lien({ id: "articles", label: t("sidebar.products"), icon: <Boxes size={20} />, path: "/caisse/articles" }),
       ],
     },
     {

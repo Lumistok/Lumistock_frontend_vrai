@@ -1,7 +1,7 @@
-import { Fragment, ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
-import { effacerSession } from './services/session';
-import { useDeviseMagasin } from '../../devise';
+import { Fragment, ReactNode } from "react";
+import { Navigate } from "react-router-dom";
+import { effacerSession } from "./services/session";
+import { useDeviseMagasin } from "../../devise";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -9,9 +9,13 @@ interface ProtectedRouteProps {
   requiresAuth?: boolean;
 }
 
-const ProtectedRoute = ({ children, allowedRoles, requiresAuth = true }: ProtectedRouteProps) => {
-  const token = localStorage.getItem('access_token');
-  const role = localStorage.getItem('role');
+const ProtectedRoute = ({
+  children,
+  allowedRoles,
+  requiresAuth = true,
+}: ProtectedRouteProps) => {
+  const token = localStorage.getItem("access_token");
+  const role = localStorage.getItem("role");
   // Monnaie du magasin (FCFA, €…) : les écrans s'affichent à nouveau quand
   // elle est connue (une seule fois, à la première page après la connexion).
   const devise = useDeviseMagasin();
@@ -24,16 +28,16 @@ const ProtectedRoute = ({ children, allowedRoles, requiresAuth = true }: Protect
 
   if (allowedRoles && (!role || !allowedRoles.includes(role))) {
     // Rediriger vers le dashboard selon le rôle
-    switch(role) {
-      case 'admin':
-      case 'manager':
+    switch (role) {
+      case "admin":
+      case "manager":
         return <Navigate to="/admin/dashboard" replace />;
-      case 'staff':
-        return <Navigate to="/superadmin/dashboard" replace />;
-      case 'livreur':
-      case 'gerant':
+      case "staff":
+        return <Navigate to="/superadmin/dashboard/home" replace />;
+      case "livreur":
+      case "gerant":
         return <Navigate to="/dashboard" replace />;
-      case 'caissier':
+      case "caissier":
         return <Navigate to="/caisse" replace />;
       default:
         effacerSession();
@@ -45,5 +49,3 @@ const ProtectedRoute = ({ children, allowedRoles, requiresAuth = true }: Protect
 };
 
 export default ProtectedRoute;
-
-

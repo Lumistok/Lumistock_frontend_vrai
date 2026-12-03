@@ -68,7 +68,7 @@ const AssocierCodeModal: React.FC<Props> = ({ code, onFermer, onAssocie }) => {
     try {
       await associerCode(produit._id, code, cible === "unite" ? null : cible);
       queryClient.invalidateQueries({ queryKey: CLE_CATALOGUE });
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-vente"] }); // stock de la vente (CLE_STOCK_VENTE)
       message.success(`Code ${code} associé à ${produit.nom}${carton ? ` (${carton.nom})` : ""}.`);
       const trouve = await chercherParCode([code]);
       onFermer();

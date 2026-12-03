@@ -86,3 +86,8 @@ export const apiVente = () => {
 /** Stock vendable d'un article de la liste : celui du magasin, ou celui du gérant. */
 export const stockVendable = (p: { quantite_magasin?: number; quantite_livreur?: number }) =>
   Number(estGerant() ? p.quantite_livreur ?? p.quantite_magasin : p.quantite_magasin ?? p.quantite_livreur) || 0;
+
+/** Clé React Query du stock affiché à l'étape 1 de la vente (propre au compte : l'adresse
+ * du stock diffère pour l'admin, le gérant et le caissier). À invalider après une vente,
+ * une création d'article, un approvisionnement ou l'association d'un code-barre. */
+export const CLE_STOCK_VENTE = "stock-vente";

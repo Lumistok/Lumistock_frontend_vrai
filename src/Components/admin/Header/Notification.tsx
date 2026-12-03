@@ -1,5 +1,5 @@
 // Cloche de l'en-tête : notifications du magasin (demandes d'abandon du reste,
-// ristournes à valider…) et assistant vocal (résumé du jour, question au micro).
+// ristournes à valider…) et assistant vocal (résumé de la veille, question au micro).
 // Les notifications sont réservées à l'administrateur et au manager ; le gérant
 // n'a que l'assistant vocal.
 import { Bell, Check, CheckCheck, Loader2, Mic, Play, Square, X } from "lucide-react";
@@ -387,7 +387,7 @@ const Notification = () => {
               )}
             </header>
             <div className="grid grid-cols-2 gap-2 px-4 pb-3 pt-2">
-              {/* Résumé du jour */}
+              {/* Résumé de la journée d'hier */}
               {etat === "lecture" && lectureDe === "resume" ? (
                 <button type="button" onClick={arreterLecture}
                   className="flex h-11 items-center justify-center gap-2 rounded-xl bg-purple-950 px-3 text-sm font-semibold text-white hover:bg-purple-900">
@@ -397,7 +397,7 @@ const Notification = () => {
                 <button type="button" onClick={ecouterResume} disabled={occupe || etat === "enregistrement"}
                   className="flex h-11 items-center justify-center gap-2 rounded-xl bg-purple-950 px-3 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-50">
                   {etat === "resume" ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} className="fill-current" />}
-                  {etat === "resume" ? "Préparation…" : "Résumé du jour"}
+                  {etat === "resume" ? "Préparation…" : "Résumé d'hier"}
                 </button>
               )}
 

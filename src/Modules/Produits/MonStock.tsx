@@ -1,23 +1,30 @@
-// Articles du gérant : le stock de son sous-magasin, dans le même style que
-// les pages de l'admin (chiffres en haut, recherche, tableau ou cartes). En
-// lecture seule : les articles se créent et s'approvisionnent chez l'admin.
+// Articles du gérant (le stock de son sous-magasin) et du caissier (le stock qu'il
+// vend : celui du magasin, ou de la boutique de son gérant), dans le même style que
+// les pages de l'admin. En lecture seule : les articles se créent et s'approvisionnent
+// chez l'admin. La fiche d'un article montre son détail, son historique et ses
+// numéros de série (FicheArticleVendeur), sans prix d'achat.
 import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import {
-  App, Card, Col, ConfigProvider, Descriptions, Drawer, Grid, Input, Row, Segmented, Select, Spin, Table, Tag,
+  App, Card, Col, ConfigProvider, Drawer, Grid, Input, Row, Segmented, Select, Spin, Table, Tag,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { AlertTriangle, Boxes, Layers, LayoutGrid, Package, Search, ShoppingCart, Table2, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, ChevronRight, Layers, LayoutGrid, Search, ShoppingCart, Table2, Wallet } from "lucide-react";
 import PageTitle from "../../Components/PageTitle";
 import ImageArticle from "../../Components/ImageArticle";
 import Pagination from "../../Components/admin/livaision/livraisonfinal/Pagination";
-import { decomposerStock, contenuConditionnement } from "../../Components/admin/approvisonnement/conditioning";
+import { decomposerStock } from "../../Components/admin/approvisonnement/conditioning";
 import { getUrlServer } from "../../configServer";
 import { espace } from "../../espaceRole";
 import images from "@/assets/no_data.png";
 import { symboleDevise } from "../../devise";
+import FicheArticleVendeur from "./FicheArticleVendeur";
+
+const estCaissier = () => localStorage.getItem("role") === "caissier";
+/** Page « Nouvelle vente » du compte connecté. */
+const lienNouvelleVente = () => (estCaissier() ? "/caisse/ventes/nouvelle" : espace().nouvelleVente);
 
 const PURPLE_950 = "#3b0764";
 const SEUIL_DEFAUT = 2; // sans seuil d'alerte sur la fiche : « stock bas » à 2 unités ou moins
@@ -41,6 +48,8 @@ interface ArticleBrut {
   image?: string | null;
   code_barre?: string | null;
   quantite_livreur?: number;
+  /** Caissier : stock qu'il vend (magasin, ou boutique de son gérant). */
+  quantite_magasin?: number;
   seuil_alerte?: number | null;
   conditionnements?: Conditionnement[];
 }
@@ -55,7 +64,7 @@ const nombre = (n: number) => Math.round(n || 0).toLocaleString("fr-FR");
 const argent = (n: number) => `${nombre(n)} ${symboleDevise()}`;
 
 const lireStock = async (): Promise<{ _id: string; nom: string; produits: ArticleBrut[] }[]> =>
-  (await axios.get(`${getUrlServer()}/livreurs/stock_par_categorie`, {
+  (await axios.get(`${getUrlServer()}${estCaissier() ? "/caisse/stock_par_categorie" : "/livreurs/stock_par_categorie"}`, {
     headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` },
   })).data;
 
@@ -89,13 +98,13 @@ const MonStockInner: React.FC = () => {
   // Par défaut : cartes sur téléphone, tableau sur ordinateur.
   const vue = vueChoisie ?? (ecrans.md ? "tableau" : "cartes");
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stock-gerant"], queryFn: lireStock });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stock-gerant", estCaissier() ? "caissier" : "gerant"], queryFn: lireStock });
 
   const articles = useMemo<Article[]>(
     () =>
       (data ?? []).flatMap((c) =>
         c.produits.map((p) => {
-          const stock = Number(p.quantite_livreur) || 0;
+          const stock = Number(p.quantite_livreur ?? p.quantite_magasin) || 0;
           return { ...p, categorie: c.nom, stock, statut: statutDe(stock, p.seuil_alerte) };
         }),
       ),
@@ -146,7 +155,7 @@ const MonStockInner: React.FC = () => {
         </span>
       ),
     },
-    { title: "Catégorie", dataIndex: "categorie", key: "categorie", width: 170, render: (c: string) => <Tag color="purple">{c}</Tag> },
+    { title: "Catégorie", dataIndex: "categorie", key: "categorie", width: 170, render: (c: string) => <span className="text-slate-700">{c}</span> },
     {
       title: "Stock",
       key: "stock",
@@ -186,6 +195,21 @@ const MonStockInner: React.FC = () => {
       width: 120,
       render: (_, a) => <Tag color={STATUTS[a.statut].couleur} className="font-semibold">{STATUTS[a.statut].libelle}</Tag>,
     },
+    {
+      title: "",
+      key: "details",
+      width: 110,
+      align: "right",
+      render: (_, a) => (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); ouvrir(a._id); }}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-purple-200 px-3 py-1.5 text-xs font-semibold text-purple-950 hover:bg-purple-50"
+        >
+          Détails <ChevronRight size={14} />
+        </button>
+      ),
+    },
   ];
 
   if (isLoading) {
@@ -205,11 +229,13 @@ const MonStockInner: React.FC = () => {
           <div className="min-w-0">
             <h1 className="text-lg font-extrabold text-slate-900 sm:text-2xl">Mon stock</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              Les articles de votre sous-magasin. Ils vous sont remis par l'administrateur (approvisionnement).
+              {estCaissier()
+                ? "Les articles que vous vendez : ouvrez un article pour voir son détail et son historique."
+                : "Les articles de votre sous-magasin. Ils vous sont remis par l'administrateur (approvisionnement)."}
             </p>
           </div>
           <Link
-            to={espace().nouvelleVente}
+            to={lienNouvelleVente()}
             style={{ backgroundColor: PURPLE_950 }}
             className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold !text-white shadow-lg shadow-purple-950/20 transition hover:opacity-90"
           >
@@ -304,7 +330,7 @@ const MonStockInner: React.FC = () => {
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 py-16">
             <img src={images} alt="" className="mb-3 h-28 w-28 object-contain opacity-80" />
             <span className="text-sm font-semibold text-slate-500">
-              {articles.length ? "Aucun article ne correspond à votre recherche." : "Votre stock est vide : demandez un approvisionnement à l'administrateur."}
+              {articles.length ? "Aucun article ne correspond à votre recherche." : estCaissier() ? "Aucun article à vendre pour l'instant." : "Votre stock est vide : demandez un approvisionnement à l'administrateur."}
             </span>
           </div>
         ) : vue === "tableau" ? (
@@ -334,7 +360,7 @@ const MonStockInner: React.FC = () => {
                   </span>
                 </span>
                 <span className="flex flex-1 flex-col gap-0.5 p-2">
-                  <span className="truncate text-[9px] font-bold uppercase tracking-wide text-purple-900/60">{a.categorie}</span>
+                  <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500">{a.categorie}</span>
                   <span className="line-clamp-2 min-h-[2.4em] text-xs font-bold leading-tight text-slate-900">{a.nom}</span>
                   <span className="text-[13px] font-extrabold text-purple-950">{argent(a.prix)}</span>
                   {(a.conditionnements ?? []).length > 0 && (
@@ -343,6 +369,12 @@ const MonStockInner: React.FC = () => {
                       <span className="truncate">{(a.conditionnements ?? []).map((c) => `${c.nom} ×${c.facteur}`).join(" · ")}</span>
                     </span>
                   )}
+                  {/* Toute la carte ouvre la fiche ; le libellé le rend explicite. */}
+                  <span className="mt-auto pt-1.5">
+                    <span className="flex items-center justify-center gap-1 rounded-lg border border-purple-200 py-1.5 text-xs font-semibold text-purple-950 group-hover:bg-purple-50">
+                      Détails <ChevronRight size={14} />
+                    </span>
+                  </span>
                 </span>
               </button>
             ))}
@@ -361,62 +393,27 @@ const MonStockInner: React.FC = () => {
         )}
       </div>
 
-      {/* Fiche de l'article */}
+      {/* Fiche de l'article : détail, historique, numéros de série */}
       <Drawer
-        open={!!ouvert}
+        open={!!idOuvert}
         onClose={() => ouvrir(null)}
-        width={ecrans.md ? 460 : "100%"}
-        title={<span className="font-bold text-purple-950">{ouvert?.nom}</span>}
+        width={ecrans.md ? 720 : "100%"}
+        title={<span className="font-bold text-purple-950">{ouvert?.nom ?? "Article"}</span>}
+        destroyOnHidden
       >
-        {ouvert && (
-          <div className="flex flex-col gap-4">
-            <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-50">
-              <ImageArticle src={imageUrl(ouvert)} alt={ouvert.nom} className="h-full w-full object-contain p-3" classeVide="h-full w-full" tailleIcone={48} />
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-purple-50 px-4 py-3">
-              <span className="text-sm text-slate-600">En stock</span>
-              <span className="text-xl font-extrabold text-purple-950">
-                {nombre(ouvert.stock)} <span className="text-sm font-semibold">{ouvert.unite}</span>
-              </span>
-            </div>
-            <Descriptions column={1} size="small" bordered>
-              <Descriptions.Item label="Catégorie">{ouvert.categorie}</Descriptions.Item>
-              <Descriptions.Item label="Prix de vente">{argent(ouvert.prix)} / {ouvert.unite || "unité"}</Descriptions.Item>
-              <Descriptions.Item label="Statut">
-                <Tag color={STATUTS[ouvert.statut].couleur}>{STATUTS[ouvert.statut].libelle}</Tag>
-              </Descriptions.Item>
-              {decomposerStock(ouvert.stock, ouvert.conditionnements ?? [], ouvert.unite || "u") && (
-                <Descriptions.Item label="Rangé en">{decomposerStock(ouvert.stock, ouvert.conditionnements ?? [], ouvert.unite || "u")}</Descriptions.Item>
-              )}
-              <Descriptions.Item label="Valeur">{argent(Math.max(ouvert.stock, 0) * ouvert.prix)}</Descriptions.Item>
-              {ouvert.code_barre && <Descriptions.Item label="Code-barre">{ouvert.code_barre}</Descriptions.Item>}
-              {ouvert.description && <Descriptions.Item label="Description">{ouvert.description}</Descriptions.Item>}
-            </Descriptions>
-            {(ouvert.conditionnements ?? []).length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Conditionnements</p>
-                <div className="flex flex-col gap-1.5">
-                  {(ouvert.conditionnements ?? []).map((c) => (
-                    <div key={typeof c._id === "string" ? c._id : c._id.$oid} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
-                      <span className="flex items-center gap-2">
-                        <Package size={15} className="text-purple-950" />
-                        <span className="font-semibold">{c.nom}</span>
-                        <span className="text-xs text-slate-400">({contenuConditionnement(c)} {ouvert.unite || "u"})</span>
-                      </span>
-                      <span className="font-bold text-purple-950">{argent(Number(c.prix_conditionnement) || c.facteur * ouvert.prix)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            <Link
-              to={espace().nouvelleVente}
-              style={{ backgroundColor: PURPLE_950 }}
-              className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold !text-white hover:opacity-90"
-            >
-              <ShoppingCart size={16} /> Vendre cet article
-            </Link>
-          </div>
+        {idOuvert && (
+          <FicheArticleVendeur
+            produitId={idOuvert}
+            apresDetail={
+              <Link
+                to={lienNouvelleVente()}
+                style={{ backgroundColor: PURPLE_950 }}
+                className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold !text-white hover:opacity-90"
+              >
+                <ShoppingCart size={16} /> Vendre cet article
+              </Link>
+            }
+          />
         )}
       </Drawer>
     </>

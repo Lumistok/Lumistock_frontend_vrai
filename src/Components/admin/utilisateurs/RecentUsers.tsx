@@ -27,7 +27,7 @@ const RecentUsers = () => {
       clientInitial: 'SA',
       NometPrenom: 'Steve Adam',
       Adressemail: 'yaounde',
-      address: 'ansevernel@gmail.com',      
+      address: 'steveadam@gmail.com',
       Role: 'Livreur',
       Numero: 123456789,
       Date: new Date(),

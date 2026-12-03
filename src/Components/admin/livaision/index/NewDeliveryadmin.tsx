@@ -13,7 +13,7 @@ import ImageArticle from "../../../ImageArticle";
 import { useProductSelection } from "../selectionproduct/Clients/api/useProductStore";
 import PageTitle from "../../../PageTitle";
 import images from "@/assets/no_data.png";
-import { apiVente, cheminsVente, estCaissier, stockVendable } from "../venteRole";
+import { apiVente, cheminsVente, CLE_STOCK_VENTE, estCaissier, stockVendable } from "../venteRole";
 import { useContexteCaisse } from "../../../../Modules/Caisse/hooks";
 import OuvertureCaisse from "../../../../Modules/Caisse/pos/OuvertureCaisse";
 import { useScanVente } from "../scanVente";
@@ -68,6 +68,7 @@ const fetchCategories = async (
   const token = localStorage.getItem("access_token");
   if (!token) throw new Error("No authentication token found");
   const response = await fetch(apiVente().stock, {
+    cache: "no-store", // jamais une liste gardée par le navigateur
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -122,13 +123,17 @@ const ProductSelectionInner: React.FC = () => {
     isLoading,
     error,
   } = useQuery<Category[], Error>({
-    queryKey: ["categories"],
+    // Clé propre au compte (adresse du stock) et liste relue à chaque ouverture de la page :
+    // un article créé ou approvisionné juste avant s'affiche sans actualiser.
+    queryKey: [CLE_STOCK_VENTE, apiVente().stock],
     queryFn: () =>
       fetchCategories(
         sessionExpired,
         t("admin.deliveries.new.fetchingCategoriesError"),
       ),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {

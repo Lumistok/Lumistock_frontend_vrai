@@ -171,7 +171,7 @@ export const ActionsSection: React.FC = () => {
         message.success(successText);
         clearDelivery();
         clearProducts();
-        queryClient.invalidateQueries({ queryKey: ["categories"] });
+        queryClient.invalidateQueries({ queryKey: ["stock-vente"] }); // stock de la vente (CLE_STOCK_VENTE)
         if (estCaissier()) {
           // Caissier : retour à ses ventes, avec le ticket prêt à imprimer.
           queryClient.invalidateQueries({ queryKey: ["caisse"] });
