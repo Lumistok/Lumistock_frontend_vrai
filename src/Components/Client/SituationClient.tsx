@@ -76,7 +76,8 @@ const SituationClient: React.FC<Props> = ({ clientId, clientNom, peutModifierDet
             </Button>
           )}
           {(peutModifierDette || !compte.dette_ouverture) && (
-            <Button size="small" icon={<NotebookPen size={14} />} onClick={() => setDette(true)}>
+            <Button size="small" icon={<NotebookPen size={14} />} onClick={() => setDette(true)}
+              className="!h-auto max-w-full !whitespace-normal !py-1 text-start">
               {compte.dette_ouverture ? "Dette d'avant Lumistock" : "Saisir une dette d'avant Lumistock"}
             </Button>
           )}

@@ -3,8 +3,9 @@ import { InputNumber, Switch, Tooltip } from "antd";
 import { Info } from "lucide-react";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { TYPES_REDUCTION, TypeReduction, ModeReduction, useMontantsVente } from "./reductions";
+import { symboleDevise, montantDevise } from "../../../../../devise";
 
-const fmt = (value: number) => `${Math.round(value || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (value: number) => montantDevise(value || 0);
 
 // Saisie des réductions commerciales : rabais, remise, ristourne.
 export const ReductionsSection: React.FC = () => {
@@ -59,7 +60,7 @@ export const ReductionsSection: React.FC = () => {
                         r.mode === mode ? "bg-purple-950 text-white" : "bg-white text-slate-600 hover:bg-purple-50"
                       }`}
                     >
-                      {mode === "pourcentage" ? "%" : "CFA"}
+                      {mode === "pourcentage" ? "%" : symboleDevise()}
                     </button>
                   ))}
                 </div>
@@ -72,7 +73,7 @@ export const ReductionsSection: React.FC = () => {
                   onChange={(v) => modifier(type, { valeur: Number(v) || 0 })}
                   formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
                   parser={(value) => Number((value || "").replace(/\s|%|CFA/g, "")) as any}
-                  addonAfter={r.mode === "pourcentage" ? "%" : "CFA"}
+                  addonAfter={r.mode === "pourcentage" ? "%" : symboleDevise()}
                 />
                 <input
                   type="text"

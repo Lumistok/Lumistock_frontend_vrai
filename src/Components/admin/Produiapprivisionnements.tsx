@@ -17,19 +17,25 @@ import {
 import { Spin, Popover, Tooltip, App } from "antd";
 import { useTranslation } from "react-i18next";
 import ProductTable, { type AvarieResume } from "./Produits/ProductTable";
-import SupplyTable from "./Produits/SupplyTable";
+import SupplyTable, { type Supply } from "./Produits/SupplyTable";
 import DeleteModal from "./Produits/DeleteModal";
+import ImportExcelAide from "./Produits/ImportExcelAide";
+import { exporterArticlesPdf } from "./Produits/exportArticlesPdf";
 import SupplyModal from "./Produits/SupplyModal";
 import CorbeilleProductDrawer from "./Produits/CorbeilleProductDrawer";
 import useCompteConnecte from "../../hooks/useCompteConnecte";
 import CorbeilleSupplyDrawer from "./Produits/CorbeilleSupplyDrawer";
 import { generateSuppliesReportPdf } from "./Produits/suppliesReportPdf";
-import type { SupplyPdfData, SupplyPdfStore } from "./Produits/supplyPdf";
+import { supplyReference, type SupplyPdfData, type SupplyPdfStore } from "./Produits/supplyPdf";
 import { Link } from "react-router-dom";
 import { useOngletUrl } from "../../hooks/useOngletUrl";
 import PageTitle from "../PageTitle";
 import { getUrlServer } from "../../configServer";
 import axios from "axios";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, messageErreur } from "../../api/client";
+import { useFournisseurs } from "../../Modules/Referentiels/api";
+import { symboleDevise } from "../../devise";
 
 interface Product {
   id: string;
@@ -41,6 +47,13 @@ interface Product {
   remainingQuantity: number;
   price: number;
   purchasePrice: number;
+  averageCost?: number;
+  valuationMethod?: string;
+  remainingLots?: number;
+  /** Dernier prix payé au fournisseur (proposé au prochain approvisionnement). */
+  lastPurchasePrice: number;
+  /** Article suivi par numéro de série. */
+  suiviSerie: boolean;
   status: "in_stock" | "out_of_stock";
   seuil_alerte: number;
   fournisseur_id?: string;
@@ -48,23 +61,138 @@ interface Product {
   estSolde: boolean;
 }
 
-interface Supply {
-  id: string;
-  deliverer: string;
-  quantity: number;
-  amount: string;
-  amountValue: number;
-  date: string;
-  /** Date ISO d'origine : sert aux filtres (la date affichée est déjà formatée). */
-  createdAt: string;
-  stockTotal: number;
-  fournisseur_id?: string;
-}
+
+type Periode = "all" | "today" | "week" | "month" | "year";
+
+
+/** Pastille d'un filtre actif, avec sa croix pour le retirer. */
+const FiltreActif: React.FC<{ children: React.ReactNode; onRetirer: () => void }> = ({ children, onRetirer }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 py-1 pe-1.5 ps-3 font-semibold text-[#3b1558]">
+    {children}
+    <button type="button" onClick={onRetirer} aria-label="Retirer ce filtre" className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-purple-200">
+      <X className="h-3.5 w-3.5" />
+    </button>
+  </span>
+);
+
+/** Bloc chiffré : fond blanc, icône purple-950 ; icône au-dessus du chiffre sur téléphone. */
+const BlocStat: React.FC<{ titre: string; valeur: number; unite: string; aide: string; icone: React.ReactNode; className?: string }> = ({
+  titre, valeur, unite, aide, icone, className = "",
+}) => (
+  <div className={`rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:px-4 sm:py-3.5 ${className}`}>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-950 text-white shadow-md sm:h-12 sm:w-12 [&_svg]:h-5 [&_svg]:w-5 sm:[&_svg]:h-6 sm:[&_svg]:w-6">
+        {icone}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-semibold text-slate-500 sm:text-[13px]">{titre}</div>
+        <div className="flex flex-wrap items-baseline gap-x-1 text-[17px] font-extrabold leading-tight text-slate-900 sm:text-2xl">
+          <span className="tabular-nums">{Math.round(Number(valeur) || 0).toLocaleString("fr-FR")}</span>
+          <span className="text-[11px] font-bold text-purple-950 sm:text-sm">{unite}</span>
+        </div>
+        <div className="mt-0.5 text-[11px] leading-snug text-slate-500 sm:text-xs">{aide}</div>
+      </div>
+    </div>
+  </div>
+);
+
+const PERIODES: { valeur: Periode; libelle: string }[] = [
+  { valeur: "all", libelle: "Tout" },
+  { valeur: "today", libelle: "Aujourd'hui" },
+  { valeur: "week", libelle: "Cette semaine" },
+  { valeur: "month", libelle: "Ce mois" },
+  { valeur: "year", libelle: "Cette année" },
+];
+
+/** Début de la période (heure locale), ou null pour « Tout ». La semaine
+ * commence le lundi, comme dans les rapports. */
+const debutPeriode = (periode: string, maintenant: Date): Date | null => {
+  const d = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
+  if (periode === "today") return d;
+  if (periode === "week") {
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  }
+  if (periode === "month") return new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
+  if (periode === "year") return new Date(maintenant.getFullYear(), 0, 1);
+  return null;
+};
 
 interface Fournisseur {
   _id: string;
   nom: string;
 }
+
+/** Clés React Query des listes de la page (à invalider après une modification). */
+const CLE_PRODUITS_LISTE = ["produits", "liste"] as const;
+const CLE_APPROVISIONNEMENTS_LISTE = ["approvisionnements", "liste"] as const;
+
+interface ApiProduit {
+  _id: string;
+  nom: string;
+  description: string;
+  categorie_nom: string;
+  quantite_initiale: number;
+  quantite: number;
+  prix: number;
+  prix_achat?: number;
+  dernier_prix_achat?: number;
+  cout_achat_actuel?: number;
+  methode_valorisation?: string;
+  lots_restants?: number;
+  suivi_serie?: boolean | number;
+  etat: string;
+  image?: string;
+  seuil_alerte?: number;
+  fournisseur_id?: string;
+  avarie?: AvarieResume | null;
+  est_solde?: boolean | number;
+}
+
+interface Personne { nom_complet?: string; role?: string; email?: string; telephone?: string }
+interface ApiSupply {
+  id: string;
+  first_name?: string;
+  last_name?: string;
+  quantite: number;
+  montant?: number;
+  montant_achat?: number;
+  created_at: string;
+  quantite_stock_total: number;
+  livreur?: Personne | null;
+  approvisionne_par?: Personne | null;
+  modifie_par?: Personne | null;
+  produits?: { produit_id?: string; nom?: string; quantite?: number; unite?: string }[];
+}
+
+const formaterProduit = (produit: ApiProduit): Product => ({
+  id: produit._id,
+  name: produit.nom,
+  description: produit.description,
+  category: produit.categorie_nom,
+  quantity: produit.quantite_initiale,
+  remainingQuantity: produit.quantite,
+  price: produit.prix,
+  // Coût selon la méthode du magasin (FIFO : lot le plus ancien restant,
+  // LIFO : le plus récent, CMUP : moyenne) ; la moyenne sert à la valeur du stock.
+  purchasePrice: produit.cout_achat_actuel ?? produit.prix_achat ?? 0,
+  averageCost: produit.prix_achat || 0,
+  valuationMethod: produit.methode_valorisation,
+  remainingLots: produit.lots_restants ?? 0,
+  lastPurchasePrice: produit.dernier_prix_achat ?? produit.prix_achat ?? 0,
+  suiviSerie: Boolean(produit.suivi_serie),
+  status:
+    produit.etat === "en stock" || produit.etat === "En stock"
+      ? "in_stock"
+      : "out_of_stock",
+  image: produit.image
+    ? `${getUrlServer()}/uploads/images/${produit.image}`
+    : "/api/placeholder/50/50",
+  seuil_alerte: produit.seuil_alerte || 0,
+  fournisseur_id: produit.fournisseur_id,
+  avarie: produit.avarie ?? null,
+  estSolde: Boolean(produit.est_solde),
+});
 
 const Produiapprivisionnements: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -83,13 +211,7 @@ const Produiapprivisionnements: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<string>("");
   const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [supplyName, setSupplyName] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [supplies, setSupplies] = useState<Supply[]>([]);
-  // Données complètes renvoyées par l'API (produits, gérant, auteur…), pour l'export PDF.
-  const [supplyDetailsById, setSupplyDetailsById] = useState<Record<string, SupplyPdfData>>({});
   const [isExportingSuppliesPdf, setIsExportingSuppliesPdf] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [supplyLoading, setSupplyLoading] = useState(false);
   const userRole = localStorage.getItem("role");
   const isAdmin = userRole === "admin";
   const { peut } = useCompteConnecte();
@@ -112,11 +234,11 @@ const Produiapprivisionnements: React.FC = () => {
   const [productAlertFilter, setProductAlertFilter] = useState<string>("all");
   const [productSupplierFilter, setProductSupplierFilter] = useState<string>("all");
   const [supplySupplierFilter, setSupplySupplierFilter] = useState<string>("all");
-  const [fournisseurs, setFournisseurs] = useState<Fournisseur[]>([]);
 
   const fileImportInputRef = useRef<HTMLInputElement>(null);
 
-  const { message: msg } = App.useApp();
+  const { message: msg, modal } = App.useApp();
+  const [exportPdfArticles, setExportPdfArticles] = useState(false);
   
   const showSuccessMessage = (messageText: string, isImportExport = false) => {
     msg.success({
@@ -129,152 +251,87 @@ const Produiapprivisionnements: React.FC = () => {
     msg.error(messageText);
   };
 
-  const fetchApprovisionnements = useCallback(async (token: string) => {
-    setSupplyLoading(true);
-    try {
-      const response = await fetch(`${getUrlServer()}/approvisionnements`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
+  // Données lues avec React Query : gardées en cache entre deux visites, la page
+  // s'affiche aussitôt avec la dernière liste connue puis se met à jour en fond
+  // (au lieu de tout recharger, rond plein écran compris, à chaque arrivée).
+  const queryClient = useQueryClient();
 
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP approvisionnements: ${response.status}`);
-      }
+  const produitsQuery = useQuery({
+    queryKey: CLE_PRODUITS_LISTE,
+    queryFn: async () => (await api.get<ApiProduit[]>("/produits")).data,
+  });
 
-      const data = await response.json();
+  const approvisionnementsQuery = useQuery({
+    queryKey: CLE_APPROVISIONNEMENTS_LISTE,
+    queryFn: async () => (await api.get<ApiSupply[]>("/approvisionnements")).data,
+    // Lus seulement quand l'onglet Approvisionnements est ouvert (une fois en
+    // cache, ils restent disponibles en revenant sur l'onglet).
+    enabled: activeTab === "supply",
+  });
 
-      interface ApiSupply {
-        id: string;
-        first_name?: string;
-        last_name?: string;
-        quantite: number;
-        montant?: number;
-        created_at: string;
-        quantite_stock_total: number;
-      }
+  // Fournisseurs partagés avec l'écran Fournisseurs (même cache).
+  const { data: fournisseursData } = useFournisseurs();
+  const fournisseurs: Fournisseur[] = React.useMemo(() => fournisseursData ?? [], [fournisseursData]);
 
-      const formattedSupplies: Supply[] = data.map((item: ApiSupply) => ({
-        id: item.id,
-        deliverer:
-          `${item.first_name ?? ""} ${item.last_name ?? ""}`.trim() ||
-          t("admin.dashboard.no_data"),
-        quantity: item.quantite,
-        amountValue: item.montant || 0,
-        amount: `${(item.montant ?? 0).toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US")} ${t("delivery.productSelection.currency")}`,
-        date: new Date(item.created_at).toLocaleDateString(
-          i18n.language === "fr" ? "fr-FR" : "en-US",
-        ),
-        createdAt: item.created_at,
-        stockTotal: item.quantite_stock_total || 0,
-        fournisseur_id: (item as any).fournisseur_id,
-      }));
+  const products: Product[] = React.useMemo(
+    () => (produitsQuery.data ?? []).map(formaterProduit),
+    [produitsQuery.data],
+  );
 
-      setSupplies(formattedSupplies);
-      setSupplyDetailsById(
-        Object.fromEntries((data as SupplyPdfData[]).map((item) => [item.id, item])),
-      );
-    } catch (err) {
-      console.error("Erreur approvisionnements:", err);
-    } finally {
-      setSupplyLoading(false);
-    }
-  }, []);
+  const supplies: Supply[] = React.useMemo(() => {
+    const locale = i18n.language === "fr" ? "fr-FR" : "en-US";
+    return (approvisionnementsQuery.data ?? []).map((item) => ({
+      id: item.id,
+      deliverer:
+        `${item.first_name ?? ""} ${item.last_name ?? ""}`.trim() ||
+        t("admin.dashboard.no_data"),
+      quantity: item.quantite,
+      amountValue: item.montant || 0,
+      amount: `${(item.montant ?? 0).toLocaleString(locale)} ${t("delivery.productSelection.currency")}`,
+      date: new Date(item.created_at).toLocaleDateString(locale),
+      createdAt: item.created_at,
+      stockTotal: item.quantite_stock_total || 0,
+      reference: supplyReference(item.id),
+      delivererEmail: item.livreur?.email || "",
+      delivererPhone: item.livreur?.telephone || "",
+      auteur: item.approvisionne_par?.nom_complet || "",
+      auteurRole: item.approvisionne_par?.role || "",
+      modifiePar: item.modifie_par?.nom_complet || "",
+      coutAchat: item.montant_achat || 0,
+      articles: (item.produits || []).map((p) => ({
+        produit_id: p.produit_id ? String(p.produit_id) : undefined,
+        nom: p.nom || "—",
+        quantite: Number(p.quantite) || 0,
+        unite: p.unite || "",
+      })),
+    }));
+  }, [approvisionnementsQuery.data, i18n.language, t]);
 
-  const fetchProducts = useCallback(async (token: string) => {
-    try {
-      const response = await fetch(`${getUrlServer()}/produits`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
+  // Données complètes renvoyées par l'API (produits, gérant, auteur…), pour l'export PDF.
+  const supplyDetailsById: Record<string, SupplyPdfData> = React.useMemo(
+    () =>
+      Object.fromEntries(
+        ((approvisionnementsQuery.data ?? []) as unknown as SupplyPdfData[]).map((item) => [item.id, item]),
+      ),
+    [approvisionnementsQuery.data],
+  );
 
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP produits: ${response.status}`);
-      }
+  const rafraichirProduits = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: CLE_PRODUITS_LISTE }),
+    [queryClient],
+  );
+  const rafraichirApprovisionnements = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: CLE_APPROVISIONNEMENTS_LISTE }),
+    [queryClient],
+  );
 
-      const productsData = await response.json();
-
-      const formattedProduits: Product[] = productsData.map(
-        (produit: {
-          _id: string;
-          nom: string;
-          description: string;
-          categorie_nom: string;
-          quantite_initiale: number;
-          quantite: number;
-          prix: number;
-          prix_achat?: number;
-          etat: string;
-          image?: string;
-        }) => ({
-          id: produit._id,
-          name: produit.nom,
-          description: produit.description,
-          category: produit.categorie_nom,
-          quantity: produit.quantite_initiale,
-          remainingQuantity: produit.quantite,
-          price: produit.prix,
-          purchasePrice: produit.prix_achat || 0,
-          status:
-            produit.etat === "en stock" || produit.etat === "En stock"
-              ? "in_stock"
-              : "out_of_stock",
-          image: produit.image
-            ? `${getUrlServer()}/uploads/images/${produit.image}`
-            : "/api/placeholder/50/50",
-          seuil_alerte: (produit as any).seuil_alerte || 0,
-          fournisseur_id: (produit as any).fournisseur_id,
-          avarie: (produit as any).avarie ?? null,
-          estSolde: Boolean((produit as any).est_solde),
-        }),
-      );
-
-      setProducts(formattedProduits);
-    } catch (err) {
-      showErrorMessage(err instanceof Error ? err.message : "Erreur inconnue");
-    }
-  }, []);
-
+  // Erreur de chargement des articles : signalée une fois par échec.
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const token = localStorage.getItem("access_token");
-        if (!token) {
-          throw new Error(t("admin.dashboard.error"));
-        }
-
-        // Fetch fournisseurs
-        try {
-          const resFourn = await fetch(`${getUrlServer()}/fournisseurs`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (resFourn.ok) {
-            setFournisseurs(await resFourn.json());
-          }
-        } catch {
-          // fournisseurs facultatifs : la liste reste vide
-        }
-
-        await fetchProducts(token);
-
-        if (activeTab === "supply") {
-          await fetchApprovisionnements(token);
-        }
-      } catch (err) {
-        showErrorMessage(
-          err instanceof Error ? err.message : "Erreur inconnue",
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [activeTab, fetchProducts, fetchApprovisionnements]);
+    if (produitsQuery.isError) {
+      showErrorMessage(messageErreur(produitsQuery.error, "Erreur lors du chargement des articles"));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [produitsQuery.isError, produitsQuery.errorUpdatedAt]);
 
   const filteredProducts = React.useMemo(() => {
     return products.filter((product) => {
@@ -313,26 +370,23 @@ const Produiapprivisionnements: React.FC = () => {
     [products],
   );
 
-  const getWeekNumber = useCallback((d: Date) => {
-    const date = new Date(d);
-    date.setHours(0, 0, 0, 0);
-    date.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7));
-    const week1 = new Date(date.getFullYear(), 0, 4);
-    return (
-      1 +
-      Math.round(
-        ((date.getTime() - week1.getTime()) / 86400000 -
-          3 +
-          ((week1.getDay() + 6) % 7)) /
-          7,
-      )
-    );
-  }, []);
+
+  const fournisseurParArticle = React.useMemo(
+    () => new Map(products.map((p) => [p.id, p.fournisseur_id ? String(p.fournisseur_id) : ""])),
+    [products],
+  );
+
+  // Filtres actifs du panneau (la période a ses propres boutons au-dessus de la liste).
+  const nbFiltresApprov =
+    (supplyAmountFilter !== "all" ? 1 : 0) + (supplySupplierFilter !== "all" ? 1 : 0) +
+    (minAmount !== "" ? 1 : 0) + (maxAmount !== "" ? 1 : 0);
 
   const filteredSupplies = React.useMemo(() => {
     return supplies.filter((supply) => {
       const matchesSearch =
         supply.deliverer.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        supply.reference.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        supply.articles.some((a) => a.nom.toLowerCase().includes(searchTerm.toLowerCase())) ||
         supply.amount.toLowerCase().includes(searchTerm.toLowerCase()) ||
         supply.date.toLowerCase().includes(searchTerm.toLowerCase());
 
@@ -340,23 +394,11 @@ const Produiapprivisionnements: React.FC = () => {
       // Date ISO d'origine : « 14/10/2026 » (date affichée) n'est pas lisible par Date.
       const supplyDate = new Date(supply.createdAt);
 
-      let matchesDate = true;
-      if (supplyDateFilter === "today") {
-        matchesDate =
-          supplyDate.getDate() === now.getDate() &&
-          supplyDate.getMonth() === now.getMonth() &&
-          supplyDate.getFullYear() === now.getFullYear();
-      } else if (supplyDateFilter === "week") {
-        matchesDate =
-          getWeekNumber(supplyDate) === getWeekNumber(now) &&
-          supplyDate.getFullYear() === now.getFullYear();
-      } else if (supplyDateFilter === "month") {
-        matchesDate =
-          supplyDate.getMonth() === now.getMonth() &&
-          supplyDate.getFullYear() === now.getFullYear();
-      }
+      const debut = debutPeriode(supplyDateFilter, now);
+      const matchesDate = !debut || supplyDate >= debut;
 
-      const amountValue = parseFloat(supply.amount.replace(/[^0-9.]/g, ""));
+      // Valeur numérique (le texte affiché « 12 500,5 CFA » se lisait mal).
+      const amountValue = supply.amountValue || 0;
       let matchesAmount = true;
 
       if (supplyAmountFilter === "low") {
@@ -367,17 +409,17 @@ const Produiapprivisionnements: React.FC = () => {
         matchesAmount = amountValue > 500000;
       }
 
-      if (minAmount !== "" && maxAmount !== "") {
-        const min = parseFloat(minAmount);
-        const max = parseFloat(maxAmount);
-        if (!isNaN(min) && !isNaN(max)) {
-          matchesAmount = amountValue >= min && amountValue <= max;
-        }
-      }
+      // Minimum et maximum s'appliquent chacun seul (avant : seulement les deux ensemble).
+      const min = parseFloat(minAmount);
+      const max = parseFloat(maxAmount);
+      if (minAmount !== "" && !isNaN(min) && amountValue < min) matchesAmount = false;
+      if (maxAmount !== "" && !isNaN(max) && amountValue > max) matchesAmount = false;
 
-      const matchesSupplier = 
-        supplySupplierFilter === "all" || 
-        supply.fournisseur_id === supplySupplierFilter;
+      // Un approvisionnement n'a pas de fournisseur propre : il correspond au
+      // fournisseur choisi s'il contient au moins un de ses articles.
+      const matchesSupplier =
+        supplySupplierFilter === "all" ||
+        supply.articles.some((a) => !!a.produit_id && fournisseurParArticle.get(a.produit_id) === supplySupplierFilter);
 
       return matchesSearch && matchesDate && matchesAmount && matchesSupplier;
     });
@@ -389,7 +431,7 @@ const Produiapprivisionnements: React.FC = () => {
     minAmount,
     maxAmount,
     supplySupplierFilter,
-    getWeekNumber,
+    fournisseurParArticle,
   ]);
 
   const productCategories = React.useMemo(
@@ -417,13 +459,14 @@ const Produiapprivisionnements: React.FC = () => {
     );
   }, [products]);
 
+  // Les cartes du haut suivent la période et les filtres choisis.
   const totalSuppliedQuantity = React.useMemo(() => {
-    return supplies.reduce((acc, supply) => acc + supply.quantity, 0);
-  }, [supplies]);
+    return filteredSupplies.reduce((acc, supply) => acc + supply.quantity, 0);
+  }, [filteredSupplies]);
 
   const totalSuppliedAmount = React.useMemo(() => {
-    return supplies.reduce((acc, supply) => acc + (supply.amountValue || 0), 0);
-  }, [supplies]);
+    return filteredSupplies.reduce((acc, supply) => acc + (supply.amountValue || 0), 0);
+  }, [filteredSupplies]);
 
   const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
@@ -459,7 +502,7 @@ const Produiapprivisionnements: React.FC = () => {
 
     const filtres = [
       searchTerm ? `recherche « ${searchTerm} »` : "",
-      { today: "aujourd'hui", week: "cette semaine", month: "ce mois-ci" }[supplyDateFilter] ?? "",
+      { today: "aujourd'hui", week: "cette semaine", month: "ce mois-ci", year: "cette année" }[supplyDateFilter] ?? "",
       { low: "montant < 100 000", medium: "montant entre 100 000 et 500 000", high: "montant > 500 000" }[supplyAmountFilter] ?? "",
       minAmount !== "" && maxAmount !== "" ? `montant de ${minAmount} à ${maxAmount}` : "",
       supplySupplierFilter !== "all"
@@ -545,6 +588,56 @@ const Produiapprivisionnements: React.FC = () => {
     fileImportInputRef.current?.click();
   };
 
+  // Bilan de l'import : articles créés, ignorés (déjà présents) et lignes en erreur.
+  const afficherResultatImport = (d: any, echec = false) => {
+    const crees: string[] = d?.produits_crees || [];
+    const ignores: string[] = d?.produits_ignores || [];
+    const erreurs: string[] = d?.erreurs || [];
+    const colonnesIgnorees: string[] = d?.colonnes_ignorees || [];
+    if (!echec && !ignores.length && !erreurs.length && !colonnesIgnorees.length) {
+      showSuccessMessage(d?.message || `${crees.length} article(s) importé(s).`, true);
+      return;
+    }
+    (crees.length ? modal.info : modal.error)({
+      title: crees.length ? "Importation terminée" : "Importation impossible",
+      width: 640,
+      okText: "Fermer",
+      content: (
+        <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
+          <p className="m-0 font-semibold">{d?.error || d?.message}</p>
+          {crees.length > 0 && <p className="m-0 text-emerald-700">{crees.length} article(s) créé(s).</p>}
+          {ignores.length > 0 && (
+            <p className="m-0 text-slate-600">
+              Déjà présents dans le magasin, ignorés : {ignores.slice(0, 20).join(", ")}{ignores.length > 20 ? "…" : ""}
+            </p>
+          )}
+          {colonnesIgnorees.length > 0 && (
+            <p className="m-0 text-amber-700">Colonnes non reconnues, ignorées : {colonnesIgnorees.join(", ")}</p>
+          )}
+          {erreurs.length > 0 && (
+            <ul className="m-0 list-disc space-y-1 pl-5 text-red-700">
+              {erreurs.slice(0, 50).map((e) => <li key={e}>{e}</li>)}
+              {erreurs.length > 50 && <li>… et {erreurs.length - 50} autre(s) ligne(s).</li>}
+            </ul>
+          )}
+        </div>
+      ),
+    });
+  };
+
+  const handleExportArticlesPdf = async () => {
+    setExportPdfArticles(true);
+    try {
+      await exporterArticlesPdf(filteredProducts, searchTerm ? `Recherche : « ${searchTerm} »` : undefined);
+      msg.success(`PDF généré : ${filteredProducts.length} article(s).`);
+    } catch (e) {
+      console.error("Export PDF des articles :", e);
+      msg.error("Impossible de générer le PDF des articles.");
+    } finally {
+      setExportPdfArticles(false);
+    }
+  };
+
   const handleFileImport = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -577,27 +670,13 @@ const Produiapprivisionnements: React.FC = () => {
         },
       );
 
-      if (response.status === 200 || response.status === 201) {
-        const crees = response.data?.produits_crees?.length || 0;
-        const ignores = response.data?.produits_ignores?.length || 0;
-        showSuccessMessage(
-          ignores
-            ? `${crees} produit(s) importé(s), ${ignores} déjà présent(s) ignoré(s).`
-            : t("admin.dashboard.success"),
-          true,
-        );
-        await fetchProducts(token);
-      } else {
-        showErrorMessage(
-          `Une erreur est survenue au moment de l'importation : ${response.statusText || "Erreur inconnue"}`,
-        );
-      }
+      afficherResultatImport(response.data);
+      await rafraichirProduits();
     } catch (err: any) {
       console.error("Erreur lors de l'importation:", err);
-      if (err.response) {
-        showErrorMessage(
-          "Une erreur est survenue lors de l'importation. Veuillez vous assurer que les noms des colonnes sont corrects et conformes au format attendu.",
-        );
+      if (err.response?.data) {
+        // Le serveur explique ce qui ne va pas (colonne absente, lignes en erreur…).
+        afficherResultatImport(err.response.data, true);
       } else if (err.request) {
         showErrorMessage(
           "Erreur réseau: Pas de réponse du serveur. Vérifiez votre connexion ou l'URL du serveur.",
@@ -611,21 +690,17 @@ const Produiapprivisionnements: React.FC = () => {
     }
   };
 
-  const handleEditClick = useCallback(
-    (productId: string) => {
-      const productToEdit = products.find((p) => p.id === productId);
-      if (productToEdit) {
-        fetchProducts(productId);
-      }
-    },
-    [products, fetchProducts],
-  );
+  // Modification : la page d'édition a son propre lien dans le tableau ;
+  // ici on recharge seulement la liste.
+  const handleEditClick = useCallback(() => {
+    rafraichirProduits();
+  }, [rafraichirProduits]);
 
   const handleDeleteProduct = useCallback(async () => {
     try {
       const token = localStorage.getItem("access_token");
       if (!token || !selectedItem) {
-        throw new Error("Non authentifié ou produit non sélectionné");
+        throw new Error("Non authentifié ou article non sélectionné");
       }
 
       const response = await fetch(
@@ -644,26 +719,30 @@ const Produiapprivisionnements: React.FC = () => {
         throw new Error(data.message || data.error || `Erreur HTTP: ${response.status}`);
       }
 
-      setProducts((prevProducts) =>
-        prevProducts.filter((p) => p.id !== selectedItem),
+      queryClient.setQueryData<ApiProduit[]>(CLE_PRODUITS_LISTE, (prec) =>
+        prec?.filter((p) => String(p._id) !== selectedItem),
       );
+      rafraichirProduits();
       setShowDeleteModal(false);
       setSelectedItem("");
       showSuccessMessage(data.message || t("admin.dashboard.success"));
     } catch (err: any) {
-      console.error("Erreur lors de la suppression du produit:", err);
+      console.error("Erreur lors de la suppression de l'article:", err);
       showErrorMessage(
-        err.response?.data?.message || err.message || "Erreur lors de la suppression du produit"
+        err.response?.data?.message || err.message || "Erreur lors de la suppression de l'article"
       );
     }
-  }, [selectedItem]);
+  }, [selectedItem, queryClient, rafraichirProduits]);
 
   const handleSupplyDeleted = useCallback((deletedSupplyId: string) => {
-    setSupplies((prevSupplies) =>
-      prevSupplies.filter((s) => s.id !== deletedSupplyId),
+    queryClient.setQueryData<ApiSupply[]>(CLE_APPROVISIONNEMENTS_LISTE, (prec) =>
+      prec?.filter((s) => s.id !== deletedSupplyId),
     );
+    // Le stock des articles a changé aussi.
+    rafraichirApprovisionnements();
+    rafraichirProduits();
     showSuccessMessage(t("admin.dashboard.success"));
-  }, []);
+  }, [queryClient, rafraichirApprovisionnements, rafraichirProduits]);
 
   const handleActionClick = useCallback(
     (action: string, itemId: string) => {
@@ -676,7 +755,7 @@ const Produiapprivisionnements: React.FC = () => {
       } else if (action === "supply") {
         setShowSupplyModal(true);
       } else if (action === "edit") {
-        handleEditClick(itemId);
+        handleEditClick();
       } else if (action === "details") {
         console.log("Afficher détails pour:", itemId);
       }
@@ -689,7 +768,7 @@ const Produiapprivisionnements: React.FC = () => {
       try {
         const token = localStorage.getItem("access_token");
         if (!token || !selectedItem) {
-          throw new Error("Non authentifié ou produit non sélectionné");
+          throw new Error("Non authentifié ou article non sélectionné");
         }
 
         const body: Record<string, any> = {
@@ -713,12 +792,7 @@ const Produiapprivisionnements: React.FC = () => {
           throw new Error(`Erreur HTTP: ${response.status}`);
         }
 
-        if (token) {
-          await Promise.all([
-            fetchApprovisionnements(token),
-            fetchProducts(token),
-          ]);
-        }
+        await Promise.all([rafraichirApprovisionnements(), rafraichirProduits()]);
 
         setShowSupplyModal(false);
         setSelectedItem("");
@@ -734,7 +808,7 @@ const Produiapprivisionnements: React.FC = () => {
         );
       }
     },
-    [selectedItem, supplyName, fetchApprovisionnements, fetchProducts],
+    [selectedItem, supplyName, rafraichirApprovisionnements, rafraichirProduits],
   );
 
   const handleTabChange = useCallback(
@@ -747,7 +821,9 @@ const Produiapprivisionnements: React.FC = () => {
     [resetFilters, setActiveTab],
   );
 
-  if (loading && activeTab === "products") {
+  // Rond de chargement plein écran au premier chargement seulement : ensuite,
+  // les données restent affichées pendant qu'elles se rechargent.
+  if (activeTab === "products" && produitsQuery.isPending) {
     return (
       <div className="flex justify-center items-center ">
         <Spin />
@@ -755,7 +831,7 @@ const Produiapprivisionnements: React.FC = () => {
     );
   }
 
-  if (supplyLoading && activeTab === "supply") {
+  if (activeTab === "supply" && approvisionnementsQuery.isPending) {
     return (
       <div className="flex justify-center items-center ">
         <Spin />
@@ -767,120 +843,52 @@ const Produiapprivisionnements: React.FC = () => {
     <>
       <PageTitle>{t("admin.products.title")}</PageTitle>
 
-      <div className="w-full p-4 sm:p-6 bg-white">
+      <div className="w-full p-3 sm:p-6 bg-white rounded-lg">
+        {/* Blocs en fond blanc, icône à la couleur de l'application (comme l'écran des ventes).
+            Téléphone : 2 blocs par ligne. */}
         {activeTab === "products" ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
-            {/* Carte 1 — Violet principale */}
-            <div className="bg-white p-5 rounded-2xl border-2 border-purple-100 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-50 to-transparent rounded-bl-full opacity-60"></div>
-              <div className="relative z-10">
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">
-                  {t("admin.products.total_products")} (Stock)
-                </p>
-                <h4 className="text-2xl font-bold text-purple-950">
-                  {totalProductsCount.toLocaleString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )}{" "}
-                  {t("delivery.detailsModal.printUnit")}s
-                </h4>
-                <p className="text-xs text-purple-900/60 mt-1 font-medium">
-                  {products.length} {t("admin.products.different_references")}
-                </p>
-              </div>
-              <div className="bg-purple-950 p-3 rounded-xl relative z-10">
-                <Package className="w-5 h-5 text-white" />
-              </div>
-            </div>
-
+          <div className={`mb-6 grid grid-cols-2 gap-2.5 sm:gap-4 ${isAdmin ? "xl:grid-cols-3" : "md:grid-cols-2"}`}>
+            <BlocStat
+              titre={`${t("admin.products.total_products")} (Stock)`}
+              valeur={totalProductsCount}
+              unite={`${t("delivery.detailsModal.printUnit")}s`}
+              aide={`${products.length} ${t("admin.products.different_references")}`}
+              icone={<Package />}
+            />
             {isAdmin && (
-              /* Carte 2 — Rose bordeaux */
-              <div className="bg-white p-5 rounded-2xl border-2 border-rose-100 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-rose-50 to-transparent rounded-bl-full opacity-60"></div>
-                <div className="relative z-10">
-                  <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">
-                    {t("admin.products.purchase_value")}
-                  </p>
-                  <h4 className="text-2xl font-bold text-rose-800">
-                    {totalPurchaseValue.toLocaleString(
-                      i18n.language === "fr" ? "fr-FR" : "en-US",
-                    )}{" "}
-                    {t("delivery.productSelection.currency")}
-                  </h4>
-                  <p className="text-xs text-rose-700/70 mt-1 font-medium">
-                    {t("admin.products.purchase_price")}
-                  </p>
-                </div>
-                <div className="bg-rose-700 p-3 rounded-xl relative z-10">
-                  <Banknote className="w-5 h-5 text-white" />
-                </div>
-              </div>
+              <BlocStat
+                titre={t("admin.products.purchase_value")}
+                valeur={totalPurchaseValue}
+                unite={t("delivery.productSelection.currency")}
+                aide={t("admin.products.purchase_price")}
+                icone={<Banknote />}
+              />
             )}
-
-            {/* Carte 3 — Indigo */}
-            <div className="bg-white p-5 rounded-2xl border-2 border-indigo-100 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-indigo-50 to-transparent rounded-bl-full opacity-60"></div>
-              <div className="relative z-10">
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">
-                  {t("admin.products.sale_value")}
-                </p>
-                <h4 className="text-2xl font-bold text-indigo-800">
-                  {totalSaleValue.toLocaleString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )}{" "}
-                  {t("delivery.productSelection.currency")}
-                </h4>
-                <p className="text-xs text-indigo-700/70 mt-1 font-medium">
-                  {t("admin.products.unit_price")}
-                </p>
-              </div>
-              <div className="bg-indigo-700 p-3 rounded-xl relative z-10">
-                <Banknote className="w-5 h-5 text-white" />
-              </div>
-            </div>
+            <BlocStat
+              titre={t("admin.products.sale_value")}
+              valeur={totalSaleValue}
+              unite={t("delivery.productSelection.currency")}
+              aide={t("admin.products.unit_price")}
+              icone={<Banknote />}
+              className={isAdmin ? "col-span-2 xl:col-span-1" : ""}
+            />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
-            <div className="bg-white p-5 rounded-2xl border-2 border-purple-100 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-50 to-transparent rounded-bl-full opacity-60"></div>
-              <div className="relative z-10">
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">
-                  {t("admin.supplies.total_quantity")}
-                </p>
-                <h4 className="text-2xl font-bold text-purple-950">
-                  {totalSuppliedQuantity.toLocaleString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )}{" "}
-                  {t("delivery.detailsModal.printUnit")}s
-                </h4>
-                <p className="text-xs text-purple-900/60 mt-1 font-medium">
-                  {t("admin.supplies.items_entered")}
-                </p>
-              </div>
-              <div className="bg-purple-950 p-3 rounded-xl relative z-10">
-                <Package className="w-5 h-5 text-white" />
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border-2 border-rose-100 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-rose-50 to-transparent rounded-bl-full opacity-60"></div>
-              <div className="relative z-10">
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">
-                  {t("admin.supplies.total_amount")}
-                </p>
-                <h4 className="text-2xl font-bold text-rose-800">
-                  {totalSuppliedAmount.toLocaleString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )}{" "}
-                  {t("delivery.productSelection.currency")}
-                </h4>
-                <p className="text-xs text-rose-700/70 mt-1 font-medium">
-                  {t("admin.supplies.budget_invested")}
-                </p>
-              </div>
-              <div className="bg-rose-700 p-3 rounded-xl relative z-10">
-                <Banknote className="w-5 h-5 text-white" />
-              </div>
-            </div>
+          <div className="mb-6 grid grid-cols-2 gap-2.5 sm:gap-4">
+            <BlocStat
+              titre={t("admin.supplies.total_quantity")}
+              valeur={totalSuppliedQuantity}
+              unite={`${t("delivery.detailsModal.printUnit")}s`}
+              aide={t("admin.supplies.items_entered")}
+              icone={<Package />}
+            />
+            <BlocStat
+              titre={t("admin.supplies.total_amount")}
+              valeur={totalSuppliedAmount}
+              unite={t("delivery.productSelection.currency")}
+              aide={t("admin.supplies.budget_invested")}
+              icone={<Banknote />}
+            />
           </div>
         )}
 
@@ -909,21 +917,93 @@ const Produiapprivisionnements: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-          <div className="flex items-center">
-            <div className="relative w-full sm:w-auto">
+        {/* Barre d'outils en deux lignes : « trouver » (recherche, filtres) puis
+            « agir » (import / export, actions). Les libellés ne se coupent jamais. */}
+        <div className="mb-6 space-y-3 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:min-w-[240px] sm:max-w-md sm:flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
-                placeholder={t("admin.products.search_placeholder")}
+                placeholder={activeTab === "supply" ? "Référence, magasinier ou article…" : t("admin.products.search_placeholder")}
                 value={searchTerm}
                 onChange={handleSearch}
-                className="w-full sm:w-64 pl-10 pr-4 py-2.5 border border-purple-100 bg-purple-50/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b1558]/30 focus:border-[#3b1558] transition-all"
+                className="w-full pl-10 pr-4 py-2.5 border border-purple-100 bg-purple-50/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b1558]/30 focus:border-[#3b1558] transition-all"
               />
             </div>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-medium text-sm shadow-sm border ${
+                showFilters
+                  ? "bg-[#3b1558] text-white border-[#3b1558] shadow-md shadow-[#3b1558]/20"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
+              }`}
+            >
+              <Filter
+                className={`w-4 h-4 ${showFilters ? "text-white" : "text-gray-500"}`}
+              />
+              <span className="hidden sm:inline">
+                {t("admin.products.filters")}
+              </span>
+              {activeTab === "supply" && nbFiltresApprov > 0 && (
+                <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold ${showFilters ? "bg-white text-[#3b1558]" : "bg-[#3b1558] text-white"}`}>
+                  {nbFiltresApprov}
+                </span>
+              )}
+            </button>
+            {activeTab === "products" && (
+              <Tooltip
+                title={
+                  showAvaries
+                    ? "Afficher tous les articles"
+                    : "Afficher uniquement les articles signalés en avarie"
+                }
+              >
+                <button
+                  onClick={() => setShowAvaries((current) => !current)}
+                  aria-pressed={showAvaries}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-medium text-sm shadow-sm border ${
+                    showAvaries
+                      ? "bg-purple-950 text-white border-purple-950 shadow-md shadow-purple-950/20"
+                      : "bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
+                  }`}
+                >
+                  <PackageX
+                    className={`w-4 h-4 ${showAvaries ? "text-white" : "text-purple-950"}`}
+                  />
+                  <span className="hidden sm:inline">Avaries</span>
+                  {nombreProduitsAvaries > 0 && (
+                    <span
+                      className={`min-w-5 rounded-full px-1.5 text-center text-xs font-bold ${
+                        showAvaries ? "bg-white text-purple-950" : "bg-purple-950 text-white"
+                      }`}
+                    >
+                      {nombreProduitsAvaries}
+                    </span>
+                  )}
+                </button>
+              </Tooltip>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {activeTab === "supply" && (
+                <Tooltip title="Télécharger en PDF les articles des approvisionnements affichés (filtres compris)">
+                    <button
+                      onClick={handleExportSuppliesPdf}
+                      disabled={isExportingSuppliesPdf}
+                      className="group flex items-center gap-2 px-4 py-2.5 text-[#3b1558] bg-white hover:bg-purple-50 rounded-xl transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm disabled:opacity-60 disabled:cursor-wait"
+                    >
+                      {isExportingSuppliesPdf ? (
+                        <Spin size="small" />
+                      ) : (
+                        <FileDown className="w-4 h-4" />
+                      )}
+                      <span className="hidden sm:inline">Exporter PDF</span>
+                    </button>
+                  </Tooltip>
+              )}
             <input
               type="file"
               ref={fileImportInputRef}
@@ -931,7 +1011,6 @@ const Produiapprivisionnements: React.FC = () => {
               accept=".xlsx, .xls"
               className="hidden"
             />
-
             {activeTab === "products" && (
               <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200">
                 {peut("produits.importer") && (
@@ -939,46 +1018,11 @@ const Produiapprivisionnements: React.FC = () => {
                   title={
                     <span className="font-bold text-gray-800 flex items-center gap-2">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-600" />{" "}
-                      Format du fichier Excel
+                      Colonnes du fichier Excel à importer
                     </span>
                   }
-                  content={
-                    <div className="text-sm max-w-xs p-1">
-                      <p className="text-gray-600 mb-3 text-xs leading-relaxed">
-                        Le fichier doit contenir les colonnes suivantes pour une
-                        importation réussie :
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 mb-4">
-                        {[
-                          "Nom du produit",
-                          "Description",
-                          "Catégorie",
-                          "Quantité initiale",
-                          "Prix",
-                          "Prix d'achat",
-                        ].map((col, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-center gap-2 bg-gray-50 p-1.5 rounded border border-gray-100"
-                          >
-                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                            <span className="text-[11px] font-medium text-gray-700">
-                              {col}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex items-start gap-2 bg-amber-50 p-2.5 rounded-lg border border-amber-100">
-                        <div className="text-amber-500 text-xs font-bold mt-0.5">
-                          !
-                        </div>
-                        <p className="text-[10px] text-amber-700 leading-tight">
-                          Assurez-vous que les en-têtes correspondent exactement
-                          à ces noms.
-                        </p>
-                      </div>
-                    </div>
-                  }
+                  content={<ImportExcelAide />}
+                  mouseLeaveDelay={0.3}
                   placement="bottomRight"
                   trigger="hover"
                 >
@@ -1007,67 +1051,30 @@ const Produiapprivisionnements: React.FC = () => {
                     <span className="hidden sm:inline">Exporter Excel</span>
                   </button>
                 </Tooltip>
+
+                <div className="w-px h-6 bg-gray-200 mx-1"></div>
+
+                <Tooltip title="Télécharger en PDF les articles affichés (filtres et recherche compris)">
+                  <button
+                    onClick={handleExportArticlesPdf}
+                    disabled={exportPdfArticles}
+                    className="group flex items-center gap-2 px-4 py-2 text-[#3b1558] bg-white hover:bg-purple-50 rounded-lg transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm disabled:opacity-60 disabled:cursor-wait"
+                  >
+                    <div className="p-1 rounded bg-purple-100/50 group-hover:bg-purple-100 transition-colors">
+                      {exportPdfArticles ? <Spin size="small" /> : <FileDown className="w-4 h-4" />}
+                    </div>
+                    <span className="hidden sm:inline">Exporter PDF</span>
+                  </button>
+                </Tooltip>
               </div>
             )}
-
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-medium text-sm shadow-sm border ${
-                showFilters
-                  ? "bg-[#3b1558] text-white border-[#3b1558] shadow-md shadow-[#3b1558]/20"
-                  : "bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
-              }`}
-            >
-              <Filter
-                className={`w-4 h-4 ${showFilters ? "text-white" : "text-gray-500"}`}
-              />
-              <span className="hidden sm:inline">
-                {t("admin.products.filters")}
-              </span>
-            </button>
-
-            {activeTab === "products" && (
-              <Tooltip
-                title={
-                  showAvaries
-                    ? "Afficher tous les produits"
-                    : "Afficher uniquement les produits signalés en avarie"
-                }
-              >
-                <button
-                  onClick={() => setShowAvaries((current) => !current)}
-                  aria-pressed={showAvaries}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-medium text-sm shadow-sm border ${
-                    showAvaries
-                      ? "bg-purple-950 text-white border-purple-950 shadow-md shadow-purple-950/20"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
-                  }`}
-                >
-                  <PackageX
-                    className={`w-4 h-4 ${showAvaries ? "text-white" : "text-purple-950"}`}
-                  />
-                  <span className="hidden sm:inline">Avaries</span>
-                  {nombreProduitsAvaries > 0 && (
-                    <span
-                      className={`min-w-5 rounded-full px-1.5 text-center text-xs font-bold ${
-                        showAvaries ? "bg-white text-purple-950" : "bg-purple-950 text-white"
-                      }`}
-                    >
-                      {nombreProduitsAvaries}
-                    </span>
-                  )}
-                </button>
-              </Tooltip>
-            )}
-
-            <div className="h-8 w-px bg-gray-200 mx-1 hidden sm:block"></div>
-
+            </div>
             {activeTab === "products" ? (
-              <div className="flex items-center gap-2">
-                <Tooltip title="Voir les produits supprimés">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <Tooltip title="Voir les articles supprimés">
                   <button
                     onClick={() => setShowCorbeilleDrawer(true)}
-                    aria-label="Produits supprimés"
+                    aria-label="Articles supprimés"
                     className="flex items-center justify-center gap-2 px-3 py-2.5 bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100 hover:text-slate-800 transition-all duration-200 border border-slate-200 group font-medium text-sm"
                   >
                     <Trash2 className="h-5 w-5 group-hover:scale-110 transition-transform" />
@@ -1092,38 +1099,20 @@ const Produiapprivisionnements: React.FC = () => {
                     className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#3b1558] to-[#5b2286] !text-white rounded-xl font-bold text-sm shadow-lg shadow-[#3b1558]/20 hover:shadow-xl hover:shadow-[#3b1558]/30 hover:-translate-y-0.5 transition-all duration-300 active:scale-95"
                   >
                     <Plus className="h-5 w-5" />
-                    <span className="hidden sm:inline !text-white">
+                    <span className="!text-white">
                       {t("admin.products.create_btn")}
-                    </span>
-                    <span className="sm:hidden">
-                      {t("delivery.productSelection.prev")}
                     </span>
                   </Link>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Tooltip title="Télécharger en PDF les produits des approvisionnements affichés (filtres compris)">
-                  <button
-                    onClick={handleExportSuppliesPdf}
-                    disabled={isExportingSuppliesPdf}
-                    className="group flex items-center gap-2 px-4 py-2.5 text-[#3b1558] bg-white hover:bg-purple-50 rounded-xl transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm disabled:opacity-60 disabled:cursor-wait"
-                  >
-                    {isExportingSuppliesPdf ? (
-                      <Spin size="small" />
-                    ) : (
-                      <FileDown className="w-4 h-4" />
-                    )}
-                    <span className="hidden sm:inline">Exporter PDF</span>
-                  </button>
-                </Tooltip>
-
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                 <Tooltip title="Voir les approvisionnements supprimés">
                   <button
                     onClick={() => setShowSupplyCorbeilleDrawer(true)}
                     className="flex items-center justify-center gap-2 px-3 py-2.5 bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100 hover:text-slate-800 transition-all duration-200 border border-slate-200 group font-medium text-sm"
                   >
-                    <span className="hidden sm:inline">Approvisionnements supprimés</span>
+                    <span className="hidden 2xl:inline">Approvisionnements supprimés</span>
                     <Trash2 className="h-5 w-5 group-hover:scale-110 transition-transform" />
                   </button>
                 </Tooltip>
@@ -1134,11 +1123,8 @@ const Produiapprivisionnements: React.FC = () => {
                   className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#3b1558] to-[#5b2286] !text-white rounded-xl font-bold text-sm shadow-lg shadow-[#3b1558]/20 hover:shadow-xl hover:shadow-[#3b1558]/30 hover:-translate-y-0.5 transition-all duration-300 active:scale-95"
                 >
                   <Plus className="h-5 w-5" />
-                  <span className="hidden sm:inline !text-white">
+                  <span className="!text-white">
                     {t("admin.supplies.new_supply")}
-                  </span>
-                  <span className="sm:hidden">
-                    {t("delivery.productSelection.prev")}
                   </span>
                   <ChevronRight className="w-4 h-4 opacity-50 hidden sm:block" />
                 </Link>
@@ -1240,23 +1226,8 @@ const Produiapprivisionnements: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#3b1558] mb-1.5 uppercase tracking-wider">
-                    {t("delivery.ordersTable.date")}
-                  </label>
-                  <select
-                    value={supplyDateFilter}
-                    onChange={(e) => setSupplyDateFilter(e.target.value)}
-                    className="w-full p-2 border border-purple-200 bg-white rounded-lg focus:ring-2 focus:ring-[#3b1558]/20 outline-none text-sm font-medium text-gray-700"
-                  >
-                    <option value="all">{t("delivery.periods.all")}</option>
-                    <option value="today">{t("delivery.periods.day")}</option>
-                    <option value="week">{t("delivery.periods.week")}</option>
-                    <option value="month">{t("delivery.periods.month")}</option>
-                  </select>
-                </div>
-
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* La période se choisit avec les boutons au-dessus de la liste. */}
                 <div>
                   <label className="block text-xs font-semibold text-[#3b1558] mb-1.5 uppercase tracking-wider">
                     {t("delivery.ordersTable.amount")}
@@ -1266,9 +1237,7 @@ const Produiapprivisionnements: React.FC = () => {
                     onChange={(e) => setSupplyAmountFilter(e.target.value)}
                     className="w-full p-2 border border-purple-200 bg-white rounded-lg focus:ring-2 focus:ring-[#3b1558]/20 outline-none text-sm font-medium text-gray-700"
                   >
-                    <option value="all">
-                      {t("delivery.searchAndFilters.allStatuses")}
-                    </option>
+                    <option value="all">Tous les montants</option>
                     <option value="low">
                       {t("admin.supplies.filters.less_than_100k")}{" "}
                       {t("delivery.productSelection.currency")}
@@ -1356,16 +1325,69 @@ const Produiapprivisionnements: React.FC = () => {
               isAdmin={isAdmin}
               showAvaries={showAvaries}
               onProvisionSuccess={() => {
-                const token = localStorage.getItem("access_token");
-                if (token) fetchProducts(token);
+                rafraichirProduits();
+                rafraichirApprovisionnements();
               }}
             />
           ) : (
+            <>
+            {/* Téléphone : titre et nombre sur une ligne, périodes sur une ligne qui défile. */}
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="flex items-center justify-between sm:contents">
+                <span className="mr-1 text-xs font-bold uppercase tracking-wider text-slate-500">Période</span>
+                <span className="text-sm font-semibold text-slate-600 sm:order-last sm:ml-auto">
+                  {filteredSupplies.length} approvisionnement{filteredSupplies.length > 1 ? "s" : ""}
+                </span>
+              </div>
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              {PERIODES.map((p) => (
+                <button
+                  key={p.valeur}
+                  type="button"
+                  aria-pressed={supplyDateFilter === p.valeur}
+                  onClick={() => setSupplyDateFilter(p.valeur)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                    supplyDateFilter === p.valeur
+                      ? "border-[#3b1558] bg-[#3b1558] text-white"
+                      : "border-purple-200 bg-white text-[#3b1558] hover:bg-purple-50"
+                  }`}
+                >
+                  {p.libelle}
+                </button>
+              ))}
+              </div>
+            </div>
+            {/* Filtres du panneau en cours, retirables un par un. */}
+            {nbFiltresApprov > 0 && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                {supplyAmountFilter !== "all" && (
+                  <FiltreActif onRetirer={() => setSupplyAmountFilter("all")}>
+                    {{ low: "Moins de 100 000", medium: "100 000 à 500 000", high: "Plus de 500 000" }[supplyAmountFilter]} {symboleDevise()}
+                  </FiltreActif>
+                )}
+                {supplySupplierFilter !== "all" && (
+                  <FiltreActif onRetirer={() => setSupplySupplierFilter("all")}>
+                    {fournisseurs.find((f) => f._id === supplySupplierFilter)?.nom ?? "Fournisseur"}
+                  </FiltreActif>
+                )}
+                {minAmount !== "" && (
+                  <FiltreActif onRetirer={() => setMinAmount("")}>Min {Number(minAmount).toLocaleString("fr-FR")} {symboleDevise()}</FiltreActif>
+                )}
+                {maxAmount !== "" && (
+                  <FiltreActif onRetirer={() => setMaxAmount("")}>Max {Number(maxAmount).toLocaleString("fr-FR")} {symboleDevise()}</FiltreActif>
+                )}
+                <button type="button" onClick={resetFilters} className="font-semibold text-[#3b1558] underline-offset-2 hover:underline">
+                  Tout effacer
+                </button>
+              </div>
+            )}
             <SupplyTable
               supplies={filteredSupplies}
+              loading={approvisionnementsQuery.isFetching && supplies.length === 0}
               onActionClick={handleActionClick}
               onSupplyDeleted={handleSupplyDeleted}
             />
+            </>
           )}
         </div>
         <DeleteModal
@@ -1388,8 +1410,7 @@ const Produiapprivisionnements: React.FC = () => {
           <CorbeilleProductDrawer
             onClose={() => setShowCorbeilleDrawer(false)}
             onRestoreSuccess={() => {
-              const token = localStorage.getItem("access_token");
-              if (token) fetchProducts(token);
+              rafraichirProduits();
             }}
           />
         )}
@@ -1435,10 +1456,8 @@ const Produiapprivisionnements: React.FC = () => {
         <CorbeilleSupplyDrawer
           onClose={() => setShowSupplyCorbeilleDrawer(false)}
           onRestoreSuccess={() => {
-            const token = localStorage.getItem("access_token");
-            if (token) {
-              fetchApprovisionnements(token);
-            }
+            rafraichirApprovisionnements();
+            rafraichirProduits();
           }}
         />
       )}

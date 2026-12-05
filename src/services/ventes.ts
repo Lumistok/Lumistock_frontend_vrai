@@ -1,6 +1,7 @@
 // État des ventes et compte client (dette d'ouverture, règlements, abandon du reste).
 import axios from "axios";
 import { getUrlServer } from "../configServer";
+import { symboleDevise } from "../devise";
 
 // ---------------------------------------------------------------- état d'une vente
 // Cycle de vie du document, indépendant du paiement (comme dans Odoo) : les
@@ -27,7 +28,7 @@ export const MODES_REGLEMENT = [
 ];
 
 export const formatMontant = (montant: number | undefined | null) =>
-  `${(Number(montant) || 0).toLocaleString("fr-FR")} CFA`;
+  `${(Number(montant) || 0).toLocaleString("fr-FR")} ${symboleDevise()}`;
 
 // ---------------------------------------------------------------- compte client
 export interface DetteOuverture {

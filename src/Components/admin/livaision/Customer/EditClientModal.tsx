@@ -7,6 +7,7 @@ import { getUrlServer } from "../../../../configServer";
 import type { Client } from "./client";
 import TelephoneInternational, {
   decouperNumero,
+  paysParDefaut,
   Drapeau,
   nomPays,
   numeroInternational,
@@ -14,6 +15,7 @@ import TelephoneInternational, {
   versInternational,
 } from "../livraisonfinal/TelephoneInternational";
 import VilleQuartier from "./VilleQuartier";
+import { symboleDevise } from "../../../../devise";
 
 const PURPLE_950 = "#3b0764";
 
@@ -33,7 +35,7 @@ const EditClientModal: React.FC<EditClientModalProps> = ({ isOpen, onClose, clie
   const { t } = useTranslation();
   const { message } = App.useApp();
   const [formData, setFormData] = useState(VIDE);
-  const [telephone, setTelephone] = useState<{ pays: CountryCode; chiffres: string }>({ pays: "CM", chiffres: "" });
+  const [telephone, setTelephone] = useState<{ pays: CountryCode; chiffres: string }>(() => ({ pays: paysParDefaut(), chiffres: "" }));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,12 +48,12 @@ const EditClientModal: React.FC<EditClientModalProps> = ({ isOpen, onClose, clie
         quartier: client.quartier ?? "",
       });
       // Ancien numéro (9 chiffres) ou international : découpé en pays + numéro.
-      // Sans numéro, le pays enregistré du client (ou le Cameroun) est proposé.
+      // Sans numéro, le pays enregistré du client (ou celui du magasin) est proposé.
       const international = versInternational(client.telephone);
       setTelephone(
         international
           ? decouperNumero(international)
-          : { pays: ((client.pays as CountryCode) || "CM"), chiffres: "" },
+          : { pays: ((client.pays as CountryCode) || paysParDefaut()), chiffres: "" },
       );
       setError(null);
     }
@@ -140,7 +142,7 @@ const EditClientModal: React.FC<EditClientModalProps> = ({ isOpen, onClose, clie
               maxLength={100}
             />
             {client.par_defaut && (
-              <span className="mt-1 block text-xs text-slate-400">Le client de passage « Autres » garde son nom.</span>
+              <span className="mt-1 block text-xs text-slate-400">Le client par défaut « Client divers » garde son nom.</span>
             )}
           </label>
           <div>
@@ -177,7 +179,7 @@ const EditClientModal: React.FC<EditClientModalProps> = ({ isOpen, onClose, clie
             <span className="flex items-center gap-2 font-semibold text-purple-950">
               <Wallet size={15} /> Solde du compte client
             </span>
-            <span className="font-bold text-purple-950">{Math.round(solde).toLocaleString("fr-FR")} CFA</span>
+            <span className="font-bold text-purple-950">{Math.round(solde).toLocaleString("fr-FR")} {symboleDevise()}</span>
           </div>
           <p className="-mt-1 text-xs text-slate-500">
             Pour changer le solde, utilisez « Ajouter au compte » ou « Retirer du compte » dans le menu du client.

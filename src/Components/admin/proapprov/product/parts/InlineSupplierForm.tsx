@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import { Input, Button, Select, Form, App } from 'antd';
 import axios from 'axios';
 import { getUrlServer } from '../../../../../configServer';
-import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
-import 'react-phone-number-input/style.css';
-import { Country } from 'country-state-city';
+import { isValidPhoneNumber } from 'react-phone-number-input';
+import type { CountryCode } from 'libphonenumber-js';
+import TelephoneInternational, { Drapeau, LISTE_PAYS, nomPays, numeroInternational, paysParDefaut } from '../../../livaision/livraisonfinal/TelephoneInternational';
 
-const { Option } = Select;
 
 interface InlineSupplierFormProps {
   onCancel: () => void;
@@ -24,7 +23,7 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
   const [form] = Form.useForm();
   const { message: msg } = App.useApp();
   const [loading, setLoading] = useState(false);
-  const countries = Country.getAllCountries();
+  const [tel, setTel] = useState<{ pays: CountryCode; chiffres: string }>(() => ({ pays: paysParDefaut(), chiffres: '' }));
 
   const handleFinish = async (values: any) => {
     // Validation du numéro de téléphone s'il est fourni
@@ -51,6 +50,7 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
       const newId = res.data._id || res.data.id || res.data.fournisseur_id;
       msg.success("Fournisseur créé avec succès");
       form.resetFields();
+      setTel({ pays: paysParDefaut(), chiffres: '' });
       onSuccess(newId);
     } catch (err: any) {
       msg.error(err.response?.data?.error || err.response?.data?.message || "Erreur lors de la création du fournisseur");
@@ -75,7 +75,7 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
         layout="vertical"
         onFinish={handleFinish}
         requiredMark={false}
-        initialValues={{ pays: 'Cameroon' }}
+        initialValues={{ pays: nomPays(paysParDefaut()) }}
         component={false}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0">
@@ -97,15 +97,20 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
             <Select
               showSearch
               placeholder="Sélectionner un pays"
-              optionFilterProp="children"
               size="middle"
-            >
-              {countries.map((c) => (
-                <Option key={c.isoCode} value={c.name}>
-                  {c.flag} {c.name}
-                </Option>
-              ))}
-            </Select>
+              options={LISTE_PAYS.map((p) => ({
+                value: p.nom,
+                label: <span className="flex items-center gap-2"><Drapeau code={p.code} /> {p.nom}</span>,
+                code: p.code,
+                recherche: `${p.nom} ${p.code}`.toLowerCase(),
+              }))}
+              filterOption={(saisie, option) => !!option?.recherche.includes(saisie.toLowerCase())}
+              // Numéro encore vide : il suit le pays du fournisseur.
+              onChange={(_: string, option) => {
+                const code = (option as { code?: CountryCode } | undefined)?.code;
+                if (code && !tel.chiffres) setTel({ pays: code, chiffres: '' });
+              }}
+            />
           </Form.Item>
 
           <Form.Item
@@ -116,22 +121,20 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
             <Input placeholder="Ville du siège" size="middle" />
           </Form.Item>
 
+          {/* Numéro international (+237…) tenu par TelephoneInternational. */}
+          <Form.Item name="telephone" hidden><Input /></Form.Item>
           <Form.Item
-            name="telephone"
             label={<span className="font-semibold text-gray-700 text-xs">Téléphone <span className="text-gray-400 font-normal">(optionnel)</span></span>}
             className="!mb-3"
           >
-            <div className="custom-phone-input">
-              <PhoneInput
-                defaultCountry="CM"
-                international
-                countryCallingCodeEditable={false}
-                placeholder="Numéro de téléphone"
-                className="ant-input css-dev-only-do-not-override ant-input-outlined p-0 px-3 flex items-center h-[32px] rounded-md border border-gray-300"
-                value={form.getFieldValue('telephone')}
-                onChange={(val) => form.setFieldsValue({ telephone: val })}
-              />
-            </div>
+            <TelephoneInternational
+              pays={tel.pays}
+              chiffres={tel.chiffres}
+              onChange={(pays, chiffres) => {
+                setTel({ pays, chiffres });
+                form.setFieldsValue({ telephone: chiffres ? numeroInternational(pays, chiffres) : undefined });
+              }}
+            />
           </Form.Item>
 
           <Form.Item

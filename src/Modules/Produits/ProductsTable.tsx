@@ -3,12 +3,12 @@ import { Table, Tag, Button, Dropdown, Modal, InputNumber, Avatar, message, Tool
 import type { ColumnsType } from 'antd/es/table';
 import { MoreVertical, AlertTriangle, CheckCircle, Eye, RotateCcw, Box } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import defaultImage from './../Delivery/images/riz.png';
 import { getUrlServer } from './../../configServer';
 import { Product } from './types';
 import { retourStockMagasin } from './productService';
 import images from '@/assets/no_data.png';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../devise";
 
 const { Text, Title } = Typography;
 
@@ -32,7 +32,7 @@ const ProductsTable: React.FC<ProductsTableProps> = ({ products, loading, onRefr
       const cleanedPath = imageUrl.replace(/^\/?uploads/i, 'uploads');
       return `${getUrlServer()}/${cleanedPath}`;
     }
-    return defaultImage;
+    return undefined; // sans image : l'icône de carton de l'avatar
   };
 
   const showReturnModal = (product: Product) => {
@@ -151,7 +151,7 @@ const ProductsTable: React.FC<ProductsTableProps> = ({ products, loading, onRefr
       width: 120,
       render: (price) => {
         const numericPrice = typeof price === 'string' ? parseFloat(price.replace(/[^\d.]/g, '')) : price;
-        return <Text strong className="text-gray-800">{numericPrice?.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} FCFA</Text>;
+        return <Text strong className="text-gray-800">{numericPrice?.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}</Text>;
       },
     },
     {
@@ -270,6 +270,7 @@ const ProductsTable: React.FC<ProductsTableProps> = ({ products, loading, onRefr
                 src={getImageSrc(selectedProduct.image)}
                 shape="square"
                 size={54}
+                icon={<Box />}
                 className="flex-shrink-0 bg-white shadow-sm"
               />
               <div>

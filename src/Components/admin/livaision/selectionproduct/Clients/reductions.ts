@@ -2,8 +2,10 @@
 // Elles s'appliquent en cascade : rabais, puis remise, puis ristourne,
 // chacune sur le montant restant après la précédente.
 import { useProductStore } from "./api/useProductStore";
+import { useGetClients, type Client } from "./api/clientApi";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { arrondirMontant, calculerTva, useTvaMagasin } from "./tva";
+import { decimalesDevise } from "../../../../../devise";
 
 export type TypeReduction = "rabais" | "remise" | "ristourne";
 export type ModeReduction = "pourcentage" | "montant";
@@ -25,7 +27,7 @@ export const TYPES_REDUCTION: { type: TypeReduction; libelle: string; aide: stri
   {
     type: "rabais",
     libelle: "Rabais",
-    aide: "Réduction exceptionnelle pour un défaut : produit abîmé, non conforme, livraison en retard…",
+    aide: "Réduction exceptionnelle pour un défaut : article abîmé, non conforme, livraison en retard…",
     exemple: "Ex. : sacs déchirés",
   },
   {
@@ -72,7 +74,7 @@ export const useMontantsVente = () => {
   const { tva: tvaMagasin } = useTvaMagasin();
 
   // Montants au franc près (pas de centimes en CFA), comme le serveur.
-  const decimales = tvaMagasin?.decimales ?? 0;
+  const decimales = tvaMagasin?.decimales ?? decimalesDevise();
   const brut = Number(totalAmount) || 0;
   const { detail, total: totalReductions } = appliquerReductions(reductions, brut, decimales);
   const net = arrondirMontant(brut - totalReductions, decimales);
@@ -84,5 +86,19 @@ export const useMontantsVente = () => {
   // Un reste abandonné n'est pas retiré ici : une fois validé, il fait partie
   // des réductions (type « ristourne ») ; en attente, le client le doit encore.
   const totalAPayer = Math.max(arrondirMontant(net + montantTva + dette, decimales), 0);
-  return { brut, detail, totalReductions, net, dette, totalAPayer, appliquerTva, tauxTva, montantTva, decimales };
+
+  // Argent sur le compte du client (avance, remboursement crédité…) : le serveur
+  // l'utilise d'office pour ce qui n'est pas encaissé. On ne demande donc au
+  // client que le reste (« à encaisser »). Une vente modifiée garde son calcul.
+  const clientId = useDeliveryStore((s) => s.clientId);
+  const enModification = !!useDeliveryStore((s) => s.editDeliveryId);
+  const { data: clients } = useGetClients();
+  const client = (clients as Client[] | undefined)?.find((c) => String(c._id) === String(clientId));
+  const soldeCompte = enModification || !clientId ? 0 : Math.max(Number(client?.montant_en_caisse) || 0, 0);
+  const creditUtilise = arrondirMontant(Math.min(soldeCompte, totalAPayer), decimales);
+  const aEncaisser = Math.max(arrondirMontant(totalAPayer - creditUtilise, decimales), 0);
+  return {
+    brut, detail, totalReductions, net, dette, totalAPayer, appliquerTva, tauxTva, montantTva, decimales,
+    soldeCompte, creditUtilise, aEncaisser,
+  };
 };

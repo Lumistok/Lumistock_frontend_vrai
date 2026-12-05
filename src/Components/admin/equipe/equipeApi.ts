@@ -3,7 +3,7 @@ import axios from "axios";
 import type { CountryCode } from "libphonenumber-js";
 import { getUrlServer } from "../../../configServer";
 import {
-  PAYS_PAR_DEFAUT, decouperNumero, numeroInternational, numeroValide,
+  paysParDefaut, decouperNumero, numeroInternational, numeroValide,
 } from "../livaision/livraisonfinal/TelephoneInternational";
 
 export type Role = "admin" | "manager" | "gerant" | "livreur" | "caissier" | "staff";
@@ -51,7 +51,7 @@ export const ROLES: Record<RoleCreable | "admin", {
   manager: {
     libelle: "Manager", court: "Manager",
     description: "Gère le magasin avec vous : ventes, stock, clients et équipe.",
-    droits: ["Ventes, produits, approvisionnements", "Clients, rapports, caisses", "Pas d'accès à la comptabilité"],
+    droits: ["Ventes, articles, approvisionnements", "Clients, rapports, caisses", "Pas d'accès à la comptabilité"],
     badge: "bg-sky-50 text-sky-800 ring-sky-200", fond: "bg-sky-100", texte: "text-sky-800",
     endpoint: "/users/create_manager",
     fonctions: ["Manager du magasin", "Responsable des ventes", "Responsable des stocks", "Adjoint du gérant"],
@@ -104,10 +104,10 @@ export interface FormMembre {
   boutique: { nom: string; type: string; tel: Tel; ville: string; quartier: string; adresse: string; horaires: string; description: string };
 }
 
-const tel = (numero?: string, pays: CountryCode = PAYS_PAR_DEFAUT): Tel =>
+const tel = (numero?: string, pays: CountryCode = paysParDefaut()): Tel =>
   numero ? decouperNumero(numero, pays) : { pays, chiffres: "" };
 
-export const formVide = (pays: CountryCode = PAYS_PAR_DEFAUT): FormMembre => ({
+export const formVide = (pays: CountryCode = paysParDefaut()): FormMembre => ({
   name: "", first_name: "", email: "", telephone: tel(undefined, pays), sexe: "", date_naissance: "",
   piece_type: "", piece_numero: "", ville: "", quartier: "", adresse: "", fonction: "", date_embauche: "",
   poste_caisse: "", urgence_nom: "", urgence_lien: "", urgence_tel: tel(undefined, pays), notes: "",
@@ -115,7 +115,7 @@ export const formVide = (pays: CountryCode = PAYS_PAR_DEFAUT): FormMembre => ({
 });
 
 export const formDepuisMembre = (m: Membre): FormMembre => {
-  const pays = ((m.pays as CountryCode) || PAYS_PAR_DEFAUT);
+  const pays = ((m.pays as CountryCode) || paysParDefaut());
   const base = formVide(pays);
   return {
     ...base,

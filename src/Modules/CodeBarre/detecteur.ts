@@ -63,9 +63,33 @@ export const variantesDepuisTouches = (touches: ToucheLue[]): string[] => {
   return [...new Set(liste.map((v) => v.trim()))];
 };
 
-/** Touche qui peut faire partie d'un code (les touches mortes comme ^ comprises). */
+/** Touche qui peut faire partie d'un code (les touches mortes comme ^ comprises).
+ *
+ * Linux (IBus) fait passer les caractères accentués d'un champ de saisie par sa méthode de
+ * saisie : sur un PC AZERTY, les chiffres 7, 0 et 9 d'un lecteur QWERTY (è, à, ç) arrivent
+ * alors avec key = « Process » ou « Unidentified ». La touche physique (code) reste fiable. */
 export const estToucheDeCode = (key: string, code: string) =>
-  key.length === 1 || (key === "Dead" && code in QWERTY);
+  key.length === 1 || ((key === "Dead" || key === "Process" || key === "Unidentified") && code in QWERTY);
+
+/** Caractère connu de la touche : à défaut (méthode de saisie), celui de sa position QWERTY. */
+export const caractereDeLaTouche = (key: string, code: string, shift: boolean) =>
+  key.length === 1 ? key : QWERTY[code]?.[shift ? 1 : 0] ?? key;
+
+const CHIFFRES_AZERTY: Record<string, string> = { "&": "1", "é": "2", '"': "3", "'": "4", "(": "5", "-": "6", "è": "7", "_": "8", "ç": "9", "à": "0" };
+// Caractères qui trahissent un lecteur QWERTY sur un clavier AZERTY (le tiret seul ne suffit pas : « 2024-001 »).
+const MARQUES_AZERTY = /[&é"'(è_çà]/;
+
+/** Texte d'un champ de code avec les chiffres déformés par l'AZERTY remis en chiffres.
+ *
+ * Mot par mot (espaces, virgules, points-virgules et retours à la ligne séparent plusieurs
+ * numéros) : un mot n'est converti que s'il porte une marque AZERTY et ne contient alors
+ * que des chiffres. « _(àààà(ç'_'( » devient « 850000594845 » ; « ABC-1 » ne change pas. */
+export const remettreChiffres = (texte: string): string =>
+  texte.split(/([\s,;]+)/).map((mot) => {
+    if (!MARQUES_AZERTY.test(mot)) return mot;
+    const chiffres = [...mot].map((c) => CHIFFRES_AZERTY[c] ?? c).join("");
+    return /^\d+$/.test(chiffres) ? chiffres : mot;
+  }).join("");
 
 /** Variantes d'un code saisi à la main (ou collé). */
 export const variantesSaisie = (texte: string): string[] => {

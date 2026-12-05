@@ -379,7 +379,7 @@ const RecentStaffpapa: React.FC = () => {
             <p className="mt-1 text-sm text-slate-500">Comptes des magasins : administrateurs, managers et gérants.</p>
           </div>
           <Link
-            to="/superadmin/dashboard/recentansevernel/utilisateur"
+            to="/superadmin/dashboard/utilisateurs/utilisateur"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl !bg-purple-950 px-4 text-sm font-semibold !text-white shadow-sm transition-colors hover:!bg-purple-900"
           >
             <Plus size={18} /> Nouvel utilisateur

@@ -1,4 +1,5 @@
 import React from "react";
+import { cheminsVente } from "../../venteRole";
 import { Switch } from "antd";
 import { AlertTriangle } from "lucide-react";
 import * as Drapeaux from "country-flag-icons/react/3x2";
@@ -6,8 +7,9 @@ import { Link } from "react-router-dom";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { useMontantsVente } from "./reductions";
 import { formatTaux, useTvaMagasin } from "./tva";
+import { montantDevise } from "../../../../../devise";
 
-const fmt = (value: number) => `${Math.round(value || 0).toLocaleString("fr-FR")} CFA`;
+const fmt = (value: number) => montantDevise(value || 0);
 
 // TVA de la vente : taux du pays du magasin, ajouté au montant net (prix HT).
 export const TvaSection: React.FC = () => {
@@ -66,11 +68,17 @@ export const TvaSection: React.FC = () => {
         <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <span>
-            Renseignez le pays du magasin dans{" "}
-            <Link to="/admin/dashboard/parameter" className="font-semibold underline">
-              Paramètres
-            </Link>{" "}
-            pour appliquer la TVA.
+            {cheminsVente().parametres ? (
+              <>
+                Renseignez le pays du magasin dans{" "}
+                <Link to={cheminsVente().parametres!} className="font-semibold underline">
+                  Paramètres
+                </Link>{" "}
+                pour appliquer la TVA.
+              </>
+            ) : (
+              "Le pays du magasin n'est pas renseigné : demandez à l'administrateur de le compléter pour appliquer la TVA."
+            )}
           </span>
         </p>
       ) : (

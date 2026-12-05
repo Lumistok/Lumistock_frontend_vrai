@@ -2,12 +2,13 @@
 import type { ContexteCaisse, VenteCaisse } from "./api";
 import { api, argent, libelleMode } from "./api";
 import { traduireArbre } from "../../traduction/interface";
+import { libellesLegaux } from "../../paysRegles";
 
 const echapper = (t: unknown) =>
   String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Ce dont le ticket a besoin : l'en-tête du magasin (contexte du caissier ou route /caisse/tickets). */
-export type EnteteTicket = Pick<ContexteCaisse, "magasin">;
+export type EnteteTicket = Pick<ContexteCaisse, "magasin"> & Partial<Pick<ContexteCaisse, "boutique">>;
 
 export const htmlTicket = (vente: VenteCaisse, ctx: EnteteTicket, monnaieRendue = 0, libelleVendeur = "Caissier") => {
   const d = ctx.magasin.devise;
@@ -15,8 +16,11 @@ export const htmlTicket = (vente: VenteCaisse, ctx: EnteteTicket, monnaieRendue 
   const lignes = vente.lignes
     .map((l) => {
       const qte = l.conditionnement ? `${l.quantite_conditionnement} × ${l.conditionnement} (${l.facteur})` : `${l.quantite} × ${m(l.prix_unitaire)}`;
+      const series = l.numeros_serie?.length
+        ? `<tr><td colspan="2" class="qte">N° de série : ${echapper(l.numeros_serie.join(", "))}</td></tr>`
+        : "";
       return `<tr><td colspan="2" class="nom">${echapper(l.nom)}</td></tr>
-        <tr><td class="qte">${echapper(qte)}</td><td class="r">${m(l.total)}</td></tr>`;
+        <tr><td class="qte">${echapper(qte)}</td><td class="r">${m(l.total)}</td></tr>${series}`;
     })
     .join("");
   const reductions = vente.reductions
@@ -49,10 +53,11 @@ export const htmlTicket = (vente: VenteCaisse, ctx: EnteteTicket, monnaieRendue 
 </style></head><body>
   ${mag.logo ? `<img src="${echapper(mag.logo)}" alt="">` : ""}
   <h1>${echapper(nomMagasin)}</h1>
+  ${ctx.boutique ? `<div class="petit"><b>${echapper(ctx.boutique.nom)}</b>${ctx.boutique.ville ? ` · ${echapper(ctx.boutique.ville)}` : ""}${ctx.boutique.telephone ? ` · ${echapper(ctx.boutique.telephone)}` : ""}</div>` : ""}
   ${juridique ? `<div class="petit"><b>${echapper(juridique)}</b></div>` : ""}
   <table class="petit entete">
-    ${mag.rccm ? `<tr><td>RCCM</td><td class="r">${echapper(mag.rccm)}</td></tr>` : ""}
-    ${mag.niu ? `<tr><td>NIU</td><td class="r">${echapper(mag.niu)}</td></tr>` : ""}
+    ${mag.rccm ? `<tr><td>${libellesLegaux().immatriculation}</td><td class="r">${echapper(mag.rccm)}</td></tr>` : ""}
+    ${mag.niu ? `<tr><td>${libellesLegaux().fiscal}</td><td class="r">${echapper(mag.niu)}</td></tr>` : ""}
     ${mag.telephone ? `<tr><td>Tél.</td><td class="r">${echapper(mag.telephone)}</td></tr>` : ""}
     ${mag.email ? `<tr><td>E-mail</td><td class="r">${echapper(mag.email)}</td></tr>` : ""}
     ${adresse.length ? `<tr><td>Adresse</td><td class="r adresse">${adresse.map(echapper).join("<br>")}</td></tr>` : ""}
@@ -122,6 +127,6 @@ export const imprimerTicketVente = async (venteId: string, caissier: boolean) =>
     imprimerTicket(vente, ctx);
     return;
   }
-  const { vente, magasin } = await api.ticket(venteId);
-  imprimerTicket(vente, { magasin }, 0, "Vendeur");
+  const { vente, magasin, boutique } = await api.ticket(venteId);
+  imprimerTicket(vente, { magasin, boutique }, 0, "Vendeur");
 };

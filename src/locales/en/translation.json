@@ -443,6 +443,8 @@
       "nouvelleVente": "New sale",
       "approvisionnements": "Supplies",
       "codesBarres": "Barcodes",
+      "categories": "Categories",
+      "fournisseurs": "Suppliers",
       "msgEnvoyer": "Send a message",
       "msgPlanification": "Automatic and scheduled",
       "msgHistorique": "History",
@@ -758,7 +760,7 @@
       "unit": "Sales Unit",
       "initial_quantity": "Initial Quantity",
       "unit_price": "Unit Price",
-      "purchase_price": "Purchase Price",
+      "purchase_price": "Purchase cost",
       "stock_value": "Stock Value",
       "total_products": "Total Products",
       "purchase_value": "Total Purchase Value",
@@ -830,7 +832,7 @@
           "category": "Category",
           "remaining": "Remaining",
           "price_sale": "Sale Price",
-          "price_purchase": "Purchase Price",
+          "price_purchase": "Purchase cost",
           "status": "Status",
           "action": "Action"
         },
@@ -2304,5 +2306,13 @@
     "partout": "Also sign me out of all my other devices",
     "confirmer": "Sign out",
     "annuler": "Cancel"
+  },
+  "pagination": {
+    "items": "Items sold",
+    "others": "more",
+    "perPage": "/ page",
+    "table": "Table",
+    "cards": "Cards",
+    "range": "{{start}}–{{end}} of {{total}}"
   }
 }

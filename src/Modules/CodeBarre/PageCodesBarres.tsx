@@ -33,9 +33,10 @@ import { CLE_CATALOGUE, useCatalogue, type ProduitCatalogue } from "./AssocierCo
 import { associerCode, chercherParCode, genererCodesManquants, messageErreur } from "./api";
 import { bipErreur, bipOk } from "./sons";
 import { ApercuEtiquettes, CodeBarreSvg, FORMATS, ZoneImpressionEtiquettes, type Etiquette } from "./Etiquettes";
+import { montantDevise } from "../../devise";
 
 const PURPLE_950 = "#3b0764";
-const prix = (n: number) => `${Math.round(n || 0).toLocaleString("fr-FR")} FCFA`;
+const prix = (n: number) => montantDevise(n || 0);
 const correspond = (p: ProduitCatalogue, q: string) =>
   !q ||
   p.nom.toLowerCase().includes(q) ||
@@ -206,7 +207,7 @@ const OngletAssocier: React.FC<{ produits: ProduitCatalogue[]; chargement: boole
           <ol className="!mb-0 list-decimal pl-4 text-sm">
             <li>Cliquez sur « Scanner » sur la ligne d'un article.</li>
             <li>Scannez le code imprimé sur son emballage : il est enregistré, et l'article sans code suivant est proposé automatiquement.</li>
-            <li>Article sans code imprimé (vrac, produit local) : cliquez sur « Générer », puis imprimez son étiquette.</li>
+            <li>Article sans code imprimé (vrac, article local) : cliquez sur « Générer », puis imprimez son étiquette.</li>
           </ol>
         }
       />

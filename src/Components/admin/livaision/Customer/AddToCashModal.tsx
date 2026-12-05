@@ -3,6 +3,7 @@ import { Modal, InputNumber, Button, Space, Typography, App, Segmented } from "a
 import { Wallet, CheckCircle, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getUrlServer } from "../../../../configServer";
+import { symboleDevise } from "../../../../devise";
 
 const { Text, Title } = Typography;
 
@@ -27,7 +28,7 @@ const AddToCashModal: React.FC<AddToCashModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   // Messages via le contexte <App> (les fonctions statiques d'antd ne s'affichent pas sous React 19).
-  const { notification } = App.useApp();
+  const { notification, message } = App.useApp();
   const [amount, setAmount] = useState<number | null>(null);
   // Moyen par lequel l'argent est reçu : il entre dans la bonne trésorerie (caisse, banque, mobile money).
   const [mode, setMode] = useState("cash");
@@ -81,6 +82,8 @@ const AddToCashModal: React.FC<AddToCashModalProps> = ({
 
       setServerMessage(msg);
       setSuccess(true);
+      // Message de réussite en haut de l'écran, comme pour les autres opérations.
+      message.success(msg);
       onSuccess();
     } catch (error: any) {
       console.error("Error adding to cash:", error);
@@ -185,7 +188,7 @@ const AddToCashModal: React.FC<AddToCashModalProps> = ({
             <div className="space-y-3 px-1">
               <label className="flex items-center gap-2 text-base font-semibold text-slate-700">
                 <Wallet size={18} className="text-purple-500" />
-                {t("admin.customers.modals.addToCash.amount")} (CFA)
+                {t("admin.customers.modals.addToCash.amount")} ({symboleDevise()})
               </label>
               <InputNumber
                 className="w-full h-14 flex items-center text-2xl font-bold rounded-xl border-slate-200"

@@ -14,6 +14,8 @@ interface CategoryCarouselProps {
   categories: Category[];
   selectedCategory: string | null;
   onSelectCategory: (id: string | null) => void;
+  /** Blocs plus hauts et plus lisibles (écran de vente). */
+  grand?: boolean;
 }
 
 // Barre de catégories défilante. Elle s'adapte à la largeur réelle de son
@@ -23,6 +25,7 @@ const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
   categories,
   selectedCategory,
   onSelectCategory,
+  grand = false,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -44,6 +47,17 @@ const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, [updateArrows, categories.length]);
+
+  // La catégorie choisie reste visible : le bandeau défile jusqu'à elle (sans faire
+  // défiler la page), utile surtout sur téléphone où peu de catégories tiennent.
+  useEffect(() => {
+    const el = scrollRef.current;
+    const actif = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el || !actif) return;
+    const debut = actif.offsetLeft - el.offsetLeft;
+    const cible = debut - (el.clientWidth - actif.offsetWidth) / 2;
+    el.scrollTo({ left: Math.max(0, cible), behavior: 'smooth' });
+  }, [selectedCategory]);
 
   const scrollBy = (direction: 1 | -1) => {
     const el = scrollRef.current;
@@ -87,7 +101,9 @@ const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
               aria-selected={isSelected}
               title={category.name}
               onClick={() => onSelectCategory(category.id === 'all' ? null : category.id)}
-              className={`flex shrink-0 items-center gap-2.5 rounded-[10px] border px-4 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              className={`flex shrink-0 items-center gap-2.5 rounded-[10px] border text-sm font-semibold whitespace-nowrap transition-colors ${
+                grand ? 'min-h-[60px] px-5 py-4 text-[15px]' : 'px-4 py-3.5'
+              } ${
                 isSelected
                   ? 'text-white shadow-sm'
                   : 'bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50'

@@ -1,5 +1,7 @@
+import type { LigneFigee } from '../../../../Components/admin/livaision/livraisonfinal/editionVente'
 import { create } from 'zustand'
 import { Conditioning } from './../../NewDelivery'
+import { getConditioningId } from '../../../../Components/admin/approvisonnement/conditioning';
 
 interface Payment {
   methode: string
@@ -30,6 +32,9 @@ interface DeliveryState {
   aCouche: boolean
   editDeliveryId: string | null
   setEditDeliveryId: (id: string | null) => void
+  /** Articles figés (carton entamé par un retour) : affichés, pas renvoyés. */
+  lignesFigees: LigneFigee[] | null
+  setLignesFigees: (lignes: LigneFigee[] | null) => void
   setClientId: (id: string) => void
   addProduct: (product: Omit<ProductDelivery, 'quantite' | 'conditionconfig'> & { conditionnements?: Conditioning[] }) => void
   updateProductQuantity: (productId: string, newQuantity: number) => void
@@ -53,7 +58,8 @@ interface DeliveryState {
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   clientId: '',
   products: [],
-  statut_paiement: 'non payé',
+  // Une vente est le plus souvent payée sur-le-champ : « payé » par défaut.
+  statut_paiement: 'payé',
   methode_paiement: 'cash', // Valeur par défaut
   montant_paye: 0,
   paiements: [],
@@ -66,6 +72,8 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
 
 
   setEditDeliveryId: (id) => set({ editDeliveryId: id }),
+  lignesFigees: null,
+  setLignesFigees: (lignes) => set({ lignesFigees: lignes }),
   setClientId: (id) => set({ clientId: id }),
 
   addProduct: (product) =>
@@ -102,7 +110,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     set((state) => ({
       products: state.products.map((p) => {
         if (p.produit_id === productId) {
-          const selectedCond = p.conditionnements?.find((c) => c._id['$oid'] === conditioningId)
+          const selectedCond = p.conditionnements?.find((c) => getConditioningId(c._id) === conditioningId)
           if (!selectedCond) return p
 
           const totalUsedUnits = p.conditionconfig.reduce(
@@ -135,10 +143,10 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
       products: state.products.map((p) => {
         if (p.produit_id === productId) {
           const totalUsedUnits = p.conditionconfig.reduce(
-            (sum, config) => sum + (config.selectedConditioning._id['$oid'] !== conditioningId ? config.conditionedQuantity * (config.selectedConditioning?.facteur || 1) : 0),
+            (sum, config) => sum + (getConditioningId(config.selectedConditioning._id) !== conditioningId ? config.conditionedQuantity * (config.selectedConditioning?.facteur || 1) : 0),
             0
           ) + p.quantite
-          const selectedCond = p.conditionnements?.find((c) => c._id['$oid'] === conditioningId)
+          const selectedCond = p.conditionnements?.find((c) => getConditioningId(c._id) === conditioningId)
           if (!selectedCond) return p
 
           const maxPossible = Math.floor((p.quantite_livreur_initiale - totalUsedUnits) / selectedCond.facteur)
@@ -147,7 +155,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
           return {
             ...p,
             conditionconfig: p.conditionconfig.map((config) =>
-              config.selectedConditioning._id['$oid'] === conditioningId
+              getConditioningId(config.selectedConditioning._id) === conditioningId
                 ? { ...config, conditionedQuantity: safeQty, quantity: safeQty * config.selectedConditioning.facteur }
                 : config
             ),
@@ -163,7 +171,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
         if (p.produit_id === productId) {
           return {
             ...p,
-            conditionconfig: p.conditionconfig.filter((config) => config.selectedConditioning._id['$oid'] !== conditioningId),
+            conditionconfig: p.conditionconfig.filter((config) => getConditioningId(config.selectedConditioning._id) !== conditioningId),
           }
         }
         return p
@@ -236,7 +244,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     set({
       clientId: '',
       products: [],
-      statut_paiement: 'non payé',
+      statut_paiement: 'payé',
       methode_paiement: 'cash',
       montant_paye: 0,
       paiements: [],
@@ -246,6 +254,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
       is_dette_ancienne_active: false,
       aCouche: false,
       editDeliveryId: null,
+      lignesFigees: null,
     }),
 }))
 

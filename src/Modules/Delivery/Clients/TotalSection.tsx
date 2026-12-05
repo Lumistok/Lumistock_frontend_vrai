@@ -1,6 +1,7 @@
 import React from 'react';
 import { useProductStore } from '../../../Components/componentproduitselection/stores/useProductStore';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise } from "../../../devise";
 
 export const TotalSection: React.FC = () => {
   const { t } = useTranslation();
@@ -30,7 +31,7 @@ export const TotalSection: React.FC = () => {
       <div className="flex justify-between items-center mt-2 pt-3 border-t border-dashed border-gray-200">
         <div className="text-lg font-bold text-gray-800">{t('delivery.deliveryConfig.totalLabel')}:</div>
         <div className="text-xl font-extrabold text-[#0F172A]">
-          {(totalAmount || 0).toLocaleString()} <span className="text-sm ml-1 font-bold">FCFA</span>
+          {(totalAmount || 0).toLocaleString()} <span className="text-sm ml-1 font-bold">{symboleDevise()}</span>
         </div>
       </div>
     </div>

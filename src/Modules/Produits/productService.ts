@@ -2,6 +2,7 @@
 import axios from 'axios';
 import { Product } from './types';
 import { getUrlServer } from '../../configServer';
+import { symboleDevise } from "../../devise";
 // 
 
 // URL de l'API
@@ -37,11 +38,11 @@ export const fetchProducts = async (): Promise<Product[]> => {
       category: item.categorie_nom,
       quantity: item.quantite_initiale,
       quantityRemaining: item.quantite,
-      price: `${item.prix} CFA`,
+      price: `${item.prix} ${symboleDevise()}`,
       status: item.etat === 'en stock' ? 'En stock' : 'En rupture'
     }));
   } catch (error) {
-    console.error('Erreur lors du chargement des produits :', error);
+    console.error('Erreur lors du chargement des articles :', error);
     return [];
   }
 };

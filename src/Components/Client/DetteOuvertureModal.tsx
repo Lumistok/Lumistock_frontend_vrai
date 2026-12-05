@@ -12,6 +12,7 @@ import {
   messageErreur,
 } from "../../services/ventes";
 import useCompteConnecte from "../../hooks/useCompteConnecte";
+import { symboleDevise } from "../../devise";
 
 const { Text } = Typography;
 
@@ -129,7 +130,7 @@ const DetteOuvertureModal: React.FC<Props> = ({ open, clientId, clientNom, peutM
               onChange={(v) => setMontant(v)}
               formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
               parser={(v) => Number((v || "").replace(/\s|CFA/g, ""))}
-              addonAfter="CFA"
+              addonAfter={symboleDevise()}
               autoFocus
             />
             {existante && !verrouillee && (

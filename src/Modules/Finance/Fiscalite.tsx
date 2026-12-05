@@ -12,6 +12,7 @@ import { enregistrerFiscalite, getImpots, libelleMode, messageErreur, MODES_REGL
 import { formatTaux } from "../Charges/financeUi";
 import type { MoisTva, OperationFiscale, ParametresFiscaux, SituationFiscale, StatutTva, TypeOperationFiscale } from "../Charges/types";
 import useCompteConnecte from "../../hooks/useCompteConnecte";
+import { oublierTvaMagasin } from "../../Components/admin/livaision/selectionproduct/Clients/tva";
 
 const STATUTS: Record<StatutTva, { libelle: string; ton: "violet" | "vert" | "orange" | "rouge" | "gris" }> = {
   a_venir: { libelle: "À venir", ton: "gris" },
@@ -90,7 +91,7 @@ const Fiscalite: React.FC<{ devise: string; onChange: () => void }> = ({ devise,
   };
 
   const ouvrirReglages = (p: ParametresFiscaux) => {
-    formReglages.setFieldsValue(p);
+    formReglages.setFieldsValue({ ...p, taux_tva: p.taux_tva_personnalise ?? null });
     setReglages(true);
   };
 
@@ -100,12 +101,15 @@ const Fiscalite: React.FC<{ devise: string; onChange: () => void }> = ({ devise,
     try {
       await enregistrerFiscalite({
         assujetti_tva: v.assujetti_tva,
+        // Vide : taux standard du pays du magasin.
+        taux_tva: v.taux_tva ?? null,
         regime: v.regime,
         taux_is: v.taux_is,
         taux_minimum: v.taux_minimum,
         capital_social: v.capital_social || 0,
       });
       message.success("Réglages fiscaux enregistrés.");
+      oublierTvaMagasin(); // les ventes relisent le nouveau taux
       setReglages(false);
       actualiser();
     } catch (err) {
@@ -431,12 +435,23 @@ const Fiscalite: React.FC<{ devise: string; onChange: () => void }> = ({ devise,
           <div className="mb-4 flex items-center justify-between rounded-xl border border-purple-100 px-3 py-2">
             <div>
               <div className="text-sm font-semibold text-slate-800">Assujetti à la TVA</div>
-              <div className="text-xs text-slate-500">Taux du pays : {formatTaux(p.taux_tva)}. Sinon, la TVA n'est pas proposée sur les achats.</div>
+              <div className="text-xs text-slate-500">Taux appliqué : {p.taux_tva !== null ? formatTaux(p.taux_tva) : "aucun"}. Sinon, la TVA n'est pas proposée sur les achats.</div>
             </div>
             <Form.Item name="assujetti_tva" valuePropName="checked" noStyle>
               <Switch />
             </Form.Item>
           </div>
+          <Form.Item
+            name="taux_tva"
+            label="Taux de TVA / taxe sur les ventes (%)"
+            extra={
+              p.taux_tva_defaut != null
+                ? `Laissez vide pour le taux standard du pays (${formatTaux(p.taux_tva_defaut)}).`
+                : "Pas de taux connu pour ce pays : saisissez celui qui s'applique à votre magasin."
+            }
+          >
+            <InputNumber min={0} max={100} step={0.5} className="!w-full" placeholder={p.taux_tva_defaut != null ? String(p.taux_tva_defaut) : "Ex. 16"} />
+          </Form.Item>
           <Form.Item name="regime" label="Régime d'imposition">
             <Select options={p.regimes} />
           </Form.Item>

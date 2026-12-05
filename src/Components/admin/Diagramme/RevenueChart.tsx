@@ -17,6 +17,7 @@ import {
   LineChartOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise, decimalesDevise } from "../../../devise";
 
 const { Text, Title } = Typography;
 
@@ -286,8 +287,8 @@ const RevenueChart: React.FC = () => {
             <Statistic
               title={t('admin.dashboard.total_period')}
               value={data?.valeur || 0}
-              precision={0}
-              suffix="CFA"
+              precision={decimalesDevise()}
+              suffix={symboleDevise()}
               valueStyle={{ color: '#1f2937', fontWeight: 700, fontSize: '28px' }}
               style={{ flex: 1 }}
             />
@@ -401,7 +402,7 @@ const RevenueChart: React.FC = () => {
                             {formatTooltipDate(dataPoint, data.granularite)}
                           </Text>
                           <Text strong style={{ color: '#0958d9', fontSize: '16px' }}>
-                            {new Intl.NumberFormat(i18n.language === 'fr' ? 'fr-FR' : 'en-US').format(data.montant_total)} CFA
+                            {new Intl.NumberFormat(i18n.language === 'fr' ? 'fr-FR' : 'en-US').format(data.montant_total)} {symboleDevise()}
                           </Text>
                         </div>
                       );

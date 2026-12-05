@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { demanderDeconnexion } from '../../../Modules/Authentification/ConfirmationDeconnexion';
 import EtatCaisse from '../../../Modules/Caisse/EtatCaisse';
+import { espace } from '../../../espaceRole';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -36,7 +37,8 @@ const Header: React.FC<HeaderProps> = ({ toggleSidebar, sidebarMasque, afficherS
           <span className="font-medium text-slate-700">{t('sidebar.settings', { defaultValue: 'Paramètres' })}</span>
         </div>
       ),
-      onClick: () => navigate('/admin/dashboard/parameter'),
+      // Paramètres de l'espace du rôle connecté (caissier : sa sécurité).
+      onClick: () => navigate(localStorage.getItem('role') === 'caissier' ? '/caisse/parametres' : espace().parametres),
     },
     {
       type: 'divider',

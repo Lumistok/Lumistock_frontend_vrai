@@ -5,6 +5,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { getUrlServer } from '../../../configServer';
+import { symboleDevise } from "../../../devise";
 
 interface CorbeilleModalProps {
   onClose: () => void;
@@ -133,7 +134,7 @@ const CorbeilleModal: React.FC<CorbeilleModalProps> = ({ onClose, onRestoreSucce
       title: t('delivery.corbeilleModal.colAmount'),
       dataIndex: 'montant_total',
       key: 'montant_total',
-      render: (_text: number) => <span className="font-semibold text-emerald-600">{_text?.toLocaleString('fr-FR')} CFA</span>
+      render: (_text: number) => <span className="font-semibold text-emerald-600">{_text?.toLocaleString('fr-FR')} {symboleDevise()}</span>
     },
     {
       title: t('delivery.corbeilleModal.colAction'),

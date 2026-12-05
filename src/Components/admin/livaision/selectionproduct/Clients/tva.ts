@@ -1,5 +1,6 @@
 // TVA du pays du magasin (miroir de backend/services/tva_service.py).
 import { useEffect, useState } from "react";
+import axios from "axios";
 import { getUrlServer } from "../../../../../configServer";
 
 export interface TvaMagasin {
@@ -14,12 +15,26 @@ export interface TvaMagasin {
 }
 
 let cache: Promise<TvaMagasin> | null = null;
+// Magasin du cache : changer de magasin (déconnexion puis autre compte) relit la TVA.
+let magasinCache: string | null = null;
+
+/** À la déconnexion ou au changement de magasin. */
+export const oublierTvaMagasin = () => {
+  cache = null;
+  magasinCache = null;
+};
 
 const chargerTva = (): Promise<TvaMagasin> => {
+  const magasin = localStorage.getItem("magasin_id") || "";
+  if (cache && magasinCache !== magasin) cache = null;
   if (!cache) {
-    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    cache = fetch(`${getUrlServer()}/livraisons/tva`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    magasinCache = magasin;
+    // axios (et non fetch) : l'intercepteur de session renouvelle le token
+    // expiré et rejoue la requête, au lieu d'afficher « serveur injoignable ».
+    const token = localStorage.getItem("access_token");
+    cache = axios
+      .get<TvaMagasin>(`${getUrlServer()}/livraisons/tva`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.data)
       .catch((e) => {
         cache = null; // nouvel essai au prochain affichage
         throw e;

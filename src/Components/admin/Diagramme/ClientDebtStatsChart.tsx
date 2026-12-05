@@ -14,6 +14,7 @@ import axios from 'axios';
 import { getUrlServer } from '../../../configServer';
 import { ArrowUpOutlined, DollarOutlined, BankOutlined, CreditCardOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { symboleDevise, decimalesDevise } from "../../../devise";
 
 const { Text } = Typography;
 
@@ -145,10 +146,10 @@ const ClientDebtStatsChart = () => {
               <Statistic
                 title={t('admin.dashboard.total_debt')}
                 value={data?.total_dette || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#cf1322', fontWeight: 600 }}
                 prefix={<ArrowUpOutlined />}
-                suffix="CFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -157,10 +158,10 @@ const ClientDebtStatsChart = () => {
                <Statistic
                 title={t('admin.dashboard.total_paid')}
                 value={data?.total_paye || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#3f8600', fontWeight: 600 }}
                 prefix={<DollarOutlined />}
-                suffix="CFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -169,10 +170,10 @@ const ClientDebtStatsChart = () => {
                <Statistic
                 title={t('admin.dashboard.total_delivery_amount')}
                 value={data?.total_montant || 0}
-                precision={0}
+                precision={decimalesDevise()}
                 valueStyle={{ color: '#0958d9', fontWeight: 600 }}
                 prefix={<CreditCardOutlined />}
-                suffix="CFA"
+                suffix={symboleDevise()}
               />
             </Card>
           </Col>
@@ -215,19 +216,19 @@ const ClientDebtStatsChart = () => {
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-blue-500"></div> {t('admin.dashboard.stats.total')}
                             </span>
-                            <span className="font-semibold text-gray-800">{params.total.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA</span>
+                            <span className="font-semibold text-gray-800">{params.total.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-emerald-500"></div> {t('admin.dashboard.stats.paid')}
                             </span>
-                            <span className="font-semibold text-gray-800">{params.paid.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA</span>
+                            <span className="font-semibold text-gray-800">{params.paid.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}</span>
                           </div>
                            <div className="flex justify-between items-center text-sm">
                             <span className="text-gray-500 flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-red-500"></div> {t('admin.dashboard.stats.debt')}
                             </span>
-                            <span className="font-semibold text-gray-800">{params.debt.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA</span>
+                            <span className="font-semibold text-gray-800">{params.debt.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}</span>
                           </div>
                           <Divider style={{ margin: '8px 0' }} />
                           <div className="flex justify-between items-center text-xs text-gray-400">

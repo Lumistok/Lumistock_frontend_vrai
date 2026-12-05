@@ -6,6 +6,7 @@ import { Alert, App, Button, Input, InputNumber, Space, Switch, Tag, Tooltip } f
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Mail, MessageSquare, Save, Send } from "lucide-react";
 import { Section } from "../Reports/ReportUi";
+import { indicatifMagasin } from "../../devise";
 import {
   compterSms,
   enregistrerParametres,
@@ -199,7 +200,7 @@ const ParametresMessagerie: React.FC<Props> = ({ config, onEnregistre }) => {
                   <Space.Compact key={c}>
                     <Input
                       style={{ width: 220 }}
-                      placeholder={c === "sms" ? "+237 6XX XX XX XX" : "votre@email.com"}
+                      placeholder={c === "sms" ? `${indicatifMagasin()} …` : "votre@email.com"}
                       value={testeur[c]}
                       onChange={(e) => setTesteur((t) => ({ ...t, [c]: e.target.value }))}
                     />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import SearchAndActionsBar, { DeliveryFilters } from "../livraisonfinal/SearchAndActionsBar";
 import { generateDeliveriesReportPdf } from "../livraisonfinal/deliveriesReportPdf";
 import OrdersTable from "../livraisonfinal/OrdersTable";
@@ -9,21 +10,21 @@ import CorbeilleModal from "../livraisonfinal/CorbeilleModal";
 import { Order } from "../livraisonfinal/types";
 import PageTitle from "../../../PageTitle";
 import PerformanceVendeurs, { LIBELLES_ROLES } from "./PerformanceVendeurs";
-import { estCaissier } from "../venteRole";
+import { estCaissier, estGerant } from "../venteRole";
 import TicketApresVente from "../../../../Modules/Caisse/TicketApresVente";
-import { fetchLivraisons } from "../livraisonfinal/livraisonService";
+import { chargerDetailVente, fetchLivraisons } from "../livraisonfinal/livraisonService";
 import {
   Spin,
   Card,
-  Statistic,
   Row,
   Col,
   Segmented,
   Typography,
   DatePicker,
   App,
+  Grid,
 } from "antd";
-import { Package, BarChart3 } from "lucide-react";
+import { Package, BarChart3, Wallet, Clock, Table2, LayoutGrid } from "lucide-react";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import advancedFormat from "dayjs/plugin/advancedFormat";
@@ -39,11 +40,22 @@ dayjs.extend(weekday);
 
 const { Text } = Typography;
 
-const ITEMS_PER_PAGE = 10;
+// Tableau et cartes sur téléphone : 10 / 20 / 50 / 100. Cartes sur ordinateur : multiples
+// de 12 pour remplir les rangées de 2 ou 3 cartes.
+const TAILLES_PAGE = [10, 20, 50, 100];
+const TAILLES_CARTES = [12, 24, 48, 96];
+const CLE_TAILLE_PAGE = "ventes.parPage";
+const CLE_TAILLE_CARTES = "ventes.parPageCartes";
 
 const OrderTable: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const ecrans = Grid.useBreakpoint();
+  // Tableau ou cartes : par défaut cartes sur téléphone, tableau sur ordinateur.
+  const [vueChoisie, setVueChoisie] = useState<"tableau" | "cartes" | null>(null);
+  const vue = vueChoisie ?? (ecrans.md ? "tableau" : "cartes");
   const caissier = estCaissier();
+  // Gérant : ses ventes et celles des caissiers de sa boutique.
+  const gerant = estGerant();
   const { message } = App.useApp();
   const [exportingPdf, setExportingPdf] = useState(false);
 
@@ -58,6 +70,15 @@ const OrderTable: React.FC = () => {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  // Nombre de ventes par page, mémorisé sur ce navigateur.
+  const lireTaille = (cle: string, tailles: number[]) => {
+    const n = Number(localStorage.getItem(cle));
+    return tailles.includes(n) ? n : tailles[0];
+  };
+  const [parPageListe, setParPageListe] = useState(() => lireTaille(CLE_TAILLE_PAGE, TAILLES_PAGE));
+  const [parPageCartes, setParPageCartes] = useState(() => lireTaille(CLE_TAILLE_CARTES, TAILLES_CARTES));
+  const cartesOrdinateur = vue === "cartes" && !!ecrans.md;
+  const itemsPerPage = cartesOrdinateur ? parPageCartes : parPageListe;
   const [showCorbeilleModal, setShowCorbeilleModal] = useState(false);
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -105,6 +126,8 @@ const OrderTable: React.FC = () => {
           amount: livraison.montant_total || 0,
           montant_total: livraison.montant_total || 0,
           montant_produits: livraison.montant_produits || 0,
+          montant_tva: Number(livraison.montant_tva) || 0,
+          frais_retour: Number(livraison.frais_retour) || 0,
           montant_restant: livraison.montant_restant ?? 0,
           montant_paye: livraison.montant_paye ?? 0,
           date: livraison.date_commande
@@ -182,10 +205,10 @@ const OrderTable: React.FC = () => {
   }, [searchTerm, filters, orders, statsPeriod, selectedDate]);
 
   useEffect(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
     setDisplayedOrders(filteredOrders.slice(startIndex, endIndex));
-  }, [currentPage, filteredOrders]);
+  }, [currentPage, filteredOrders, itemsPerPage]);
 
   const applyFilters = () => {
     let result = [...orders];
@@ -366,16 +389,20 @@ const OrderTable: React.FC = () => {
   };
 
   const getStats = useCallback(() => {
-    const totalProducts = filteredOrders.reduce(
-      (sum, order) => sum + order.quantity,
-      0,
-    );
-    const totalItemsValue = filteredOrders.reduce(
-      (sum, order) => sum + (order.montant_produits || 0),
-      0,
-    );
-
-    return { totalProducts, totalItemsValue };
+    const somme = (champ: (o: Order) => number) => filteredOrders.reduce((sum, o) => sum + (Number(champ(o)) || 0), 0);
+    return {
+      nbVentes: filteredOrders.length,
+      totalProducts: somme((o) => o.quantity),
+      // Chiffre d'affaires HT : articles seuls, après remises et retours,
+      // sans TVA ni frais de retour (même règle que le tableau de bord).
+      ca: Math.round(somme((o) => o.montant_produits)),
+      tva: Math.round(somme((o) => o.montant_tva ?? 0)),
+      frais: Math.round(somme((o) => o.frais_retour ?? 0)),
+      // Ce que les clients doivent au total (TTC + frais) = Payé + Reste.
+      total: Math.round(somme((o) => o.montant_total)),
+      paye: Math.round(somme((o) => Math.min(o.montant_paye, o.montant_total))),
+      reste: Math.round(somme((o) => Math.max(o.montant_total - o.montant_paye, 0))),
+    };
   }, [filteredOrders]);
 
   const stats = getStats();
@@ -394,6 +421,21 @@ const OrderTable: React.FC = () => {
     setSelectedOrder(order);
     setShowDetailsModal(true);
   };
+
+  // « ?vente=<id> » (recherche de l'en-tête) : ouvre directement la fiche de la vente.
+  const [params, setParams] = useSearchParams();
+  const venteDemandee = params.get("vente");
+  useEffect(() => {
+    if (!venteDemandee) return;
+    params.delete("vente");
+    setParams(params, { replace: true });
+    chargerDetailVente(venteDemandee)
+      .then((vente) => {
+        setSelectedOrder(vente);
+        setShowDetailsModal(true);
+      })
+      .catch(() => { /* vente introuvable ou hors de votre périmètre : la liste reste affichée */ });
+  }, [venteDemandee, params, setParams]);
 
   const removeOrderFromState = (orderId: string) => {
     setOrders((prevOrders) =>
@@ -443,32 +485,39 @@ const OrderTable: React.FC = () => {
         </div>
       )}
 
-      <PageTitle>{caissier ? "Mes ventes" : t("sidebar.delivery")}</PageTitle>
+      <PageTitle>{caissier || gerant ? "Mes ventes" : t("sidebar.delivery")}</PageTitle>
       {caissier && <TicketApresVente />}
       <div
-        className="w-full h-screen p-6 bg-white overflow-y-auto hide-scroll"
+        className="w-full h-screen p-3 sm:p-6 bg-white rounded-lg overflow-y-auto hide-scroll"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         <style>{`.hide-scroll::-webkit-scrollbar { display: none; }`}</style>
         {/* Stats Section */}
         <div className="mb-6">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between sm:items-start gap-4 mb-4">
             {/* 🔵 GAUCHE : TITRE + INFOS */}
             <div className="flex flex-col gap-2">
               <Text strong className="text-xl text-slate-800 tracking-tight">
                 {t("admin.deliveries.stats.title")}
               </Text>
 
-              <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 rounded-xl border border-blue-100">
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
-                <Text className="text-[12px] font-bold text-blue-600 uppercase tracking-widest">
-                  {t("admin.deliveries.stats.showAllHistory")}
-                </Text>
-              </div>
+              {/* Période choisie (jour, semaine, mois) ; rien quand tout l'historique est affiché. */}
+              {statsPeriod !== "all" && selectedDate && (
+                <div className="flex w-fit max-w-full items-center gap-2 px-3 sm:px-4 py-2 bg-purple-50 rounded-xl border border-purple-100">
+                  <div className="w-2 h-2 shrink-0 rounded-full bg-purple-950 animate-pulse"></div>
+                  <Text className="text-[11px] sm:text-[12px] font-bold text-purple-950 uppercase tracking-wider sm:tracking-widest">
+                    {statsPeriod === "jour"
+                        ? selectedDate.format("dddd D MMMM YYYY")
+                        : statsPeriod === "semaine"
+                          ? `${selectedDate.startOf("week").format("D MMM")} – ${selectedDate.endOf("week").format("D MMM YYYY")}`
+                          : selectedDate.format("MMMM YYYY")}
+                  </Text>
+                </div>
+              )}
             </div>
 
             {/* 🟢 DROITE : FILTRES */}
-            <div className="flex flex-col items-end gap-3">
+            <div className="flex w-full sm:w-auto flex-col items-stretch sm:items-end gap-3">
               <Segmented
                 options={[
                   { label: t("delivery.periods.day"), value: "jour" },
@@ -478,11 +527,12 @@ const OrderTable: React.FC = () => {
                 ]}
                 value={statsPeriod}
                 onChange={(value) => setStatsPeriod(value as any)}
-                className="bg-slate-100 p-1 rounded-xl"
+                className="bg-slate-100 p-1 rounded-xl max-sm:[&_.ant-segmented-item-label]:!px-0.5 max-sm:[&_.ant-segmented-item-label]:!text-[13px]"
+                block={!ecrans.sm}
               />
 
               {statsPeriod !== "all" && (
-                <div className="flex items-center gap-3">
+                <div className="flex w-full sm:w-auto items-center gap-3">
                   <DatePicker
                     picker={
                       statsPeriod === "semaine"
@@ -491,7 +541,7 @@ const OrderTable: React.FC = () => {
                           ? "month"
                           : undefined
                     }
-                    className="h-11 rounded-xl bg-white border-slate-200 shadow-sm hover:border-blue-400 w-64"
+                    className="h-11 rounded-xl bg-white border-slate-200 shadow-sm hover:border-purple-400 w-full sm:w-64"
                     value={selectedDate}
                     onChange={(date) => setSelectedDate(date)}
                     format={
@@ -507,61 +557,52 @@ const OrderTable: React.FC = () => {
             </div>
           </div>
 
-          <Row gutter={[16, 16]}>
-            {/* Couleurs en style direct : le fond des Card antd écrase les classes bg-*. */}
-            <Col xs={24} sm={12}>
-              <Card
-                className="shadow-sm"
-                style={{ backgroundColor: "#faf5ff", borderColor: "#e9d5ff" }}
-              >
-                <div className="flex items-center gap-4">
-                  <span
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-md shadow-purple-950/20"
-                    style={{ backgroundColor: "#3b0764" }}
-                  >
-                    <Package className="h-6 w-6" />
-                  </span>
-                  <Statistic
-                    title={
-                      <span className="font-semibold text-purple-900">
-                        {t("delivery.stats.articlesDelivered")}
-                      </span>
-                    }
-                    value={stats.totalProducts}
-                    formatter={(v) => Number(v).toLocaleString("fr-FR")}
-                    valueStyle={{ color: "#3b0764", fontWeight: 800 }}
-                  />
-                </div>
-              </Card>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Card
-                className="shadow-sm"
-                style={{ backgroundColor: "#ecfdf5", borderColor: "#a7f3d0" }}
-              >
-                <div className="flex items-center gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
-                    <BarChart3 className="h-6 w-6" />
-                  </span>
-                  <Statistic
-                    title={
-                      <span className="font-semibold text-emerald-800">
-                        {t("admin.deliveries.stats.productValue")}
-                      </span>
-                    }
-                    value={stats.totalItemsValue}
-                    formatter={(v) => Number(v).toLocaleString("fr-FR")}
-                    suffix={<span className="text-base font-bold">{t("delivery.productSelection.currency").toUpperCase()}</span>}
-                    valueStyle={{ color: "#047857", fontWeight: 800 }}
-                  />
-                </div>
-              </Card>
-            </Col>
+          {/* Chiffre d'affaires HT = articles (comme le tableau de bord).
+              À encaisser = CA + TVA + frais de retour = Payé + Reste à payer. */}
+          <Row gutter={ecrans.sm ? [16, 16] : [10, 10]}>
+            {[
+              { titre: t("delivery.stats.articlesDelivered"), valeur: stats.totalProducts, argent: false,
+                icone: <Package className="h-6 w-6" />,
+                aide: `${stats.nbVentes.toLocaleString("fr-FR")} vente(s)` },
+              { titre: "Ventes HT", valeur: stats.ca, argent: true,
+                icone: <BarChart3 className="h-6 w-6" />,
+                aide: stats.tva || stats.frais
+                  ? [stats.tva ? `TVA ${stats.tva.toLocaleString("fr-FR")}` : "", stats.frais ? `frais de retour ${stats.frais.toLocaleString("fr-FR")}` : ""]
+                      .filter(Boolean).join(" · ") + " à part"
+                  : "Articles vendus, hors TVA" },
+              { titre: "Payé", valeur: stats.paye, argent: true,
+                icone: <Wallet className="h-6 w-6" />,
+                aide: `Sur ${stats.total.toLocaleString("fr-FR")} à encaisser (TTC)` },
+              { titre: "Reste à payer", valeur: stats.reste, argent: true,
+                icone: <Clock className="h-6 w-6" />,
+                aide: "Ventes non payées ou en partie" },
+            ].map((c) => (
+              <Col xs={12} xl={6} key={c.titre}>
+                {/* Fond blanc, icône à la couleur de l'application (purple-950).
+                    Téléphone : 2 blocs par ligne, icône au-dessus du chiffre. */}
+                <Card className="h-full border-slate-200 shadow-sm" styles={{ body: { padding: ecrans.sm ? "14px 16px" : "12px" } }}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-purple-950 text-white shadow-md [&_svg]:h-5 [&_svg]:w-5 sm:[&_svg]:h-6 sm:[&_svg]:w-6">
+                      {c.icone}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-[13px] font-semibold text-slate-500">{c.titre}</div>
+                      <div className="flex flex-wrap items-baseline gap-x-1 text-[17px] sm:text-2xl font-extrabold leading-tight text-slate-900">
+                        <span className="tabular-nums">{Math.round(Number(c.valeur) || 0).toLocaleString("fr-FR")}</span>
+                        {c.argent && <span className="text-[11px] sm:text-sm font-bold text-purple-950">{t("delivery.productSelection.currency").toUpperCase()}</span>}
+                      </div>
+                      <div className="mt-0.5 text-[11px] sm:text-xs leading-snug text-slate-500">{c.aide}</div>
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+            ))}
           </Row>
         </div>
 
         {/* Un caissier ne voit que ses ventes : pas de comparaison entre vendeurs. */}
-        {!caissier && (
+        {/* Gérant : lui et les caissiers de sa boutique. */}
+        {!caissier && (!gerant || new Set(ordersTousVendeurs.map((o) => o.livreur_id)).size > 1) && (
           <PerformanceVendeurs
             orders={ordersTousVendeurs}
             vendeurActif={filters.livreur}
@@ -569,7 +610,7 @@ const OrderTable: React.FC = () => {
           />
         )}
 
-        <div className="w-full h-full bg-red rounded-lg relative flex flex-col">
+        <div className="w-full rounded-lg relative flex flex-col">
           <SearchAndActionsBar
             searchTerm={searchTerm}
             onExportPdf={handleExportPdf}
@@ -582,7 +623,19 @@ const OrderTable: React.FC = () => {
             onOpenCorbeille={caissier ? undefined : () => setShowCorbeilleModal(true)}
             filters={filters}
           />
-          <div className="flex-1 overflow-hidden">
+          {filteredOrders.length > 0 && (
+            <div className="mb-3 flex justify-end">
+              <Segmented
+                value={vue}
+                onChange={(v) => { setVueChoisie(v as "tableau" | "cartes"); setCurrentPage(1); }}
+                options={[
+                  { value: "tableau", label: <span className="flex items-center gap-1.5"><Table2 size={15} />{t("pagination.table")}</span> },
+                  { value: "cartes", label: <span className="flex items-center gap-1.5"><LayoutGrid size={15} />{t("pagination.cards")}</span> },
+                ]}
+              />
+            </div>
+          )}
+          <div className="flex-1">
             {filteredOrders.length === 0 ? (
               <div className="flex flex-col justify-center items-center py-16">
                 <img
@@ -604,15 +657,22 @@ const OrderTable: React.FC = () => {
                 onCompletePayment={handleOrderUpdate as any}
                 onReturnSuccess={handleOrderUpdate}
                 onOrderUpdated={handleOrderUpdate}
+                vue={vue}
               />
             )}
           </div>
           {filteredOrders.length > 0 && (
             <Pagination
               totalItems={filteredOrders.length}
-              itemsPerPage={ITEMS_PER_PAGE}
+              itemsPerPage={itemsPerPage}
               currentPage={currentPage}
               onPageChange={handlePageChange}
+              pageSizeOptions={cartesOrdinateur ? TAILLES_CARTES : TAILLES_PAGE}
+              onItemsPerPageChange={(n) => {
+                localStorage.setItem(cartesOrdinateur ? CLE_TAILLE_CARTES : CLE_TAILLE_PAGE, String(n));
+                (cartesOrdinateur ? setParPageCartes : setParPageListe)(n);
+                setCurrentPage(1);
+              }}
             />
           )}
         </div>

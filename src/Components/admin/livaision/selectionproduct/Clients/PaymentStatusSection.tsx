@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { InputNumber } from "antd";
-import { Banknote, Smartphone, Landmark, Check } from "lucide-react";
+import { LOGOS_PAIEMENT, ChoixModesPaiement } from "./LogosPaiement";
 import { useTranslation } from "react-i18next";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { useMontantsVente } from "./reductions";
 import { arrondirMontant } from "./tva";
 import { estCaissier } from "../../venteRole";
+import { useGetClients, estClientDePassage, type Client } from "./api/clientApi";
 import SituationClient from "../../../../Client/SituationClient";
+import { symboleDevise } from "../../../../../devise";
 
 type StatutLocal = "total" | "none" | "partiellement payé";
 
@@ -34,7 +36,14 @@ export const PaymentStatusSection: React.FC = () => {
   const setAdvance = useDeliveryStore((state) => state.setAdvanceAmount);
   const setACouche = useDeliveryStore((state) => state.setACouche);
   const clientId = useDeliveryStore((state) => state.clientId);
-  const { totalAPayer, decimales } = useMontantsVente();
+  const enModification = !!useDeliveryStore((state) => state.editDeliveryId);
+  const { data: clients } = useGetClients();
+  // Client de passage (aucun client choisi, ou « Client divers ») : on ne le connaît
+  // pas, la vente doit donc être payée en totalité (le serveur le vérifie aussi).
+  const passage =
+    !clientId || estClientDePassage((clients as Client[] | undefined)?.find((c) => String(c._id) === String(clientId)));
+  // aEncaisser : total moins ce que le compte du client couvre (déduit d'office).
+  const { decimales, soldeCompte, creditUtilise, aEncaisser } = useMontantsVente();
 
   const status = determineLocalStatus(statutStore);
   const selectedMethods = paiements.map((p) => p.methode);
@@ -67,8 +76,9 @@ export const PaymentStatusSection: React.FC = () => {
     setAdvance(liste.reduce((sum, p) => sum + (Number(p.montant) || 0), 0));
   };
 
-  // « Payé » = tout le montant est encaissé : on préremplit le montant
-  // (espèces par défaut). Avec plusieurs modes, l'utilisateur répartit.
+  // « Payé » = tout ce qui reste à encaisser (après le compte du client) est
+  // reçu : on préremplit ce montant (espèces par défaut). Avec plusieurs modes,
+  // l'utilisateur répartit. Si le compte couvre tout, rien n'est à encaisser.
   const choisirStatut = (valeur: StatutLocal) => {
     setPaymentStatus(versStatutStore(valeur));
     if (valeur === "none") {
@@ -77,9 +87,11 @@ export const PaymentStatusSection: React.FC = () => {
     } else if (valeur === "total") {
       const modes = selectedMethods.length ? selectedMethods : ["cash"];
       ecrirePaiements(
-        modes.length === 1
-          ? [{ methode: modes[0], montant: totalAPayer }]
-          : modes.map((m) => ({ methode: m, montant: paymentAmounts[m] || 0 })),
+        aEncaisser <= 0
+          ? []
+          : modes.length === 1
+            ? [{ methode: modes[0], montant: aEncaisser }]
+            : modes.map((m) => ({ methode: m, montant: paymentAmounts[m] || 0 })),
       );
     }
   };
@@ -89,7 +101,7 @@ export const PaymentStatusSection: React.FC = () => {
       ? selectedMethods.filter((m) => m !== methode)
       : [...selectedMethods, methode];
     if (status === "total" && suivants.length === 1) {
-      ecrirePaiements([{ methode: suivants[0], montant: totalAPayer }]);
+      ecrirePaiements([{ methode: suivants[0], montant: aEncaisser }]);
     } else {
       ecrirePaiements(suivants.map((m) => ({ methode: m, montant: paymentAmounts[m] || 0 })));
     }
@@ -102,28 +114,40 @@ export const PaymentStatusSection: React.FC = () => {
   };
 
   // Vente « Payée » avec un seul mode : le montant encaissé suit le total
-  // (quantités, réductions, dette…). Converge en un passage : après l'écriture,
-  // le montant est égal au total et l'effet ne réécrit plus rien.
+  // (quantités, réductions, dette…). Sans mode choisi (« Payé » est le statut
+  // par défaut d'une nouvelle vente), on encaisse en espèces : une vente payée
+  // a toujours un encaissement. Converge en un passage : après l'écriture, le
+  // montant est égal au total et l'effet ne réécrit plus rien.
+  // (En modification, une vente sans mode de paiement n'est pas complétée d'office.)
+  const modeUnique =
+    selectedMethods.length === 1 ? selectedMethods[0] : selectedMethods.length === 0 && !enModification ? "cash" : null;
   const montantUnique = selectedMethods.length === 1 ? paymentAmounts[selectedMethods[0]] : undefined;
   useEffect(() => {
-    if (status === "total" && selectedMethods.length === 1 && montantUnique !== totalAPayer) {
-      ecrirePaiements([{ methode: selectedMethods[0], montant: totalAPayer }]);
+    if (status !== "total") return;
+    // Le compte du client couvre toute la vente : aucun encaissement.
+    if (aEncaisser <= 0) {
+      if (paiements.length) ecrirePaiements([]);
+      return;
+    }
+    if (modeUnique && montantUnique !== aEncaisser) {
+      ecrirePaiements([{ methode: modeUnique, montant: aEncaisser }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, totalAPayer, montantUnique, selectedMethods.length]);
+  }, [status, aEncaisser, montantUnique, modeUnique]);
+
+  // Nouvelle vente : choisir le client de passage (ou retirer le client)
+  // ramène sur « Payé ». Une vente que l'on modifie garde son statut.
+  useEffect(() => {
+    if (passage && status !== "total" && !enModification) choisirStatut("total");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passage, status, enModification]);
 
   const totalPaye = Object.values(paymentAmounts).reduce((a, b) => a + (Number(b) || 0), 0);
-  const depassement = status !== "none" && totalPaye > totalAPayer;
-  const icones: Record<string, React.ReactNode> = {
-    cash: <Banknote size={16} />,
-    om: <Smartphone size={16} />,
-    momo: <Smartphone size={16} />,
-    bancaire: <Landmark size={16} />,
-  };
+  const depassement = status !== "none" && totalPaye > aEncaisser;
   const statuts: { value: "none" | "partiellement payé" | "total"; label: string; actif: string }[] = [
-    { value: "none", label: t("admin.deliveries.payment.status.none"), actif: "bg-slate-700 text-white border-slate-700" },
-    { value: "partiellement payé", label: t("admin.deliveries.payment.status.partial"), actif: "bg-amber-500 text-white border-amber-500" },
     { value: "total", label: t("admin.deliveries.payment.status.total"), actif: "bg-emerald-600 text-white border-emerald-600" },
+    { value: "partiellement payé", label: t("admin.deliveries.payment.status.partial"), actif: "bg-amber-500 text-white border-amber-500" },
+    { value: "none", label: t("admin.deliveries.payment.status.none"), actif: "bg-slate-700 text-white border-slate-700" },
   ];
 
   return (
@@ -134,54 +158,63 @@ export const PaymentStatusSection: React.FC = () => {
           {t("admin.deliveries.payment.status.label")}
         </div>
         <div className="grid grid-cols-3 gap-2" role="radiogroup">
-          {statuts.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              role="radio"
-              aria-checked={status === s.value}
-              onClick={() => choisirStatut(s.value)}
-              className={`rounded-lg border px-2 py-2.5 text-xs font-semibold transition sm:text-sm ${
-                status === s.value ? s.actif : "border-slate-200 bg-white text-slate-600 hover:border-purple-300 hover:bg-purple-50"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
+          {statuts.map((s) => {
+            const interdit = passage && s.value !== "total";
+            return (
+              <button
+                key={s.value}
+                type="button"
+                role="radio"
+                aria-checked={status === s.value}
+                disabled={interdit}
+                title={interdit ? "Choisissez un client enregistré pour vendre à crédit" : undefined}
+                onClick={() => choisirStatut(s.value)}
+                className={`rounded-lg border px-1 py-2.5 text-xs font-semibold leading-tight transition sm:px-2 sm:text-sm ${
+                  status === s.value
+                    ? s.actif
+                    : interdit
+                      ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-purple-300 hover:bg-purple-50"
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
+        {passage && (
+          <p className={`mt-2 text-xs ${status === "total" ? "text-slate-500" : "font-semibold text-red-600"}`}>
+            Client de passage : la vente doit être payée en totalité. Pour un paiement partiel ou à crédit, choisissez
+            un client enregistré.
+          </p>
+        )}
       </div>
 
-      {status !== "none" && (
+      {/* Compte du client : déduit d'office de la vente, quel que soit le statut. */}
+      {creditUtilise > 0 && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">Payé avec le compte du client</span>
+            <span className="font-bold">− {creditUtilise.toLocaleString("fr-FR")} {symboleDevise()}</span>
+          </div>
+          <p className="mt-1 text-xs text-emerald-800">
+            Le client a {soldeCompte.toLocaleString("fr-FR")} {symboleDevise()} sur son compte : ce montant est déduit automatiquement.
+            {aEncaisser > 0
+              ? ` Il reste ${aEncaisser.toLocaleString("fr-FR")} ${symboleDevise()} à encaisser.`
+              : ` La vente est entièrement réglée ; il lui restera ${(soldeCompte - creditUtilise).toLocaleString("fr-FR")} ${symboleDevise()}.`}
+          </p>
+        </div>
+      )}
+
+      {status !== "none" && aEncaisser > 0 && (
         <>
           {/* Modes de paiement */}
           <div>
             <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
               {t("admin.deliveries.payment.methods.label")}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {paymentOptions.map((option) => {
-                const actif = selectedMethods.includes(option.value);
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={actif}
-                    onClick={() => toggleMethod(option.value)}
-                    className={`relative flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
-                      actif ? "border-emerald-600 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300"
-                    }`}
-                  >
-                    {icones[option.value]}
-                    <span className="truncate">{option.label}</span>
-                    {actif && (
-                      <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white">
-                        <Check size={10} />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Images des modes de paiement à la place des libellés (libellé au survol). */}
+            <ChoixModesPaiement options={paymentOptions} choisis={selectedMethods} onBasculer={toggleMethod} />
           </div>
 
           {/* Montants encaissés */}
@@ -190,7 +223,8 @@ export const PaymentStatusSection: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {selectedMethods.map((method) => (
                   <label key={method} className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-slate-500">
+                    <span className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                      {LOGOS_PAIEMENT[method] && React.createElement(LOGOS_PAIEMENT[method], { className: "h-6 w-10 shrink-0" })}
                       {t("admin.deliveries.payment.details.amountLabel", {
                         method: t(`admin.deliveries.payment.methods.${method}`),
                       })}
@@ -205,7 +239,7 @@ export const PaymentStatusSection: React.FC = () => {
                       onChange={(val) => handleAmountChange(method, val)}
                       formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
                       parser={(value) => value!.replace(/\s?|CFA/g, "") as any}
-                      addonAfter="CFA"
+                      addonAfter={symboleDevise()}
                     />
                   </label>
                 ))}
@@ -213,13 +247,14 @@ export const PaymentStatusSection: React.FC = () => {
               <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2 text-sm">
                 <span className="font-medium text-slate-600">{t("admin.deliveries.payment.details.totalPaid")}</span>
                 <span className={`text-base font-bold ${depassement ? "text-red-600" : "text-purple-950"}`}>
-                  {totalPaye.toLocaleString("fr-FR")} CFA
+                  {totalPaye.toLocaleString("fr-FR")} {symboleDevise()}
                 </span>
               </div>
               {depassement && (
                 <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-medium text-red-600">
-                  Le montant encaissé ({totalPaye.toLocaleString("fr-FR")} CFA) dépasse le total à payer (
-                  {totalAPayer.toLocaleString("fr-FR")} CFA).
+                  Le montant encaissé ({totalPaye.toLocaleString("fr-FR")} {symboleDevise()}) dépasse ce qui reste à encaisser (
+                  {aEncaisser.toLocaleString("fr-FR")} {symboleDevise()}
+                  {creditUtilise > 0 ? ` après ${creditUtilise.toLocaleString("fr-FR")} ${symboleDevise()} pris sur son compte` : ""}).
                 </div>
               )}
             </div>
@@ -232,7 +267,7 @@ export const PaymentStatusSection: React.FC = () => {
       {showOldDebtSetting && !estCaissier() && <SituationClient clientId={clientId} compact />}
       {defaultIsDetteAncienneActive && defaultDetteAncienne > 0 && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-          Cette ancienne vente inclut une dette ancienne de {defaultDetteAncienne.toLocaleString("fr-FR")} CFA
+          Cette ancienne vente inclut une dette ancienne de {defaultDetteAncienne.toLocaleString("fr-FR")} {symboleDevise()}
           (ancienne méthode, conservée telle quelle).
         </div>
       )}

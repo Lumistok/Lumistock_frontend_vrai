@@ -447,6 +447,8 @@
       "nouvelleVente": "Nueva venta",
       "approvisionnements": "Abastecimientos",
       "codesBarres": "Códigos de barras",
+      "categories": "Categorías",
+      "fournisseurs": "Proveedores",
       "msgEnvoyer": "Enviar un mensaje",
       "msgPlanification": "Automáticos y programados",
       "msgHistorique": "Historial",
@@ -762,7 +764,7 @@
       "unit": "Unidad de venta",
       "initial_quantity": "Cantidad inicial",
       "unit_price": "Precio unitario",
-      "purchase_price": "Precio de compra",
+      "purchase_price": "Coste de compra",
       "stock_value": "Valor del stock",
       "total_products": "Total de productos",
       "purchase_value": "Valor total de compra",
@@ -836,7 +838,7 @@
           "category": "Categoría",
           "remaining": "Restante",
           "price_sale": "Precio de venta",
-          "price_purchase": "Precio de compra",
+          "price_purchase": "Coste de compra",
           "status": "Estado",
           "action": "Acción"
         },
@@ -2325,5 +2327,13 @@
     "partout": "Cerrar sesión también en todos mis otros dispositivos",
     "confirmer": "Cerrar sesión",
     "annuler": "Cancelar"
+  },
+  "pagination": {
+    "items": "Artículos vendidos",
+    "others": "más",
+    "perPage": "/ página",
+    "table": "Tabla",
+    "cards": "Tarjetas",
+    "range": "{{start}}–{{end}} de {{total}}"
   }
 }

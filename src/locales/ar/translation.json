@@ -447,6 +447,8 @@
       "nouvelleVente": "عملية بيع جديدة",
       "approvisionnements": "التوريدات",
       "codesBarres": "الباركود",
+      "categories": "الفئات",
+      "fournisseurs": "الموردون",
       "msgEnvoyer": "إرسال رسالة",
       "msgPlanification": "التلقائية والمجدولة",
       "msgHistorique": "السجل",
@@ -762,7 +764,7 @@
       "unit": "وحدة البيع",
       "initial_quantity": "الكمية الأولية",
       "unit_price": "سعر الوحدة",
-      "purchase_price": "سعر الشراء",
+      "purchase_price": "تكلفة الشراء",
       "stock_value": "قيمة المخزون",
       "total_products": "إجمالي المنتجات",
       "purchase_value": "إجمالي قيمة الشراء",
@@ -836,7 +838,7 @@
           "category": "الفئة",
           "remaining": "المتبقي",
           "price_sale": "سعر البيع",
-          "price_purchase": "سعر الشراء",
+          "price_purchase": "تكلفة الشراء",
           "status": "الحالة",
           "action": "إجراء"
         },
@@ -2325,5 +2327,13 @@
     "partout": "تسجيل خروجي أيضًا من كل أجهزتي الأخرى",
     "confirmer": "تسجيل الخروج",
     "annuler": "إلغاء"
+  },
+  "pagination": {
+    "items": "المواد المباعة",
+    "others": "أخرى",
+    "perPage": "/ صفحة",
+    "table": "جدول",
+    "cards": "بطاقات",
+    "range": "{{start}}–{{end}} من {{total}}"
   }
 }

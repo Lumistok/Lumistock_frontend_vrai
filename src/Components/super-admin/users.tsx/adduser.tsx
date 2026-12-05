@@ -200,7 +200,7 @@ if (!response.ok) {
       <PageTitle>Livraison</PageTitle>
        <div className="w-full h-screen pb-15 p-6 bg-white">
         <div className="text-sm text-[#1E293B] mb-3">
-          <Link to="/superadmin/dashboard/recentansevernel">Utilisateurs</Link> &gt; Nouveau utilisateur
+          <Link to="/superadmin/dashboard/utilisateurs">Utilisateurs</Link> &gt; Nouveau utilisateur
         </div>
 
         <h1 className="text-2xl font-semibold mb-4">Nouveau utilisateur</h1>

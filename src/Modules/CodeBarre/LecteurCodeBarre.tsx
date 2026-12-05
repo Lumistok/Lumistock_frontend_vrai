@@ -4,8 +4,11 @@
 // - Un écran s'abonne avec useScanCodeBarre(gestionnaire) ; le dernier abonné reçoit le scan.
 // - Un champ marqué data-saisie-code-barre garde la frappe pour lui (formulaire produit,
 //   saisie manuelle) : le scan y est tapé normalement, sans être intercepté.
-// - Si le scan arrive dans un autre champ (recherche client, quantité…), les caractères
-//   tapés par le lecteur sont retirés du champ : le code ne « pollue » pas la saisie.
+// - Si le scan arrive dans un autre champ (recherche client, quantité…) alors qu'un écran
+//   attend les scans, les caractères tapés par le lecteur sont retirés du champ. Sinon
+//   (ex. recherche d'articles), le code va dans le champ.
+// - Dans tous les cas, le champ reçoit le code reconstitué : un lecteur réglé en QWERTY
+//   sur un clavier AZERTY tape « &é"'(-è_çà » au lieu de « 1234567890 » (voir detecteur.ts).
 //
 // Connexion : un lecteur se présente comme un clavier, une page web ne voit donc pas
 // son branchement. Le message « Lecteur connecté » s'affiche au premier scan reconnu.
@@ -13,7 +16,7 @@
 // window.lumistockBureau (ou l'évènement window « lumistock:lecteur ») : voir electron/lecteur-usb.cjs.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App } from "antd";
-import { DetecteurScan, estToucheDeCode, type ScanDetecte } from "./detecteur";
+import { caractereDeLaTouche, DetecteurScan, estToucheDeCode, remettreChiffres, type ScanDetecte } from "./detecteur";
 
 export type EtatLecteur = "attente" | "connecte" | "deconnecte";
 export type GestionnaireScan = (scan: ScanDetecte) => void;
@@ -28,6 +31,8 @@ interface ContexteLecteur {
 const Contexte = createContext<ContexteLecteur | null>(null);
 const CLE_SESSION = "lecteur_code_barre_connecte";
 const ATTENTE_MAX_MS = 2500;
+// Laisse à la méthode de saisie (IBus) le temps de livrer ses derniers caractères.
+const DELAI_SAISIE_MS = 300;
 export const EVENEMENT_LECTEUR = "lumistock:lecteur";
 
 interface DetailLecteur {
@@ -138,14 +143,59 @@ export const LecteurCodeBarreProvider: React.FC<{ children: React.ReactNode }> =
     let valeurAvant = "";
     let minuteur: number | undefined;
 
+    // Remet en chiffres le texte d'un champ, tout de suite puis une fois les caractères
+    // en retard arrivés (méthode de saisie).
+    const corrigerChamp = (cibleChamp: ChampTexte) => {
+      const corriger = () => {
+        const propre = remettreChiffres(cibleChamp.value);
+        if (propre !== cibleChamp.value) remettreValeur(cibleChamp, propre);
+      };
+      corriger();
+      window.setTimeout(corriger, DELAI_SAISIE_MS);
+    };
+
+    // Champ de code (data-saisie-code-barre) : même sans scan reconnu (touches trop espacées
+    // par la méthode de saisie), le texte est remis en chiffres quand la saisie s'arrête.
+    const minuteursSaisie = new WeakMap<ChampTexte, number>();
+    const surSaisie = (e: Event) => {
+      const cibleChamp = e.target;
+      if (!estChampTexte(cibleChamp) || !champReserve(cibleChamp)) return;
+      window.clearTimeout(minuteursSaisie.get(cibleChamp));
+      minuteursSaisie.set(cibleChamp, window.setTimeout(() => {
+        const propre = remettreChiffres(cibleChamp.value);
+        if (propre !== cibleChamp.value) remettreValeur(cibleChamp, propre);
+      }, DELAI_SAISIE_MS));
+    };
+    window.addEventListener("input", surSaisie, true);
+
     const livrer = (scan: ScanDetecte, cible: EventTarget | null) => {
       setDernierCode(scan.code);
       annoncerConnexion();
-      if (champReserve(cible)) return; // le champ traite lui-même la saisie
-      if (champ && champ === cible && estChampTexte(champ)) remettreValeur(champ, valeurAvant);
+      const dansLeChamp = !!champ && champ === cible && estChampTexte(champ);
+      if (champReserve(cible)) {
+        // Le champ garde ce que le lecteur a tapé ; seuls les chiffres déformés par l'AZERTY
+        // sont remis en chiffres, dans le champ lui-même (voir surSaisie). On ne remplace
+        // jamais le texte par le code lu touche par touche : sous Linux, IBus livre certains
+        // caractères accentués (è, à, ç = 7, 0, 9) en retard, et ils seraient écrasés.
+        if (dansLeChamp && champ) corrigerChamp(champ);
+        return;
+      }
       const gestionnaire = abonnes.current[abonnes.current.length - 1];
       if (gestionnaire) {
+        if (dansLeChamp && champ) {
+          // Le scan ne pollue pas le champ : on retire ce que le lecteur y a tapé, y compris
+          // les caractères livrés en retard par la méthode de saisie.
+          const cibleChamp = champ, avant = valeurAvant;
+          remettreValeur(cibleChamp, avant);
+          window.setTimeout(() => { if (cibleChamp.value !== avant) remettreValeur(cibleChamp, avant); }, DELAI_SAISIE_MS);
+        }
         gestionnaire(scan);
+        return;
+      }
+      if (dansLeChamp && champ) {
+        // Aucun écran n'attend de scan (ex. recherche d'articles) : le code reste dans le
+        // champ, remis en chiffres.
+        corrigerChamp(champ);
         return;
       }
       // Personne n'écoute (changement de page en cours, ex. étape 1 → étape 2) :
@@ -160,7 +210,10 @@ export const LecteurCodeBarreProvider: React.FC<{ children: React.ReactNode }> =
     };
 
     const surTouche = (e: KeyboardEvent) => {
-      if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) {
+      // Une composition (IBus sous Linux : è, à, ç dans un champ) n'interrompt pas un scan :
+      // ces touches arrivent pendant la saisie rapide du lecteur et gardent leur position (code).
+      const composition = e.isComposing || e.key === "Process" || e.key === "Unidentified";
+      if (e.ctrlKey || e.altKey || e.metaKey || (composition && !estToucheDeCode(e.key, e.code))) {
         detecteur.vider();
         return;
       }
@@ -178,7 +231,9 @@ export const LecteurCodeBarreProvider: React.FC<{ children: React.ReactNode }> =
         return;
       }
       if (!estToucheDeCode(e.key, e.code)) return;
-      const nouvelle = detecteur.ajouter({ key: e.key, code: e.code, shift: e.shiftKey, t: maintenant });
+      const nouvelle = detecteur.ajouter({
+        key: caractereDeLaTouche(e.key, e.code, e.shiftKey), code: e.code, shift: e.shiftKey, t: maintenant,
+      });
       if (nouvelle) {
         champ = estChampTexte(e.target) ? e.target : null;
         valeurAvant = champ?.value ?? "";
@@ -195,6 +250,7 @@ export const LecteurCodeBarreProvider: React.FC<{ children: React.ReactNode }> =
     return () => {
       window.clearTimeout(minuteur);
       window.removeEventListener("keydown", surTouche, true);
+      window.removeEventListener("input", surSaisie, true);
     };
   }, [annoncerConnexion, message]);
 

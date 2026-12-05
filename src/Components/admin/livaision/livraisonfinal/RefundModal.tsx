@@ -5,6 +5,7 @@ import { Order } from './types';
 import RefundReceiptButtons from './RefundReceiptButtons';
 import type { Remboursement } from './refundReceiptPdf';
 import TelephoneInternational, { decouperNumero, numeroInternational, numeroValide } from './TelephoneInternational';
+import { symboleDevise, montantDevise } from "../../../../devise";
 
 const PURPLE_950 = '#3b0764';
 
@@ -40,7 +41,7 @@ export const MODES: { value: ModeRemboursement; label: string; aide: string; ico
 const AVEC_REFERENCE: ModeRemboursement[] = ['om', 'momo', 'bancaire'];
 const AVEC_TELEPHONE: ModeRemboursement[] = ['om', 'momo'];
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR')} CFA`;
+const fmt = (n: number) => montantDevise(n || 0);
 
 // Remboursement du trop-perçu né d'un retour (tout ou partie).
 const RefundModal: React.FC<RefundModalProps> = ({ order, onConfirm, onCancel }) => {
@@ -58,7 +59,7 @@ const RefundModal: React.FC<RefundModalProps> = ({ order, onConfirm, onCancel })
   const [erreur, setErreur] = useState<string | null>(null);
   const [termine, setTermine] = useState<{ order: Order; remboursement: Remboursement } | null>(null);
 
-  const clientDePassage = !order.client?.nom || order.client.nom.toLowerCase() === 'autres';
+  const clientDePassage = !order.client?.nom || ['autres', 'client divers'].includes(order.client.nom.trim().toLowerCase());
   const montantValide = montant > 0 && montant <= du;
   const restant = Math.max(du - (montant || 0), 0);
   const besoinReference = AVEC_REFERENCE.includes(mode);
@@ -203,7 +204,7 @@ const RefundModal: React.FC<RefundModalProps> = ({ order, onConfirm, onCancel })
               onChange={(v) => setMontant(Number(v) || 0)}
               formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
               parser={(v) => Number((v || '').replace(/\s|CFA/g, '')) as unknown as number}
-              addonAfter="CFA"
+              addonAfter={symboleDevise()}
               disabled={envoi}
               status={montantValide ? undefined : 'error'}
             />

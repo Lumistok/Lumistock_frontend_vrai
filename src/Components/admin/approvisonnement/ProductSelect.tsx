@@ -1,66 +1,83 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Alert, App, Card, Col, ConfigProvider, Input, Modal, Result, Row, Select, Spin, Statistic, Table, Tag, Typography } from "antd";
+import { ArrowLeftOutlined, BarcodeOutlined, CheckCircleFilled } from "@ant-design/icons";
+import { ArrowRight, CheckCircle2, LayoutGrid, Search, Store, Truck, X } from "lucide-react";
+
 import CategoryCarousel from "./CategoryCarousel";
-import SearchBar from "./SearchBar";
-import ProductGrid from "./ProductGrid";
-import { getConditioningId, type ConditioningId } from "./conditioning";
+import GrilleApprovisionnement, {
+  totalUnites,
+  type ArticleAppro,
+  type ConditionnementAppro,
+  type QuantitesAppro,
+} from "./GrilleApprovisionnement";
+import { getConditioningId } from "./conditioning";
+import Pagination from "../livaision/livraisonfinal/Pagination";
+import ImageArticle from "../../ImageArticle";
+import { AvatarInitiales } from "../../super-admin/users.tsx/components/AvatarWithPopover";
+import { SaleCard } from "../livaision/index/ClientSelectionadmin";
 import PageTitle from "../../PageTitle";
+import images from "@/assets/no_data.png";
 import { getUrlServer } from "../../../configServer";
-import { useTranslation } from "react-i18next";
-import {
-  ArrowLeftOutlined,
-  CheckCircleFilled,
-  ShoppingCartOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
-import {
-  Modal,
-  Select,
-  Button,
-  ConfigProvider,
-  App,
-  Divider,
-  Tag,
-  Badge,
-} from "antd";
+import { variantesSaisie } from "../../../Modules/CodeBarre/detecteur";
+import { symboleDevise } from "../../../devise";
 
-const APP_COLOR = "#3b1558";
+const PURPLE_950 = "#3b0764";
+const LISTE = "/admin/dashboard/produits_approvisionnements";
 
-interface Conditioning {
-  _id: ConditioningId;
-  nom: string;
-  facteur: number;
-  prix_conditionnement: number;
-  prix_reference: number;
-  economie: number;
-}
+// 12 / 24 / 48 : rangées complètes de 6 cartes sur ordinateur, de 4, 3 ou 2 ailleurs.
+const TAILLES_PAGE = [12, 24, 48];
+const CLE_TAILLE = "appro.articlesParPage";
+type Tri = "stock" | "nom" | "prix_asc" | "prix_desc";
 
-interface Product {
-  selectedQuantity: number;
-  id: string;
-  name: string;
-  price: number;
-  quantite_livreur: number;
-  unite: string;
-  image?: string;
-  quantity: number;
-  etat: string;
-  conditionnements: Conditioning[];
-  conditionconfig: { conditioningId: string; conditionedQuantity: number }[];
-}
-
-interface Category {
-  id: string;
-  name: string;
-  description: string;
-  products: Product[];
-}
-
-interface Livreur {
+/** Sous-magasin : la boutique tenue par un gérant, approvisionnée depuis le stock du magasin. */
+interface SousMagasin {
   id: string;
   name: string;
   first_name: string;
+  is_active?: boolean;
+  nom_boutique?: string | null;
+  type_boutique?: string | null;
+  ville_boutique?: string | null;
 }
+
+interface Categorie {
+  id: string;
+  name: string;
+  products: ArticleAppro[];
+}
+
+type RawProduct = {
+  _id: string;
+  nom: string;
+  quantite: number;
+  prix: number;
+  unite: string;
+  image?: string;
+  code_barre?: string | null;
+  conditionnements?: ConditionnementAppro[];
+};
+type RawCategory = { _id: string; nom: string; produits: RawProduct[] };
+
+const nombre = (n: number) => Math.round(n).toLocaleString("fr-FR");
+const nomGerant = (s: SousMagasin) => `${s.first_name ?? ""} ${s.name ?? ""}`.trim();
+const nomSousMagasin = (s: SousMagasin) => s.nom_boutique || `Boutique de ${nomGerant(s)}`;
+
+/** Ligne d'un sous-magasin dans la liste (et dans le champ une fois choisi) :
+ * initiales colorées du gérant, comme pour les clients d'une vente. */
+const OptionSousMagasin: React.FC<{ s: SousMagasin }> = ({ s }) => (
+  <span className="flex min-w-0 items-center gap-2.5">
+    <AvatarInitiales name={nomGerant(s) || nomSousMagasin(s)} size={26} />
+    <span className="truncate font-medium text-slate-800">{nomSousMagasin(s)}</span>
+    <span className="hidden truncate text-xs text-slate-500 sm:inline">
+      {nomGerant(s)}
+      {s.ville_boutique ? ` · ${s.ville_boutique}` : ""}
+    </span>
+    {s.is_active === false && (
+      <span className="ml-auto shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">Désactivé</span>
+    )}
+  </span>
+);
 
 interface ProductSelectProps {
   /** Si fourni, la page modifie cet approvisionnement au lieu d'en créer un. */
@@ -69,66 +86,68 @@ interface ProductSelectProps {
 
 const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId }) => {
   const isEdit = Boolean(approvisionnementId);
-  const { t } = useTranslation();
-  const { message: msg } = App.useApp();
+  const { message } = App.useApp();
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [showModal, setShowModal] = useState<boolean>(false);
-  const [productQuantities, setProductQuantities] = useState<
-    Record<string, { quantity: number; conditionconfig: { conditioningId: string; conditionedQuantity: number }[] }>
-  >({});
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+
+  const [categories, setCategories] = useState<Categorie[]>([]);
+  const [sousMagasins, setSousMagasins] = useState<SousMagasin[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedLivreur, setSelectedLivreur] = useState<string>("");
-  const [livreurs, setLivreurs] = useState<Livreur[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [destination, setDestination] = useState("");
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [productQuantities, setProductQuantities] = useState<QuantitesAppro>({});
+
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [barcodeInput, setBarcodeInput] = useState("");
+  const [tri, setTri] = useState<Tri>("stock");
+  const [voirSelection, setVoirSelection] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  // 12 = multiple de 2, 3, 4 et 6 colonnes : chaque page remplit des rangées complètes.
-  const itemsPerPage = 12;
+  const [itemsPerPage, setItemsPerPage] = useState(() => {
+    try {
+      const n = Number(localStorage.getItem(CLE_TAILLE));
+      return TAILLES_PAGE.includes(n) ? n : 24;
+    } catch {
+      return 24;
+    }
+  });
 
-  // Revenir à la première page quand le filtre change, sinon on peut tomber
-  // sur une page vide (ex. page 5 de « Tous » puis une catégorie de 3 produits).
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategory, searchQuery]);
+  const [showModal, setShowModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => setCurrentPage(1), [selectedCategory, searchQuery, tri, voirSelection]);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const charger = async () => {
       try {
         const token = localStorage.getItem("access_token");
-        if (!token) throw new Error(t("admin.dashboard.error"));
+        if (!token) {
+          navigate("/login");
+          return;
+        }
+        const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
-        const livreursRes = await fetch(`${getUrlServer()}/users/livreurs`, {
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        });
-        if (!livreursRes.ok) throw new Error(`Erreur HTTP: ${livreursRes.status}`);
-        const livreursData = await livreursRes.json();
-        setLivreurs(livreursData.livreurs || []);
+        const resSousMagasins = await fetch(`${getUrlServer()}/users/livreurs`, { headers });
+        if (!resSousMagasins.ok) throw new Error(`Impossible de charger les sous-magasins (HTTP ${resSousMagasins.status})`);
+        const sm = await resSousMagasins.json();
+        setSousMagasins(sm.livreurs || []);
 
-        const stockRes = await fetch(`${getUrlServer()}/managers/stock_par_categorie`, {
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        });
-        if (!stockRes.ok) throw new Error(`Erreur HTTP: ${stockRes.status}`);
-        const stockData = await stockRes.json();
+        const resStock = await fetch(`${getUrlServer()}/managers/stock_par_categorie`, { headers });
+        if (!resStock.ok) throw new Error(`Impossible de charger le stock (HTTP ${resStock.status})`);
+        const stock: RawCategory[] = await resStock.json();
 
-        // Mode modification : charger l'approvisionnement existant. Les quantités
-        // déjà remises au gérant ont été retirées du stock magasin : elles restent
-        // disponibles pour cet approvisionnement (sinon un produit épuisé en
-        // magasin ne pourrait plus être modifié ni réduit).
+        // Modification : les quantités déjà remises au sous-magasin ont quitté le
+        // stock du magasin ; elles restent disponibles pour cet approvisionnement.
         const dejaRemis: Record<string, number> = {};
         if (approvisionnementId) {
-          const approRes = await fetch(`${getUrlServer()}/approvisionnements/${approvisionnementId}`, {
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          });
-          if (!approRes.ok) throw new Error(`Approvisionnement introuvable (HTTP ${approRes.status})`);
-          const appro = await approRes.json();
-          setSelectedLivreur(appro.livreur_id || "");
-          const quantites: Record<string, { quantity: number; conditionconfig: { conditioningId: string; conditionedQuantity: number }[] }> = {};
+          const resAppro = await fetch(`${getUrlServer()}/approvisionnements/${approvisionnementId}`, { headers });
+          if (!resAppro.ok) throw new Error(`Approvisionnement introuvable (HTTP ${resAppro.status})`);
+          const appro = await resAppro.json();
+          setDestination(appro.livreur_id || "");
+          const quantites: QuantitesAppro = {};
           (appro.produits || []).forEach((p: { produit_id: string | { $oid: string }; quantite: number }) => {
             const pid = getConditioningId(p.produit_id);
             dejaRemis[pid] = (dejaRemis[pid] || 0) + p.quantite;
@@ -138,368 +157,596 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
           setProductQuantities(quantites);
         }
 
-        type RawProduct = { _id: string; nom: string; quantite: number; prix: number; unite: string; etat: string; image?: string; conditionnements: Conditioning[] };
-        type RawCategory = { _id: string; nom: string; description: string; produits: RawProduct[] };
-
-        const formattedCategories: Category[] = (stockData as RawCategory[]).map((cat) => ({
-          id: cat._id,
-          name: cat.nom,
-          description: cat.description,
-          products: cat.produits.map((p) => ({
-            id: p._id, name: p.nom, price: p.prix, quantite_livreur: p.quantite + (dejaRemis[p._id] || 0),
-            unite: p.unite, quantity: 0, etat: p.etat,
-            image: p.image || undefined,
-            conditionnements: p.conditionnements || [],
-            conditionconfig: [], selectedQuantity: 0,
+        setCategories(
+          stock.map((cat) => ({
+            id: cat._id,
+            name: cat.nom,
+            products: cat.produits.map((p) => ({
+              id: p._id,
+              name: p.nom,
+              size: p.unite,
+              price: p.prix,
+              disponible: p.quantite + (dejaRemis[p._id] || 0),
+              image: p.image || null,
+              categorie: cat.nom,
+              code_barre: p.code_barre ?? null,
+              conditionnements: (p.conditionnements || []).filter((c) => Number(c.facteur) >= 2),
+            })),
           })),
-        }));
-
-        setCategories(formattedCategories);
+        );
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("admin.supplies.error"));
+        setError(err instanceof Error ? err.message : "Erreur de chargement");
       } finally {
         setLoading(false);
       }
     };
-    fetchData();
+    charger();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [approvisionnementId]);
 
-  const categoryCarouselData = [
-    {
-      id: "all",
-      name: t("admin.supplies.allProducts"),
-      count: categories.reduce((sum, cat) => sum + cat.products.length, 0),
-    },
-    ...categories.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      count: cat.products.length,
-    })),
-  ];
+  const tousArticles = useMemo(() => categories.flatMap((c) => c.products), [categories]);
+  const parId = useMemo(() => new Map(tousArticles.map((p) => [p.id, p])), [tousArticles]);
 
-  const getFilteredProducts = () => {
-    const list = selectedCategory
-      ? (categories.find((c) => c.id === selectedCategory)?.products || [])
-      : categories.flatMap((c) => c.products);
+  const carousel = useMemo(
+    () => [
+      { id: "all", name: "Tous les articles", count: tousArticles.length },
+      ...categories.map((c) => ({ id: c.id, name: c.name, count: c.products.length })),
+    ],
+    [categories, tousArticles.length],
+  );
 
-    return list
-      .map((p) => ({
-        id: p.id, name: p.name, size: p.unite, price: p.price,
-        quantite_livreur: p.quantite_livreur,
-        selected: selectedProducts.includes(p.id),
-        image: p.image || null, etat: p.etat,
-        conditionnements: p.conditionnements,
-        conditionconfig: productQuantities[p.id]?.conditionconfig || [],
-        quantity: productQuantities[p.id]?.quantity || 0,
-      }))
-      .filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
-  };
+  const filteredProducts = useMemo(() => {
+    const source = selectedCategory ? categories.find((c) => c.id === selectedCategory)?.products ?? [] : tousArticles;
+    const query = searchQuery.trim().toLowerCase();
+    const parNom = (a: ArticleAppro, b: ArticleAppro) => a.name.localeCompare(b.name, "fr", { numeric: true });
+    return source
+      .filter((p) => !query || p.name.toLowerCase().includes(query))
+      .filter((p) => !voirSelection || selectedProducts.includes(p.id))
+      .sort((a, b) => {
+        if (tri === "nom") return parNom(a, b);
+        if (tri === "prix_asc") return a.price - b.price || parNom(a, b);
+        if (tri === "prix_desc") return b.price - a.price || parNom(a, b);
+        return Number(b.disponible > 0) - Number(a.disponible > 0) || parNom(a, b);
+      });
+  }, [categories, tousArticles, selectedCategory, searchQuery, voirSelection, selectedProducts, tri]);
 
-  const filteredProducts = getFilteredProducts();
+  const page = Math.min(currentPage, Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage)));
+  const articlesPage = filteredProducts.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
-  const toggleProductSelection = (productId: string) => {
-    setSelectedProducts((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
-    );
+  const resume = useMemo(
+    () =>
+      selectedProducts
+        .map((id) => parId.get(id))
+        .filter((p): p is ArticleAppro => Boolean(p))
+        .map((p) => ({ p, q: productQuantities[p.id], total: totalUnites(p, productQuantities[p.id]) })),
+    [selectedProducts, parId, productQuantities],
+  );
+  const totalArticles = resume.reduce((s, l) => s + l.total, 0);
+  const valeurTotale = resume.reduce((s, l) => s + l.p.price * l.total, 0);
+  const sousMagasin = sousMagasins.find((s) => s.id === destination);
+
+  const toggleProductSelection = (id: string) => {
+    const deja = selectedProducts.includes(id);
+    setSelectedProducts((prev) => (deja ? prev.filter((x) => x !== id) : [...prev, id]));
     setProductQuantities((prev) => {
-      if (!prev[productId]) return { ...prev, [productId]: { quantity: 1, conditionconfig: [] } };
-      return prev;
+      const suite = { ...prev };
+      if (deja) delete suite[id];
+      else suite[id] = { quantity: 1, conditionconfig: [] };
+      return suite;
     });
   };
 
-  const handleContinueClick = () => {
-    if (!selectedLivreur) { msg.warning(t("admin.supplies.select_deliverer")); return; }
-    if (selectedProducts.length === 0) { msg.warning(t("admin.supplies.select_products")); return; }
-    // Le serveur refuse toute quantité inférieure à 1.
-    const sansQuantite = getSelectedProductsSummary().filter((p) => p.selectedQuantity < 1);
-    if (sansQuantite.length > 0) {
-      msg.warning(`Quantité à 0 pour : ${sansQuantite.map((p) => p.name).join(", ")}`);
+  // Code-barre : l'article scanné est ajouté (1 unité), ou reçoit 1 unité de plus.
+  const saisirCode = () => {
+    const variantes = variantesSaisie(barcodeInput);
+    setBarcodeInput("");
+    if (!variantes.length) return;
+    const article = tousArticles.find((p) => p.code_barre && variantes.includes(p.code_barre));
+    if (!article) {
+      message.warning(`Aucun article avec le code-barre « ${variantes[0]} ».`);
+      return;
+    }
+    if (article.disponible <= 0) {
+      message.warning(`« ${article.name} » est en rupture de stock.`);
+      return;
+    }
+    if (!selectedProducts.includes(article.id)) {
+      toggleProductSelection(article.id);
+      message.success(`« ${article.name} » ajouté.`);
+      return;
+    }
+    const q = productQuantities[article.id];
+    if (totalUnites(article, q) >= article.disponible) {
+      message.warning(`Stock disponible atteint pour « ${article.name} ».`);
+      return;
+    }
+    setProductQuantities((prev) => ({ ...prev, [article.id]: { ...q, quantity: q.quantity + 1 } }));
+    message.success(`« ${article.name} » : +1 ${article.size || "unité"}.`);
+  };
+
+  const handleContinue = () => {
+    if (!destination) {
+      message.warning("Choisissez le sous-magasin à approvisionner.");
+      return;
+    }
+    if (!resume.length) {
+      message.warning("Sélectionnez au moins un article.");
+      return;
+    }
+    const sansQuantite = resume.filter((l) => l.total < 1);
+    if (sansQuantite.length) {
+      message.warning(`Quantité à 0 pour : ${sansQuantite.map((l) => l.p.name).join(", ")}`);
       return;
     }
     setSubmitError(null);
     setShowModal(true);
   };
 
-  const getSelectedProductsSummary = () =>
-    selectedProducts.map((productId) => {
-      const product = categories.flatMap((c) => c.products).find((p) => p.id === productId);
-      if (!product) return null;
-      const config = productQuantities[productId] || { quantity: 0, conditionconfig: [] };
-      const totalQty = config.quantity + config.conditionconfig.reduce(
-        (sum, c) => sum + c.conditionedQuantity * (product.conditionnements.find((cd) => getConditioningId(cd._id) === c.conditioningId)?.facteur || 1), 0
-      );
-      return { ...product, selectedQuantity: totalQty, conditionconfig: config.conditionconfig };
-    }).filter(Boolean) as Product[];
-
-  const handleConfirmSupply = async () => {
+  const handleConfirm = async () => {
     try {
       setIsSubmitting(true);
       setSubmitError(null);
       const token = localStorage.getItem("access_token");
-      if (!token) throw new Error(t("admin.dashboard.error"));
-      const livreurObj = livreurs.find((l) => l.id === selectedLivreur);
-      if (!livreurObj) throw new Error(t("admin.dashboard.error"));
-
+      if (!token || !sousMagasin) throw new Error("Session expirée ou sous-magasin introuvable.");
+      // Le serveur reçoit des unités : les conditionnements sont convertis ici.
       const payload = {
-        livreur_id: livreurObj.id,
-        produits: selectedProducts.map((productId) => {
-          const product = categories.flatMap((c) => c.products).find((p) => p.id === productId);
-          const config = productQuantities[productId] || { quantity: 0, conditionconfig: [] };
-          const qty = config.quantity + config.conditionconfig.reduce(
-            (sum, c) => sum + c.conditionedQuantity * (product?.conditionnements.find((cd) => getConditioningId(cd._id) === c.conditioningId)?.facteur || 1), 0
-          );
-          return { produit_id: productId, quantite: qty };
-        }),
+        livreur_id: sousMagasin.id,
+        produits: resume.map((l) => ({ produit_id: l.p.id, quantite: l.total })),
       };
-
       const res = await fetch(`${getUrlServer()}/approvisionnements${isEdit ? `/${approvisionnementId}` : ""}`, {
         method: isEdit ? "PUT" : "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
         // Le serveur renvoie { error: "texte" } ou { error: { champ: [messages] } }.
         const detail = errData?.error ?? errData?.message;
         const texte = typeof detail === "string" ? detail : detail ? JSON.stringify(detail) : "";
-        throw new Error(texte || `Erreur HTTP: ${res.status}`);
+        throw new Error(texte || `Erreur HTTP : ${res.status}`);
       }
-
       setSubmitSuccess(true);
-      msg.success(isEdit ? "Approvisionnement modifié avec succès" : t("admin.supplies.success"));
+      message.success(isEdit ? "Approvisionnement modifié." : "Sous-magasin approvisionné.");
       setTimeout(() => {
         setShowModal(false);
-        setTimeout(() => navigate("/admin/dashboard/produits_approvisionnements"), 800);
-      }, 2000);
+        navigate(LISTE);
+      }, 1800);
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : t("admin.supplies.error");
-      setSubmitError(errMsg);
-      msg.error(errMsg);
+      const texte = err instanceof Error ? err.message : "L'approvisionnement a échoué.";
+      setSubmitError(texte);
+      message.error(texte);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const summary = getSelectedProductsSummary();
-  const totalAmount = summary.reduce((sum, p) => sum + p.price * p.selectedQuantity, 0);
-  const livreurObj = livreurs.find((l) => l.id === selectedLivreur);
-
   if (loading) {
     return (
-      <div className="flex justify-center items-center py-16">
-        <div className="w-10 h-10 border-4 border-t-transparent rounded-full animate-spin"
-          style={{ borderColor: `${APP_COLOR} transparent transparent transparent` }} />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spin size="large" />
       </div>
     );
   }
+  if (error) return <div className="py-8 text-center text-red-500">Erreur : {error}</div>;
 
-  if (error) {
-    return <div className="text-center py-8 text-red-500">{t("admin.dashboard.error")}: {error}</div>;
-  }
+  const titre = isEdit ? "Modifier l'approvisionnement" : "Approvisionner un sous-magasin";
+  const categorieActive = carousel.find((c) => (selectedCategory ?? "all") === c.id);
+  const pret = Boolean(destination) && resume.length > 0;
 
   return (
     <>
-      <PageTitle>{isEdit ? "Modifier l'approvisionnement" : t("admin.supplies.title")}</PageTitle>
-
-      <div className="w-full bg-white min-h-screen pb-20 overflow-x-hidden">
-        {/* Breadcrumb */}
-        <div className="px-4 sm:px-6 pt-4 pb-3 flex items-center gap-2 text-sm font-medium flex-wrap">
-          <Link
-            to="/admin/dashboard/produits_approvisionnements"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white text-xs font-semibold shadow-sm hover:opacity-90 transition-opacity"
-            style={{ backgroundColor: APP_COLOR }}
-          >
-            <ArrowLeftOutlined className="text-xs" />
-            {t("admin.products.title")}
-          </Link>
-          <span className="text-gray-300 font-bold">›</span>
-          <span className="text-xs text-gray-500 bg-gray-100 px-3 py-1.5 rounded-xl">
-            {isEdit ? "Modifier l'approvisionnement" : t("admin.supplies.select_products")}
-          </span>
+      <PageTitle>{titre}</PageTitle>
+      <div className="min-h-screen w-full rounded-lg bg-white pb-4">
+        {/* Fil d'Ariane + étapes */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Link
+              to={LISTE}
+              // Couleur en style direct : le style global des liens écrase la classe bg-*.
+              style={{ backgroundColor: PURPLE_950 }}
+              className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold !text-white shadow-sm transition-opacity hover:opacity-90"
+            >
+              <ArrowLeftOutlined className="text-xs" />
+              Articles
+            </Link>
+            <span className="font-bold text-gray-300">›</span>
+            <span className="rounded-xl bg-gray-100 px-3 py-1.5 text-xs text-gray-500">{titre}</span>
+          </div>
+          <ol className="hidden items-center gap-2 text-xs font-semibold sm:flex">
+            <li className="flex items-center gap-1.5 text-purple-950">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-950 text-[11px] text-white">
+                {destination ? <CheckCircleFilled /> : 1}
+              </span>
+              Sous-magasin
+            </li>
+            <span className="h-px w-6 bg-slate-300" />
+            <li className={`flex items-center gap-1.5 ${destination ? "text-purple-950" : "text-slate-400"}`}>
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${
+                  destination ? "bg-purple-950 text-white" : "border-2 border-slate-300"
+                }`}
+              >
+                2
+              </span>
+              Articles et quantités
+            </li>
+          </ol>
         </div>
 
-        {/* Header card */}
-        <div
-          className="mx-4 sm:mx-6 mb-4 p-3 sm:p-4 rounded-2xl border border-purple-100 shadow-sm"
-          style={{ background: `linear-gradient(135deg, ${APP_COLOR}09, #faf5ff)` }}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            {/* Sélection du gérant : largeur limitée (un nom n'a pas besoin de toute la ligne) */}
-            <div className="w-full sm:w-72 min-w-0">
-              <label className="block text-xs font-bold mb-1.5 uppercase tracking-wide" style={{ color: APP_COLOR }}>
-                <UserOutlined className="mr-1" />
-                {t("admin.supplies.deliverer")} <span className="text-red-500">*</span>
-              </label>
+        <div className="px-4 pt-4 sm:px-6">
+          <h1 className="text-lg font-extrabold text-slate-900 sm:text-2xl">{titre}</h1>
+          <p className="mt-0.5 hidden text-sm text-slate-500 sm:block">
+            Choisissez le sous-magasin, puis les articles : à l'unité ou par conditionnement (pack, carton, palette…). Le
+            stock part du magasin vers le sous-magasin.
+          </p>
+
+          {/* Sous-magasin à approvisionner : même présentation que le choix du client d'une vente */}
+          <div className="mt-4">
+            <SaleCard
+              numero={1}
+              icone={<Store size={18} />}
+              titre="Sous-magasin à approvisionner *"
+              sousTitre="Obligatoire : le stock part du magasin vers la boutique de ce gérant"
+            >
               <Select
-                value={selectedLivreur || undefined}
-                onChange={(val) => setSelectedLivreur(val ?? "")}
-                placeholder={t("admin.supplies.select_deliverer")}
-                className="w-full"
-                size="large"
                 showSearch
                 allowClear
-                optionFilterProp="label"
-                options={livreurs.map((l) => ({
-                  value: l.id,
-                  label: `${l.first_name ?? ""} ${l.name ?? ""}`.trim(),
+                value={destination || undefined}
+                onChange={(v) => setDestination(v ?? "")}
+                className="w-full md:!w-1/2"
+                size="large"
+                placeholder="Choisir un sous-magasin"
+                optionFilterProp="recherche"
+                notFoundContent="Aucun sous-magasin : créez d'abord un gérant dans Équipe."
+                options={sousMagasins.map((s) => ({
+                  value: s.id,
+                  recherche: [nomSousMagasin(s), nomGerant(s), s.ville_boutique].filter(Boolean).join(" "),
+                  disabled: s.is_active === false,
+                  label: <OptionSousMagasin s={s} />,
                 }))}
-                notFoundContent="Aucun gérant trouvé"
+              />
+              {sousMagasin ? (
+                <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                  <Truck size={13} className="text-purple-950" />
+                  Géré par <span className="font-semibold text-slate-700">{nomGerant(sousMagasin)}</span>
+                  {[sousMagasin.type_boutique, sousMagasin.ville_boutique].filter(Boolean).length > 0 &&
+                    ` · ${[sousMagasin.type_boutique, sousMagasin.ville_boutique].filter(Boolean).join(" · ")}`}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">
+                  Choisissez la boutique à approvisionner pour pouvoir valider.
+                </p>
+              )}
+            </SaleCard>
+          </div>
+
+          {/* Recherche et code-barre */}
+          <div className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2">
+            <Input
+              size="large"
+              allowClear
+              placeholder="Rechercher un article par son nom"
+              prefix={<Search size={17} className="text-slate-400" />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="rounded-xl"
+            />
+            <div data-saisie-code-barre className="min-w-0">
+              <Input
+                size="large"
+                allowClear
+                placeholder="Scanner ou taper un code-barre puis Entrée"
+                prefix={<BarcodeOutlined className="text-purple-950" />}
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                onPressEnter={(e) => {
+                  e.preventDefault();
+                  saisirCode();
+                }}
+                className="rounded-xl"
               />
             </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
-              <div className="flex items-center gap-1.5 bg-white border border-purple-100 rounded-xl px-3 py-2 shrink-0">
-                <ShoppingCartOutlined style={{ color: APP_COLOR }} />
-                <Badge count={selectedProducts.length} showZero style={{ backgroundColor: APP_COLOR }} />
-                <span className="text-xs text-gray-500 ml-1">{t("admin.supplies.itemsCount")}</span>
+          {/* Catégories */}
+          <div className="mt-4">
+            <CategoryCarousel categories={carousel} selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} grand />
+          </div>
+
+          {/* Titre de la liste, tri, filtre « ma sélection » */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="truncate text-base font-bold text-slate-900">{categorieActive?.name ?? "Tous les articles"}</div>
+              <div className="text-xs text-slate-500">
+                {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}
+                {searchQuery.trim() && ` pour « ${searchQuery.trim()} »`}
               </div>
-              <Button
-                type="primary"
-                size="large"
-                onClick={handleContinueClick}
-                disabled={selectedProducts.length === 0 || !selectedLivreur}
-                icon={<CheckCircleFilled />}
-                className="font-bold w-full sm:w-auto min-w-0"
-                style={{
-                  backgroundColor: selectedProducts.length === 0 || !selectedLivreur ? '#d1d5db' : APP_COLOR,
-                  borderColor: selectedProducts.length === 0 || !selectedLivreur ? '#d1d5db' : APP_COLOR,
-                  color: '#ffffff',
-                }}
+            </div>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setVoirSelection((v) => !v)}
+                disabled={!selectedProducts.length && !voirSelection}
+                className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition-colors disabled:opacity-40 ${
+                  voirSelection ? "border-purple-950 bg-purple-950 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-purple-300"
+                }`}
               >
-                <span className="truncate" style={{ color: '#ffffff' }}>
-                  {isEdit ? "Enregistrer les modifications" : t("admin.supplies.new_supply")}
-                </span>
-              </Button>
+                {voirSelection ? <LayoutGrid size={15} /> : <CheckCircle2 size={15} />}
+                {voirSelection ? (
+                  "Tout voir"
+                ) : (
+                  <>
+                    Ma sélection<span className="rounded-full bg-purple-100 px-1.5 text-xs text-purple-950">{selectedProducts.length}</span>
+                  </>
+                )}
+              </button>
+              <Select<Tri>
+                value={tri}
+                onChange={setTri}
+                className="min-w-0 flex-1 sm:w-[200px] sm:flex-none"
+                popupMatchSelectWidth={false}
+                options={[
+                  { value: "stock", label: "Disponibles d'abord" },
+                  { value: "nom", label: "Nom (A → Z)" },
+                  { value: "prix_asc", label: "Prix croissant" },
+                  { value: "prix_desc", label: "Prix décroissant" },
+                ]}
+              />
             </div>
           </div>
+
+          {filteredProducts.length > 0 ? (
+            <>
+              <GrilleApprovisionnement
+                products={articlesPage}
+                selectedProducts={selectedProducts}
+                toggleProductSelection={toggleProductSelection}
+                productQuantities={productQuantities}
+                setProductQuantities={setProductQuantities}
+              />
+              <Pagination
+                totalItems={filteredProducts.length}
+                itemsPerPage={itemsPerPage}
+                currentPage={page}
+                onPageChange={(n) => {
+                  setCurrentPage(n);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                pageSizeOptions={TAILLES_PAGE}
+                onItemsPerPageChange={(n) => {
+                  try {
+                    localStorage.setItem(CLE_TAILLE, String(n));
+                  } catch {
+                    /* stockage indisponible : la taille vaut pour cette visite */
+                  }
+                  setItemsPerPage(n);
+                  setCurrentPage(1);
+                }}
+              />
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 py-16">
+              <img src={images} alt="" className="mb-3 h-28 w-28 object-contain opacity-80" />
+              <span className="text-sm font-semibold text-slate-500">Aucun article ne correspond à votre recherche.</span>
+              {(searchQuery || selectedCategory || voirSelection) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory(null);
+                    setVoirSelection(false);
+                  }}
+                  className="mt-3 text-sm font-semibold text-purple-950 underline-offset-2 hover:underline"
+                >
+                  Effacer la recherche et les filtres
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Catégories puis recherche */}
-        <div className="px-4 sm:px-6">
-          <CategoryCarousel
-            categories={categoryCarouselData}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-            <span className="text-xs text-gray-500">
-              {filteredProducts.length} produit{filteredProducts.length > 1 ? "s" : ""}
-            </span>
+        {/* Barre de l'approvisionnement, collée en bas de l'écran */}
+        <div className="pointer-events-none sticky bottom-3 z-30 mt-6 flex justify-center px-3">
+          <div className="pointer-events-auto flex w-full max-w-3xl items-center gap-3 rounded-2xl border border-purple-100 bg-white/95 p-2.5 shadow-[0_10px_40px_rgba(59,7,100,0.25)] backdrop-blur">
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-950 text-white">
+              <Truck size={20} />
+              <span className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-extrabold text-amber-950">
+                {selectedProducts.length}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-bold text-slate-900">
+                {sousMagasin ? `Vers ${nomSousMagasin(sousMagasin)}` : "Aucun sous-magasin choisi"}
+              </div>
+              <div className="truncate text-xs text-slate-500">
+                {resume.length
+                  ? `${resume.length} article${resume.length > 1 ? "s" : ""} · ${nombre(totalArticles)} unité${totalArticles > 1 ? "s" : ""} · ${nombre(valeurTotale)} ${symboleDevise()}`
+                  : "Aucun article choisi pour l'instant"}
+              </div>
+            </div>
+            {selectedProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProducts([]);
+                  setProductQuantities({});
+                }}
+                title="Vider la sélection"
+                aria-label="Vider la sélection"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 sm:flex"
+              >
+                <X size={18} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleContinue}
+              disabled={!pret}
+              className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-purple-950 px-4 text-sm font-bold text-white shadow-md shadow-purple-950/20 transition hover:bg-purple-900 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none sm:px-6"
+            >
+              {isEdit ? "Enregistrer" : "Valider"} <ArrowRight size={16} />
+            </button>
           </div>
         </div>
-
-        {/* Grid */}
-        {filteredProducts.length > 0 ? (
-          <ProductGrid
-            products={filteredProducts}
-            selectedProducts={selectedProducts}
-            toggleProductSelection={toggleProductSelection}
-            productQuantities={productQuantities}
-            setProductQuantities={setProductQuantities}
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-            itemsPerPage={itemsPerPage}
-          />
-        ) : (
-          <div className="text-center py-16 text-gray-400">
-            <ShoppingCartOutlined style={{ fontSize: 36, marginBottom: 8 }} />
-            <p className="text-sm">{t("admin.dashboard.no_data")}</p>
-          </div>
-        )}
       </div>
 
-      {/* Confirmation Modal */}
+      {/* Confirmation */}
       <Modal
         open={showModal}
-        onCancel={() => { setShowModal(false); if (!submitSuccess) setSubmitError(null); }}
+        onCancel={() => !isSubmitting && !submitSuccess && setShowModal(false)}
         title={
-          <div className="flex items-center gap-2 font-bold text-base" style={{ color: APP_COLOR }}>
-            <ShoppingCartOutlined />
-            {isEdit ? "Confirmer la modification" : t("admin.supplies.confirm_title")}
-          </div>
+          <span className="flex items-center gap-2 text-base font-bold text-purple-950">
+            <Truck size={18} /> {isEdit ? "Confirmer la modification" : "Confirmer l'approvisionnement"}
+          </span>
         }
-        footer={
-          submitSuccess ? null : (
-            <div className="flex justify-end gap-2 pt-1">
-              <Button onClick={() => { setShowModal(false); setSubmitError(null); }} disabled={isSubmitting}>
-                Annuler
-              </Button>
-              <Button
-                type="primary"
-                loading={isSubmitting}
-                onClick={handleConfirmSupply}
-                style={{ backgroundColor: APP_COLOR, borderColor: APP_COLOR }}
-                className="font-bold"
-              >
-                Confirmer
-              </Button>
-            </div>
-          )
-        }
-        width={480}
+        okText="Confirmer"
+        cancelText="Annuler"
+        onOk={handleConfirm}
+        confirmLoading={isSubmitting}
+        footer={submitSuccess ? null : undefined}
+        cancelButtonProps={{ disabled: isSubmitting }}
+        width={860}
         centered
         destroyOnHidden
       >
         {submitSuccess ? (
-          <div className="text-center py-8">
-            <CheckCircleFilled style={{ fontSize: 60, color: '#22c55e' }} />
-            <p className="text-lg font-bold text-green-700 mt-3">
-              {isEdit ? "Approvisionnement modifié avec succès" : t("admin.supplies.success")}
-            </p>
-            <p className="text-gray-400 text-sm mt-1">Redirection en cours…</p>
-          </div>
+          <Result
+            status="success"
+            title={isEdit ? "Approvisionnement modifié" : "Sous-magasin approvisionné"}
+            subTitle={sousMagasin ? `${nombre(totalArticles)} unités envoyées vers ${nomSousMagasin(sousMagasin)}. Redirection en cours…` : "Redirection en cours…"}
+          />
         ) : (
-          <>
-            {/* Livreur */}
-            {livreurObj && (
-              <div className="flex items-center gap-3 mb-4 p-3 rounded-xl" style={{ backgroundColor: `${APP_COLOR}0a` }}>
-                <div className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
-                  style={{ backgroundColor: APP_COLOR }}>
-                  {livreurObj.first_name?.[0]?.toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-gray-400">{t("admin.supplies.deliverer")}</div>
-                  <div className="font-semibold text-sm text-gray-800 truncate">{livreurObj.first_name} {livreurObj.name}</div>
-                </div>
-              </div>
-            )}
-
-            <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">
-              {t("admin.supplies.summary")} · {summary.length} produit(s)
-            </div>
-
-            <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-              {summary.map((product) => (
-                <div key={product.id} className="flex items-center justify-between p-2.5 rounded-xl min-w-0"
-                  style={{ backgroundColor: `${APP_COLOR}06` }}>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm text-gray-800 truncate">{product.name}</div>
-                    <div className="text-xs text-gray-400">{product.selectedQuantity} {product.unite}</div>
+          <div className="flex flex-col gap-4">
+            {/* Destination */}
+            {sousMagasin && (
+              <div className="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50/60 p-3">
+                <AvatarInitiales name={nomGerant(sousMagasin) || nomSousMagasin(sousMagasin)} size={44} />
+                <div className="min-w-0 flex-1">
+                  <Typography.Text type="secondary" className="!text-xs">Sous-magasin approvisionné</Typography.Text>
+                  <div className="truncate text-sm font-bold text-slate-900">{nomSousMagasin(sousMagasin)}</div>
+                  <div className="truncate text-xs text-slate-500">
+                    Géré par {nomGerant(sousMagasin)}
+                    {sousMagasin.ville_boutique ? ` · ${sousMagasin.ville_boutique}` : ""}
                   </div>
-                  <Tag color="purple" className="font-bold shrink-0 ml-2">
-                    {(product.price * product.selectedQuantity).toLocaleString()} CFA
-                  </Tag>
                 </div>
-              ))}
-            </div>
-
-            <Divider className="my-3" />
-
-            <div className="flex justify-between items-center font-bold text-base">
-              <span style={{ color: APP_COLOR }}>{t("admin.supplies.units.total")}</span>
-              <span style={{ color: APP_COLOR }}>{totalAmount.toLocaleString()} {t("delivery.productSelection.currency")}</span>
-            </div>
-
-            {submitError && (
-              <div className="mt-3 text-sm text-red-500 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-                ⚠ {submitError}
+                {sousMagasin.type_boutique && <Tag color="purple" className="!me-0 shrink-0">{sousMagasin.type_boutique}</Tag>}
               </div>
             )}
-          </>
+
+            {/* Chiffres clés */}
+            <Row gutter={[12, 12]}>
+              <Col xs={8}>
+                <Card size="small" className="!rounded-xl">
+                  <Statistic title="Articles" value={resume.length} valueStyle={{ fontSize: 20, fontWeight: 700, color: PURPLE_950 }} />
+                </Card>
+              </Col>
+              <Col xs={8}>
+                <Card size="small" className="!rounded-xl">
+                  <Statistic title="Unités" value={totalArticles} groupSeparator=" " valueStyle={{ fontSize: 20, fontWeight: 700, color: PURPLE_950 }} />
+                </Card>
+              </Col>
+              <Col xs={8}>
+                <Card size="small" className="!rounded-xl">
+                  <Statistic title="Valeur" value={Math.round(valeurTotale)} groupSeparator=" " suffix={<span className="text-xs">{symboleDevise()}</span>} valueStyle={{ fontSize: 20, fontWeight: 700, color: PURPLE_950 }} />
+                </Card>
+              </Col>
+            </Row>
+
+            {/* Détail des articles */}
+            <Table
+              size="small"
+              rowKey={(l) => l.p.id}
+              dataSource={resume}
+              pagination={false}
+              scroll={{ x: 620, y: 300 }}
+              columns={[
+                {
+                  title: "Article",
+                  key: "article",
+                  render: (_, { p }) => (
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                        <ImageArticle src={p.image && p.image.startsWith("http") ? p.image : null} alt={p.name} className="h-full w-full object-contain" tailleIcone={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-slate-900">{p.name}</span>
+                        <span className="block truncate text-[11px] text-slate-400">
+                          {p.categorie}
+                          {p.code_barre ? ` · ${p.code_barre}` : ""}
+                        </span>
+                      </span>
+                    </span>
+                  ),
+                },
+                {
+                  title: "Quantité",
+                  key: "quantite",
+                  width: 190,
+                  render: (_, { p, q, total }) => (
+                    <span className="flex flex-col gap-1">
+                      <span className="font-bold text-slate-900">
+                        {nombre(total)} {p.size}
+                      </span>
+                      {q && (q.conditionconfig.length > 0 || q.quantity > 0) && (
+                        <span className="flex flex-wrap gap-1">
+                          {q.conditionconfig.map((l) => {
+                            const c = p.conditionnements.find((x) => getConditioningId(x._id) === l.conditioningId);
+                            return (
+                              <Tag key={l.conditioningId} color="purple" className="!me-0 !text-[11px]">
+                                {l.conditionedQuantity} {c?.nom} ×{c?.facteur}
+                              </Tag>
+                            );
+                          })}
+                          {q.conditionconfig.length > 0 && q.quantity > 0 && (
+                            <Tag className="!me-0 !text-[11px]">
+                              {q.quantity} {p.size || "unité"}
+                            </Tag>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                  ),
+                },
+                {
+                  title: "Prix unitaire",
+                  key: "prix",
+                  align: "right",
+                  width: 110,
+                  render: (_, { p }) => <span className="whitespace-nowrap text-slate-600">{nombre(p.price)} {symboleDevise()}</span>,
+                },
+                {
+                  title: "Sous-total",
+                  key: "total",
+                  align: "right",
+                  width: 120,
+                  render: (_, { p, total }) => (
+                    <span className="whitespace-nowrap font-bold text-purple-950">{nombre(p.price * total)} {symboleDevise()}</span>
+                  ),
+                },
+              ]}
+              summary={() => (
+                <Table.Summary fixed>
+                  <Table.Summary.Row>
+                    <Table.Summary.Cell index={0}>
+                      <span className="font-bold text-slate-900">Total</span>
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={1}>
+                      <span className="font-bold text-slate-900">{nombre(totalArticles)} unités</span>
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={2} />
+                    <Table.Summary.Cell index={3} align="right">
+                      <span className="whitespace-nowrap text-base font-extrabold text-purple-950">{nombre(valeurTotale)} {symboleDevise()}</span>
+                    </Table.Summary.Cell>
+                  </Table.Summary.Row>
+                </Table.Summary>
+              )}
+            />
+            <Typography.Text type="secondary" className="!text-xs">
+              Valeur calculée au prix de vente. Les quantités sortent du stock du magasin et entrent dans celui du sous-magasin.
+            </Typography.Text>
+
+            {submitError && <Alert type="error" showIcon message={submitError} />}
+          </div>
         )}
       </Modal>
     </>
@@ -507,7 +754,7 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
 };
 
 const ProductSelect: React.FC<ProductSelectProps> = ({ approvisionnementId }) => (
-  <ConfigProvider theme={{ token: { colorPrimary: APP_COLOR, borderRadius: 10 } }}>
+  <ConfigProvider theme={{ token: { colorPrimary: PURPLE_950, borderRadius: 10 } }}>
     <App>
       <ProductSelectInner approvisionnementId={approvisionnementId} />
     </App>

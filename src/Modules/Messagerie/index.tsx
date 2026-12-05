@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useOngletUrl } from "../../hooks/useOngletUrl";
 import { App, Result, Spin, Tabs } from "antd";
-import { MessageSquare } from "lucide-react";
+import { CalendarClock, History, MessageSquare, Send, Settings2 } from "lucide-react";
 import { ThemeFinance, useDevise } from "../Charges/financeUi";
 import { EnteteRapport } from "../Reports/ReportUi";
 import EnvoiMessages from "./EnvoiMessages";
@@ -57,12 +57,14 @@ const MessageriePage: React.FC = () => {
           <div className="flex justify-center py-20"><Spin size="large" /></div>
         ) : (
           <Tabs
+            // Onglets bien visibles : l'onglet ouvert est plein (violet foncé).
+            className="onglets-lumistock"
             activeKey={onglet}
             onChange={setOnglet}
             items={[
               {
                 key: "envoyer",
-                label: "Envoyer",
+                label: <span className="flex items-center gap-2"><Send size={16} /> Envoyer</span>,
                 children: (
                   <EnvoiMessages
                     key={JSON.stringify(config.parametres.canaux)}
@@ -78,7 +80,7 @@ const MessageriePage: React.FC = () => {
               },
               {
                 key: "planification",
-                label: "Automatique et programmés",
+                label: <span className="flex items-center gap-2"><CalendarClock size={16} /> Automatique et programmés</span>,
                 children: (
                   <PlanificationMessages
                     config={config}
@@ -93,7 +95,7 @@ const MessageriePage: React.FC = () => {
               },
               {
                 key: "historique",
-                label: "Historique",
+                label: <span className="flex items-center gap-2"><History size={16} /> Historique</span>,
                 children: (
                   <HistoriqueMessages
                     rafraichir={rafraichir}
@@ -108,7 +110,7 @@ const MessageriePage: React.FC = () => {
               ...(estAdmin
                 ? [{
                     key: "parametres",
-                    label: "Paramètres et modèles",
+                    label: <span className="flex items-center gap-2"><Settings2 size={16} /> Paramètres et modèles</span>,
                     children: (
                       <ParametresMessagerie
                         config={config}

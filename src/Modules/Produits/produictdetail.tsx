@@ -33,9 +33,10 @@ import {
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { getUrlServer } from './../../configServer';
 import PageTitle from '../../Components/PageTitle';
-import defaultimage from './../../Modules/Delivery/images/riz.png';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import { IMAGE_ARTICLE_VIDE } from "../../Components/ImageArticle";
+import { symboleDevise } from "../../devise";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -108,7 +109,7 @@ const ProductDetailLivreur: React.FC = () => {
   };
 
   const getImageUrl = (imagePath: string): string => {
-    if (!imagePath) return defaultimage;
+    if (!imagePath) return IMAGE_ARTICLE_VIDE;
     if (imagePath.startsWith('http')) return imagePath;
     const cleanPath = imagePath.startsWith('uploads') ? imagePath : `uploads/images/${imagePath}`;
     return `${getUrlServer()}/${cleanPath}`;
@@ -285,9 +286,9 @@ const ProductDetailLivreur: React.FC = () => {
               <div className="p-2 bg-gray-50 rounded-xl mb-6">
                 <Image
                   src={getImageUrl(produit.image)}
-                  fallback={defaultimage}
+                  fallback={IMAGE_ARTICLE_VIDE}
                   className="w-full aspect-square object-contain rounded-lg"
-                  preview={{ mask: <div className="flex items-center gap-2"><InfoCircleOutlined /> {t('inventory.details.info.zoom')}</div> }}
+                  preview={!produit.image ? false : { mask: <div className="flex items-center gap-2"><InfoCircleOutlined /> {t('inventory.details.info.zoom')}</div> }}
                 />
               </div>
               
@@ -295,7 +296,7 @@ const ProductDetailLivreur: React.FC = () => {
                 <Statistic 
                   title={t('inventory.details.info.price')} 
                   value={produit.prix} 
-                  suffix="FCFA" 
+                  suffix={symboleDevise()} 
                   valueStyle={{ color: '#059669', fontWeight: 'bold' }} 
                 />
                 <Divider style={{ margin: '12px 0' }} />
@@ -312,7 +313,7 @@ const ProductDetailLivreur: React.FC = () => {
                    <div>
                       <p className="text-xs text-emerald-600 font-medium mb-1">{t('inventory.details.info.value')}</p>
                       <h4 className="text-2xl font-bold text-emerald-900">
-                        {(produit.prix * (produit.quantite_livreur || 0)).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} FCFA
+                        {(produit.prix * (produit.quantite_livreur || 0)).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
                       </h4>
                    </div>
                    <div className="bg-emerald-100 p-2 rounded-full">
@@ -366,7 +367,7 @@ const ProductDetailLivreur: React.FC = () => {
                                     </div>
                                     <div className="mt-2 flex justify-between">
                                       <Text type="secondary">{t('inventory.details.info.price')}:</Text>
-                                      <Text strong className="text-indigo-600">{c.prix_conditionnement?.toLocaleString()} FCFA</Text>
+                                      <Text strong className="text-indigo-600">{c.prix_conditionnement?.toLocaleString()} {symboleDevise()}</Text>
                                     </div>
                                   </Card>
                                 </Col>

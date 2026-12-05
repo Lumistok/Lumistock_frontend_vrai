@@ -2,6 +2,7 @@
 // Toutes les mesures sont en millimètres.
 import { traduirePdf } from "../../../traduction/interface";
 import type { jsPDF as JsPDF } from "jspdf";
+import { libellesLegaux } from "../../../paysRegles";
 
 export interface SupplyPdfPerson {
   nom_complet?: string;
@@ -239,8 +240,8 @@ const drawPrintHeader = (
   const nameLines = (pdf.splitTextToSize(companyName, colW) as string[]).slice(0, 2);
   const legal = [clean(store.forme_juridique), clean(store.raison_sociale)].filter(Boolean).join(" · ");
   const gauche: [string, string][] = [
-    ...(store.numero_immatriculation ? [["RCCM", clean(store.numero_immatriculation)] as [string, string]] : []),
-    ...(store.numero_fiscal ? [["NIU", clean(store.numero_fiscal)] as [string, string]] : []),
+    ...(store.numero_immatriculation ? [[libellesLegaux().immatriculation, clean(store.numero_immatriculation)] as [string, string]] : []),
+    ...(store.numero_fiscal ? [[libellesLegaux().fiscal, clean(store.numero_fiscal)] as [string, string]] : []),
   ];
   // ---- Colonne droite : coordonnées
   const adresse = [
@@ -335,8 +336,8 @@ export const drawCompanyBand = (
   const companyName = clean(store.denomination) || "Entreprise";
   const legal = [clean(store.forme_juridique), clean(store.raison_sociale)].filter(Boolean).join("  ·  ");
   const ids = [
-    store.numero_immatriculation ? `RCCM : ${clean(store.numero_immatriculation)}` : "",
-    store.numero_fiscal ? `NIU : ${clean(store.numero_fiscal)}` : "",
+    store.numero_immatriculation ? `${libellesLegaux().immatriculation} : ${clean(store.numero_immatriculation)}` : "",
+    store.numero_fiscal ? `${libellesLegaux().fiscal} : ${clean(store.numero_fiscal)}` : "",
   ].filter(Boolean).join("     ");
   const contact = [
     store.telephone ? `Tél. : ${clean(store.telephone)}` : "",
@@ -430,8 +431,8 @@ export const drawFooters = (pdf: JsPDF, store: SupplyPdfStore) => {
   const pages = pdf.getNumberOfPages();
   const footerInfo = [
     clean(store.denomination) || "Entreprise",
-    store.numero_immatriculation ? `RCCM ${clean(store.numero_immatriculation)}` : "",
-    store.numero_fiscal ? `NIU ${clean(store.numero_fiscal)}` : "",
+    store.numero_immatriculation ? `${libellesLegaux().immatriculation} ${clean(store.numero_immatriculation)}` : "",
+    store.numero_fiscal ? `${libellesLegaux().fiscal} ${clean(store.numero_fiscal)}` : "",
     store.telephone ? `Tél. ${clean(store.telephone)}` : "",
   ].filter(Boolean).join("   ·   ");
   const generatedAt = formatDate(new Date().toISOString());
@@ -495,7 +496,7 @@ export async function generateSupplyPdf(
   // ======================= REPÈRES (4 cartes) =======================
   const chips: [string, string][] = [
     ["Date d'émission", formatDate(supply.created_at)],
-    ["Produits", formatNumber(supply.produits.length)],
+    ["Articles", formatNumber(supply.produits.length)],
     ["Quantité totale", formatNumber(supply.quantite)],
     ["Montant total", `${formatNumber(supply.montant)} ${currency}`],
   ];
@@ -549,7 +550,7 @@ export async function generateSupplyPdf(
 
   // ======================= TABLEAU =======================
   setText(11, TEXT, "bold");
-  pdf.text("Détail des produits", MARGIN, y);
+  pdf.text("Détail des articles", MARGIN, y);
   y += 4;
 
   const cols = [
@@ -580,7 +581,7 @@ export async function generateSupplyPdf(
   drawTableHeader();
   supply.produits.forEach((produit, index) => {
     setText(9.5, TEXT, "bold");
-    const lines = pdf.splitTextToSize(clean(produit.nom) || "Produit", cols[1].w - 6) as string[];
+    const lines = pdf.splitTextToSize(clean(produit.nom) || "Article", cols[1].w - 6) as string[];
     const rowH = lines.length * 4.4 + 4.4;
     if (y + rowH > FOOTER_TOP - 8) {
       newPage();

@@ -5,6 +5,8 @@ import { getUrlServer } from '../../../../configServer';
 import { Minus, Package, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import { Order } from './types';
 import { appliquerReductions, Reduction } from '../selectionproduct/Clients/reductions';
+import ChoixNumeros from '../../../../Modules/NumerosSerie/ChoixNumeros';
+import { montantDevise } from "../../../../devise";
 
 const { TextArea } = Input;
 const PURPLE_950 = '#3b0764';
@@ -14,6 +16,8 @@ export interface ProduitRetour {
   quantite: number; // en unités
   is_conditionne: boolean;
   conditionnement_id?: string;
+  /** Unités retournées d'un article suivi par numéro de série. */
+  numeros_serie?: string[];
 }
 
 interface ReturnModalProps {
@@ -36,6 +40,11 @@ interface Ligne {
   facteur: number;
   parConditionnement: boolean;
   saisie: number; // valeur saisie (unités ou conditionnements selon le mode)
+  /** Article suivi : numéros encore vendus sur la ligne, et ceux qui reviennent. */
+  numeros?: string[];
+  choisis: string[];
+  /** Unités rendues abîmées : elles partent en avarie au lieu du stock vendable. */
+  abimes: number;
 }
 
 const extraireId = (id: unknown): string => {
@@ -44,7 +53,7 @@ const extraireId = (id: unknown): string => {
   return '';
 };
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR')} CFA`;
+const fmt = (n: number) => montantDevise(n || 0);
 
 // Retour d'articles par le client : quantités par ligne, motif, et estimation
 // du montant à rembourser (même calcul que le serveur, réductions comprises).
@@ -74,7 +83,7 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
       return {
         key: `${extraireId(p.produit_id)}-${extraireId(p.conditionnement_id) || 'u'}-${i}`,
         produit_id: extraireId(p.produit_id),
-        nom: p.nom || `Produit ${i + 1}`,
+        nom: p.nom || `Article ${i + 1}`,
         unite: p.unite || 'unité',
         prix: Number(p.prix) || 0,
         vendu: Number(p.quantite) || 0,
@@ -84,6 +93,11 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
         facteur,
         parConditionnement: Boolean(p.is_conditionne) && facteur > 1,
         saisie: 0,
+        numeros: Array.isArray((p as { numeros_serie?: string[] }).numeros_serie)
+          ? (p as { numeros_serie?: string[] }).numeros_serie
+          : undefined,
+        choisis: [],
+        abimes: 0,
       };
     }),
   );
@@ -93,7 +107,13 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
 
   const changer = (key: string, champs: Partial<Ligne>) =>
     setLignes((prev) => prev.map((l) => (l.key === key ? { ...l, ...champs } : l)));
-  const fixerSaisie = (l: Ligne, v: number) => changer(l.key, { saisie: Math.max(0, Math.min(maxSaisie(l), Math.floor(v) || 0)) });
+  const fixerSaisie = (l: Ligne, v: number) => {
+    const saisie = Math.max(0, Math.min(maxSaisie(l), Math.floor(v) || 0));
+    const rendues = l.parConditionnement ? saisie * l.facteur : saisie;
+    changer(l.key, { saisie, abimes: Math.min(l.abimes, rendues) });
+  };
+  // Vente d'un gérant ou article suivi par numéro : l'avarie se déclare depuis l'écran Avaries.
+  const avariesPossibles = (l: Ligne) => order.vendeur_role !== 'gerant' && !l.numeros;
 
   const estimation = useMemo(() => {
     const valeurBrute = lignes.reduce((s, l) => s + unites(l) * l.prix, 0);
@@ -112,6 +132,7 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
     const nouveauTotal = netApres * (1 + tauxTva) + dette + fraisAnterieurs + frais;
     return {
       unites: lignes.reduce((s, l) => s + unites(l), 0),
+      abimes: lignes.reduce((s, l) => s + Math.min(l.abimes, unites(l)), 0),
       valeur,
       frais,
       aRembourser: Math.max(paye - nouveauTotal, 0),
@@ -136,6 +157,8 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
             quantite: unites(l),
             is_conditionne: l.is_conditionne,
             ...(l.is_conditionne && l.conditionnement_id ? { conditionnement_id: l.conditionnement_id } : {}),
+            ...(l.numeros ? { numeros_serie: l.choisis } : {}),
+            ...(avariesPossibles(l) && Math.min(l.abimes, unites(l)) > 0 ? { abimes: Math.min(l.abimes, unites(l)) } : {}),
           })),
         retenue,
       );
@@ -187,6 +210,18 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
                           {l.vendu} {l.unite}(s) vendu(s) · {fmt(l.prix)} / {l.unite}
                         </div>
                       </div>
+                      {l.numeros ? (
+                        <div className="w-full sm:w-72">
+                          <ChoixNumeros
+                            articleId={l.produit_id}
+                            parmi={l.numeros}
+                            value={l.choisis}
+                            onChange={(choisis) => changer(l.key, { choisis, saisie: choisis.length })}
+                            placeholder="Numéros de série retournés"
+                            disabled={envoi}
+                          />
+                        </div>
+                      ) : (
                       <div className="flex items-center gap-2">
                         <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
                           <button
@@ -223,6 +258,7 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
                           max {maxSaisie(l)} {l.parConditionnement ? (l.conditionnement_nom || 'cond.').toLowerCase() : l.unite}
                         </span>
                       </div>
+                      )}
                     </div>
                     {l.is_conditionne && l.facteur > 1 && (
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -245,6 +281,27 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
                         {u > 0 && l.parConditionnement && <span className="text-slate-500">= {u} {l.unite}(s)</span>}
                       </div>
                     )}
+                    {u > 0 && avariesPossibles(l) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs">
+                        <span className="font-semibold text-amber-800">Dont abîmé(s) :</span>
+                        <InputNumber
+                          size="small"
+                          min={0}
+                          max={u}
+                          precision={0}
+                          value={Math.min(l.abimes, u)}
+                          onChange={(v) => changer(l.key, { abimes: Math.max(0, Math.min(u, Number(v) || 0)) })}
+                          disabled={envoi}
+                          className="w-20"
+                          aria-label="Unités abîmées"
+                        />
+                        <span className="text-amber-700">
+                          {Math.min(l.abimes, u) > 0
+                            ? `${Math.min(l.abimes, u)} ${l.unite}(s) en avarie, ${u - Math.min(l.abimes, u)} remise(s) en vente`
+                            : `Toutes les unités sont remises en vente`}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -261,7 +318,7 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
               onChange={(e) => setMotif(e.target.value)}
               rows={2}
               maxLength={300}
-              placeholder="Ex. : produit défectueux, erreur de commande…"
+              placeholder="Ex. : article défectueux, erreur de commande…"
               disabled={envoi}
             />
           </label>
@@ -324,6 +381,11 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ order, onConfirm, onCancel })
                 : estimation.aRembourser > 0
                   ? `Le client a payé plus que le nouveau total : le montant sera à rembourser (bouton « Rembourser »)${estimation.frais > 0 ? `, frais de retour de ${fmt(estimation.frais)} déduits` : ''}.`
                   : `Nouveau total de la vente : ${fmt(estimation.nouveauTotal)}. Rien à rendre, la dette du client baisse.`}
+              {estimation.abimes > 0 && (
+                <span className="mt-1 block text-amber-200">
+                  {estimation.abimes} unité(s) abîmée(s) iront en avarie (perte comptée au coût d'achat), pas dans le stock vendable.
+                </span>
+              )}
             </p>
           </div>
 

@@ -10,6 +10,7 @@ import { NumeroAvecDrapeau } from '../livraisonfinal/TelephoneInternational';
 // Même avatar à initiales que la liste des utilisateurs (super-admin).
 import AvatarWithPopover from '../../../super-admin/users.tsx/components/AvatarWithPopover';
 import useCompteConnecte from "../../../../hooks/useCompteConnecte";
+import { symboleDevise } from "../../../../devise";
 
 interface ClientTableProps {
   clients: Client[];
@@ -58,7 +59,14 @@ const ClientTable: React.FC<ClientTableProps> = ({
       render: (_, record) => (
         <Space>
           <AvatarWithPopover name={record.nom} email={record.email} size={36} />
-          <span className="text-sm font-medium">{record.nom}</span>
+          <button
+            type="button"
+            onClick={() => onViewDetails(record)}
+            title="Voir la fiche du client"
+            className="cursor-pointer text-left text-sm font-medium text-slate-900 hover:text-purple-800 hover:underline"
+          >
+            {record.nom}
+          </button>
         </Space>
       ),
     },
@@ -99,7 +107,7 @@ const ClientTable: React.FC<ClientTableProps> = ({
       onHeaderCell: () => ({ onClick: () => handleSort('montant_en_caisse') }),
       render: (val) => (
         <span className={(val || 0) > 0 ? 'font-bold text-emerald-600' : 'text-gray-300'}>
-          {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+          {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
         </span>
       ),
     },
@@ -111,7 +119,7 @@ const ClientTable: React.FC<ClientTableProps> = ({
       onHeaderCell: () => ({ onClick: () => handleSort('montant_total') }),
       render: (val) => (
         <span className="font-semibold text-slate-700">
-          {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+          {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
         </span>
       ),
     },
@@ -124,10 +132,10 @@ const ClientTable: React.FC<ClientTableProps> = ({
       render: (val) =>
         (val || 0) > 0 ? (
           <span className="font-semibold text-amber-600">
-            {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+            {(val || 0).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
           </span>
         ) : (
-          <span className="text-gray-300">0 CFA</span>
+          <span className="text-gray-300">0 {symboleDevise()}</span>
         ),
     },
     {
@@ -202,7 +210,7 @@ const ClientTable: React.FC<ClientTableProps> = ({
                 onClick: () => onWithdrawFromCash?.(record),
               }]
             : []),
-          // Le client de passage « Autres » n'est jamais supprimé.
+          // Le client de passage « Client divers » n'est jamais supprimé.
           ...(!record.par_defaut && peut("clients.supprimer")
             ? [{ type: 'divider' as const }, {
                 key: 'delete',

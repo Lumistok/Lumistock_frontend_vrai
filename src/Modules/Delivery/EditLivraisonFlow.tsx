@@ -13,6 +13,9 @@ import { useDeliveryStore } from './Clients/composantclient/deliveryStore';
 import { useProductStore, SelectedProduct } from '../../Components/componentproduitselection/stores/useProductStore';
 import { useTranslation } from 'react-i18next';
 
+import { lignesFigees, regrouperLignesVente } from '../../Components/admin/livaision/livraisonfinal/editionVente';
+import ArticlesFiges from '../../Components/admin/livaision/livraisonfinal/ArticlesFiges';
+
 const API_URL = getUrlServer();
 
 const EditLivraisonFlow: React.FC = () => {
@@ -37,8 +40,11 @@ const EditLivraisonFlow: React.FC = () => {
   } = useDeliveryStore();
 
   const { clearProducts, addProduct } = useProductStore();
+  const lignesFigeesVente = useDeliveryStore((s) => s.lignesFigees);
 
   useEffect(() => {
+    // En développement, React lance cet effet deux fois : seul le dernier chargement compte.
+    let annule = false;
     const fetchAndHydrate = async () => {
       if (!id) {
         setError(t('delivery.deliveryConfig.errorMissingId'));
@@ -86,32 +92,31 @@ const EditLivraisonFlow: React.FC = () => {
           setPaiements([{ methode: data.methode_paiement, montant: data.montant_paye || 0 }]);
         }
 
-        // 2. Hydrate ProductStore
-        if (data.produits && Array.isArray(data.produits)) {
-          data.produits.forEach((prod: any) => {
-            const productToAdd: Omit<SelectedProduct, 'quantity' | 'total' | 'conditionconfig'> & { quantite_livreur_initiale: number; conditionnements?: any[] } = {
-              id: prod.produit_id,
-              name: prod.nom || 'Produit inconnu',
-              price: prod.prix || 0,
-              size: prod.unite || 'Unité',
-              image: prod.image || null,
-              quantite_livreur_initiale: prod.quantite_livreur ?? prod.quantite_magasin ?? 9999, // Fallback
-              conditionnements: prod.conditionnements || [],
-            };
-
-            addProduct(productToAdd);
-
-            // Accessing the Zustand store manually for direct quantity updates using existing actions
-            const store = useProductStore.getState();
-
-            if (prod.is_conditionne && prod.conditionnement_id) {
-              store.addConditioning(prod.produit_id, prod.conditionnement_id, prod.quantite);
-            } else {
-              store.updateUnitQuantity(prod.produit_id, prod.quantite);
-            }
-          });
+        // 2. Articles : une ligne par article, unités et cartons regroupés.
+        if (annule) return;
+        const articles = Array.isArray(data.produits) ? regrouperLignesVente(data.produits) : [];
+        if (articles.some((a) => a.cartonEntame)) {
+          // Carton entamé par un retour : articles figés, seuls client et paiement changent.
+          useDeliveryStore.getState().setLignesFigees(lignesFigees(data.produits));
+          useProductStore.setState({ totalAmount: Number(data.montant_brut ?? data.montant_produits) || 0 });
+        } else {
+          const store = useProductStore.getState();
+          for (const article of articles) {
+            const l = article.ligne;
+            addProduct({
+              id: article.produit_id,
+              name: l.nom || 'Article inconnu',
+              price: article.prixUnitaire,
+              size: l.unite || 'Unité',
+              image: l.image || null,
+              // Stock du gérant + ce que la vente a déjà pris (rendu si on le retire).
+              quantite_livreur_initiale: (Number(l.quantite_livreur) || 0) + article.unitesDansLaVente,
+              conditionnements: article.conditionnements,
+            } as Omit<SelectedProduct, 'quantity' | 'total' | 'conditionconfig'> & { quantite_livreur_initiale: number });
+            if (article.unites > 0) store.updateUnitQuantity(article.produit_id, article.unites);
+            for (const carton of article.cartons) store.addConditioning(article.produit_id, carton.id, carton.nombre);
+          }
         }
-
       } catch (err: any) {
         console.error(err);
         setError(err.message || t('delivery.deliveryConfig.errorFallback'));
@@ -124,6 +129,7 @@ const EditLivraisonFlow: React.FC = () => {
 
     // Cleanup when leaving form
     return () => {
+      annule = true;
       setEditDeliveryId(null);
     };
   }, [id, setEditDeliveryId, setClientId, setPaymentStatus, setMethodePaiement, setAdvanceAmount, setRelicat, setRistourne, setDetteAncienne, setIsDetteAncienneActive, clearDelivery, clearProducts, addProduct]);
@@ -171,7 +177,7 @@ const EditLivraisonFlow: React.FC = () => {
 
             <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
               <h3 className="text-lg font-semibold mb-4 text-[#0F172A]">{t('delivery.deliveryConfig.sectionProducts')}</h3>
-              <ProductsSection />
+              {lignesFigeesVente ? <ArticlesFiges lignes={lignesFigeesVente} /> : <ProductsSection />}
             </div>
 
             <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">

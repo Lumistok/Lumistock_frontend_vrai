@@ -14,6 +14,7 @@ import AbandonReste from '../../../Client/AbandonReste';
 import { etatVente } from '../../../../services/ventes';
 import { estCaissier } from '../venteRole';
 import { imprimerTicketVente } from '../../../../Modules/Caisse/ticket';
+import { symboleDevise } from "../../../../devise";
 
 const { Text } = Typography;
 
@@ -320,7 +321,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
             {(Number(order.retour) || 0) > 0 && (
               <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-sm">
                 <span className="font-semibold text-amber-800">Reste à rembourser au client</span>
-                <span className="font-bold text-amber-700">{Number(order.retour).toLocaleString('fr-FR')} CFA</span>
+                <span className="font-bold text-amber-700">{Number(order.retour).toLocaleString('fr-FR')} {symboleDevise()}</span>
               </div>
             )}
             <div className="divide-y divide-slate-100">
@@ -342,7 +343,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
                     {r.motif && <div className="text-xs italic text-slate-500">{r.motif}</div>}
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-bold text-emerald-600">− {Number(r.montant).toLocaleString('fr-FR')} CFA</span>
+                    <span className="font-bold text-emerald-600">− {Number(r.montant).toLocaleString('fr-FR')} {symboleDevise()}</span>
                     <RefundReceiptButtons order={order} remboursement={r} compact />
                   </div>
                 </div>
@@ -372,7 +373,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
                   <div className="space-y-1">
                     {r.produits?.map((rp, i) => (
                       <div key={i} className="flex justify-between text-xs">
-                        <span>{rp.nom || 'Produit'}</span>
+                        <span>{rp.nom || 'Article'}</span>
                         <span className="font-bold text-red-600">{rp.quantite}</span>
                       </div>
                     ))}

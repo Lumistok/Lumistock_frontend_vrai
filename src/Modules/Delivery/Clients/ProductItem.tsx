@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import defaultImage from './riz.png';
 import { useDeliveryStore } from './composantclient/deliveryStore';
 import { useProductStore } from '../../../Components/componentproduitselection/stores/useProductStore';
 import { Button, Select, Tooltip } from 'antd';
 import { DeleteOutlined, PlusOutlined, MinusOutlined } from '@ant-design/icons';
 import { Conditioning } from './../NewDelivery';
 import { useTranslation } from 'react-i18next';
+import { contenuConditionnement, getConditioningId } from '../../../Components/admin/approvisonnement/conditioning';
+import ImageArticle from "../../../Components/ImageArticle";
+import { LigneConditionnement } from "../../../Components/admin/livaision/selectionproduct/Clients/ProductItem";
+import { symboleDevise } from "../../../devise";
 
 interface ProductItemProps {
   id: string;
@@ -31,7 +34,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   conditionconfig,
 }) => {
   const { t } = useTranslation();
-  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning } = useProductStore();
+  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning, updateConditioningPrice } = useProductStore();
   const { getProductById, updateProductQuantity, addProductConditioning, updateProductConditionedQuantity, removeProductConditioning } = useDeliveryStore();
 
   const [selectedConditioningId, setSelectedConditioningId] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   const handleAddConditioning = () => {
     if (!selectedConditioningId) return;
 
-    const selectedCond = conditionnements.find(c => c._id['$oid'] === selectedConditioningId);
+    const selectedCond = conditionnements.find(c => getConditioningId(c._id) === selectedConditioningId);
     if (!selectedCond) return;
 
     const qty = parseInt(tempConditionedQuantity) || 1;
@@ -124,11 +127,11 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   };
 
   const handleIncrementConditioned = (conditioningId: string) => {
-    const config = conditionconfig.find(c => c.selectedConditioning._id['$oid'] === conditioningId);
+    const config = conditionconfig.find(c => getConditioningId(c.selectedConditioning._id) === conditioningId);
     if (!config) return;
 
     const totalOtherUnits = conditionconfig.reduce(
-      (sum, c) => sum + (c.selectedConditioning._id['$oid'] !== conditioningId ? c.conditionedQuantity * c.selectedConditioning.facteur : 0),
+      (sum, c) => sum + (getConditioningId(c.selectedConditioning._id) !== conditioningId ? c.conditionedQuantity * c.selectedConditioning.facteur : 0),
       0
     ) + quantity;
     const maxPossible = Math.floor((maxIndividualStock - totalOtherUnits) / config.selectedConditioning.facteur);
@@ -140,7 +143,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   };
 
   const handleDecrementConditioned = (conditioningId: string) => {
-    const config = conditionconfig.find(c => c.selectedConditioning._id['$oid'] === conditioningId);
+    const config = conditionconfig.find(c => getConditioningId(c.selectedConditioning._id) === conditioningId);
     if (!config || config.conditionedQuantity <= 0) return;
 
     const newQty = config.conditionedQuantity - 1;
@@ -167,10 +170,12 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         {/* 1. Image & Basic Info */}
         <div className="flex items-center gap-4 flex-1">
           <div className="relative">
-             <img
-              src={image || defaultImage}
+             <ImageArticle
+              src={image}
               alt={title}
               className="w-16 h-16 rounded-md object-cover border border-gray-200"
+              classeVide="w-16 h-16 rounded-md bg-purple-50 border border-gray-200"
+              tailleIcone={26}
             />
              {maxIndividualStock < 10 && (
                 <div className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 ring-2 ring-white">
@@ -204,7 +209,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                     }} 
                     className="font-medium text-[#0F172A] cursor-pointer hover:underline flex items-center gap-1 text-red-500"
                    >
-                     {(price || 0).toLocaleString()} FCFA
+                     {(price || 0).toLocaleString()} {symboleDevise()}
                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                      </svg>
@@ -264,7 +269,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         <div className="flex items-center gap-4 pl-4 border-l border-gray-100 min-w-[120px] justify-end">
             <div className="text-right">
                 <div className="font-bold text-[#0F172A] text-lg">{(total || 0).toLocaleString()}</div>
-                <div className="text-xs text-gray-400">FCFA</div>
+                <div className="text-xs text-gray-400">{symboleDevise()}</div>
             </div>
             <Tooltip title={t('delivery.deliveryConfig.productRemove')}>
                  <button 
@@ -282,37 +287,24 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         <div className="mt-4 pt-3 border-t border-gray-50">
             {/* List of active conditionings */}
             <div className="space-y-2 mb-3">
-                {conditionconfig.map((config) => (
-                    <div key={config.selectedConditioning._id['$oid']} className="flex items-center justify-between text-sm bg-gray-50 px-3 py-2 rounded-md">
-                        <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-700">{config.selectedConditioning.nom}</span>
-                            <span className="text-xs text-gray-400">({config.selectedConditioning.facteur} {t('delivery.deliveryConfig.productUnitShort')})</span>
-                        </div>
-                         <div className="flex items-center gap-3">
-                             <div className="flex items-center bg-white rounded border border-gray-200 h-7">
-                                  <button 
-                                    onClick={() => handleDecrementConditioned(config.selectedConditioning._id['$oid'])}
-                                    className="px-2 hover:bg-gray-100 text-gray-500"
-                                >-</button>
-                                  <span className="px-2 font-medium text-gray-700 min-w-[20px] text-center">{config.conditionedQuantity}</span>
-                                   <button 
-                                    onClick={() => handleIncrementConditioned(config.selectedConditioning._id['$oid'])}
-                                    disabled={
-                                        config.conditionedQuantity * config.selectedConditioning.facteur >=
-                                        maxIndividualStock - totalUsedUnits + config.conditionedQuantity * config.selectedConditioning.facteur
-                                      }
-                                    className="px-2 hover:bg-gray-100 text-gray-500"
-                                >+</button>
-                             </div>
-                             <button 
-                                onClick={() => handleRemoveConditioning(config.selectedConditioning._id['$oid'])}
-                                className="text-gray-400 hover:text-red-500"
-                            >
-                                <DeleteOutlined />
-                             </button>
-                         </div>
-                    </div>
-                ))}
+                {conditionconfig.map((config) => {
+                    const condId = getConditioningId(config.selectedConditioning._id);
+                    return (
+                        <LigneConditionnement
+                            key={condId}
+                            config={config}
+                            bloque={false}
+                            plusDesactive={
+                                config.conditionedQuantity * config.selectedConditioning.facteur >=
+                                maxIndividualStock - totalUsedUnits + config.conditionedQuantity * config.selectedConditioning.facteur
+                            }
+                            onMoins={() => handleDecrementConditioned(condId)}
+                            onPlus={() => handleIncrementConditioned(condId)}
+                            onRetirer={() => handleRemoveConditioning(condId)}
+                            onPrix={(prix) => updateConditioningPrice(id, condId, prix)}
+                        />
+                    );
+                })}
             </div>
 
             {/* Add new conditioning */}
@@ -326,7 +318,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                     placeholder={t('delivery.deliveryConfig.productAddConditioning')}
                     className="flex-1"
                     size="small"
-                    options={conditionnements.map(c => ({ label: `${c.nom} (${c.facteur} u)`, value: c._id['$oid'] }))}
+                    options={conditionnements.map(c => ({ label: `${c.nom} (${contenuConditionnement(c)} u)`, value: getConditioningId(c._id) }))}
                  />
                  {selectedConditioningId && (
                     <>

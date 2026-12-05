@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
-import { Table, Tag, Space, Avatar, Button, Drawer, Divider, InputNumber, Form, Spin, App } from "antd";
+import BoutonsReleveDettes from "../../Client/BoutonsReleveDettes";
+import { Table, Tag, Button, Drawer, Divider, InputNumber, Form, Spin, App } from "antd";
 import { EyeOutlined, WalletOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { getUrlServer } from '../../../configServer';
 import type { ColumnsType } from 'antd/es/table';
 import logo1 from '@/assets/no_data.png';
+import { symboleDevise } from "../../../devise";
+import AvatarWithPopover from "../../super-admin/users.tsx/components/AvatarWithPopover";
+import { NumeroAvecDrapeau } from "../livaision/livraisonfinal/TelephoneInternational";
 
 
 interface ClientDebt {
   client_id: string;
   nom: string;
   telephone: string;
+  email?: string;
   ville: string;
   quartier: string;
   nombre_livraisons: number;
@@ -102,31 +107,6 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
     }
   };
 
-  const getInitials = (name: string) => {
-    const parts = name.split(' ');
-    return parts.length >= 2
-      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-      : name.substring(0, 2).toUpperCase();
-  };
-
-  const getInitialColor = (initials: string) => {
-    const colors = [
-      '#84c641ff', // green-100
-      '#df9892ff', // red-100
-      '#5babd1ff', // purple-100
-      '#d06060ff', // gray-100
-      '#d3a950ff', // yellow-100
-      '#c491e7ff', // purple-100
-      '#daaa43ff', // orange-100
-    ];
-    let hash = 0;
-    for (let i = 0; i < initials.length; i++) {
-      hash = initials.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const index = Math.abs(hash) % colors.length;
-    return colors[index];
-  };
-
   const getDebtColor = (dette: number) => {
     if (dette > 50000) return { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca' }; // red
     if (dette > 20000) return { bg: '#fffbeb', text: '#b45309', border: '#fde68a' }; // yellow
@@ -139,25 +119,18 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
       key: 'client',
       fixed: 'left',
       render: (_, record) => (
-        <Space>
-          <Avatar
-            shape="square"
-            style={{
-              backgroundColor: getInitialColor(getInitials(record.nom)),
-              color: '#3b0764',
-              fontWeight: 'bold'
-            }}
-          >
-            {getInitials(record.nom)}
-          </Avatar>
-          <span className="text-sm font-medium">{record.nom}</span>
-        </Space>
+        // Même avatar à initiales que les autres onglets de la page Clients.
+        <div className="flex items-center gap-3">
+          <AvatarWithPopover name={record.nom} email={record.email} size={36} />
+          <span className="text-sm font-semibold text-slate-800">{record.nom}</span>
+        </div>
       ),
     },
     {
       title: t('admin.customers.debt.table.columns.phone'),
       dataIndex: 'telephone',
       key: 'telephone',
+      render: (telephone: string) => <NumeroAvecDrapeau numero={telephone} className="text-sm" />,
     },
     {
       title: t('admin.customers.debt.table.columns.location'),
@@ -196,7 +169,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
       align: 'right',
       render: (val) => (
         <span className="font-semibold text-sm">
-          {val.toLocaleString()} CFA
+          {val.toLocaleString()} {symboleDevise()}
         </span>
       ),
     },
@@ -207,7 +180,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
       align: 'right',
       render: (val) => (
         <span className="text-sm text-green-600 font-medium">
-          {val.toLocaleString()} CFA
+          {val.toLocaleString()} {symboleDevise()}
         </span>
       ),
     },
@@ -230,7 +203,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
             }}
             className="px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap"
           >
-            {val.toLocaleString()} CFA
+            {val.toLocaleString()} {symboleDevise()}
           </span>
         );
       },
@@ -283,38 +256,63 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
           </div>
         ) : debtDetails?.historique && debtDetails.historique.length > 0 ? (
           <div className="flex flex-col gap-6 max-h-[100%] overflow-y-auto pr-2 pb-4">
+            {/* Dettes cumulées sur plusieurs ventes : total calculé, puis relevé à imprimer. */}
+            {(() => {
+              const h = debtDetails.historique;
+              const somme = (f: (l: DebtHistory) => number) => h.reduce((t, l) => t + (Number(f(l)) || 0), 0);
+              const plusAncienne = h.reduce((min, l) => (l.date_livraison && l.date_livraison < min ? l.date_livraison : min), h[0]?.date_livraison || "");
+              return (
+                <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4">
+                  <p className="text-sm font-bold text-orange-900">
+                    {h.length} vente{h.length > 1 ? "s" : ""} non soldée{h.length > 1 ? "s" : ""}
+                    {plusAncienne && <span className="font-normal text-orange-800"> · la plus ancienne le {new Date(plusAncienne).toLocaleDateString("fr-FR")}</span>}
+                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-white p-2"><p className="text-[11px] text-slate-500">Montant des ventes</p><p className="font-bold text-slate-900">{somme((l) => l.montant_total).toLocaleString("fr-FR")} {symboleDevise()}</p></div>
+                    <div className="rounded-xl bg-white p-2"><p className="text-[11px] text-slate-500">Déjà payé</p><p className="font-bold text-emerald-700">{somme((l) => l.montant_paye).toLocaleString("fr-FR")} {symboleDevise()}</p></div>
+                    <div className="rounded-xl bg-white p-2"><p className="text-[11px] text-slate-500">Total dû</p><p className="font-extrabold text-orange-700">{(Number(debtDetails.total_dette) || somme((l) => l.relicat_dette)).toLocaleString("fr-FR")} {symboleDevise()}</p></div>
+                  </div>
+                  {(Number(debtDetails.total_dette) || 0) > somme((l) => l.relicat_dette) + 0.5 && (
+                    <p className="mt-2 text-xs text-orange-800">
+                      dont {(Number(debtDetails.total_dette) - somme((l) => l.relicat_dette)).toLocaleString("fr-FR")} {symboleDevise()} de dette d'avant Lumistock
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+            <BoutonsReleveDettes clientId={debtDetails.client_id} nom={debtDetails.client_nom} />
             {debtDetails.historique.map((liv) => (
               <div key={liv.livraison_id} className="border border-gray-200 rounded-lg p-4 bg-gray-50 shadow-sm">
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-semibold text-gray-700 text-sm">{t('admin.customers.debt.modal.date')} {new Date(liv.date_livraison).toLocaleString('fr-FR')}</span>
                   <Tag color="orange" className="font-bold border-orange-200 text-orange-700 m-0">
-                    {t('admin.customers.debt.modal.remainder')} {liv.relicat_dette.toLocaleString()} FCFA
+                    {t('admin.customers.debt.modal.remainder')} {liv.relicat_dette.toLocaleString()} {symboleDevise()}
                   </Tag>
                 </div>
 
                 <div className="font-mono text-sm bg-white p-3 rounded border border-gray-200 shadow-inner">
                   <div className="flex justify-between">
                     <span>{t('admin.customers.debt.modal.productsDelivered')}</span>
-                    <span>{liv.montant_produits.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_produits.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   {liv.dette_ancienne_incluse > 0 && (
                     <div className="flex justify-between text-red-500">
                       <span>+ {t('admin.customers.debt.modal.oldDebtIncluded')}</span>
-                      <span>{liv.dette_ancienne_incluse.toLocaleString()} FCFA</span>
+                      <span>{liv.dette_ancienne_incluse.toLocaleString()} {symboleDevise()}</span>
                     </div>
                   )}
                   <Divider className="my-2" style={{ borderBlockStartColor: '#d1d5db' }} />
                   <div className="flex justify-between font-bold">
                     <span>{t('admin.customers.debt.modal.totalDue')}</span>
-                    <span>{liv.montant_total.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_total.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   <div className="flex justify-between text-green-600">
                     <span>{t('admin.customers.debt.modal.paid')}</span>
-                    <span>{liv.montant_paye.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_paye.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   <div className="flex justify-between text-orange-600 font-bold mt-1">
                     <span>{t('admin.customers.debt.modal.remainingToPay')}</span>
-                    <span>{liv.relicat_dette.toLocaleString()} FCFA</span>
+                    <span>{liv.relicat_dette.toLocaleString()} {symboleDevise()}</span>
                   </div>
                 </div>
 
@@ -329,7 +327,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
                             <span className="font-medium text-[#3b0764]">{prod.nom}</span>
                             <span className="text-xs text-gray-500">{t('admin.customers.debt.modal.qty')} {prod.quantite}</span>
                           </div>
-                          <span className="font-medium text-gray-700">{(prod.prix).toLocaleString()} FCFA</span>
+                          <span className="font-medium text-gray-700">{(prod.prix).toLocaleString()} {symboleDevise()}</span>
                         </li>
                       ))
                     ) : (

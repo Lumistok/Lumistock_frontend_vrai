@@ -2,6 +2,7 @@
 // axios passe par l'intercepteur de session (renouvellement automatique du token).
 import axios from "axios";
 import { getUrlServer } from "../../../configServer";
+import { estGerantConnecte } from "../../../espaceRole";
 
 export type Jours = 7 | 30 | 90 | 365;
 
@@ -20,6 +21,8 @@ export interface ProduitAlerte {
 }
 
 export interface VueMagasin {
+  /** Vue d'un gérant : ses ventes, ses clients, son stock, sans coûts d'achat. */
+  gerant?: boolean;
   periode: { jours: Jours; debut: string; fin: string; granularite: "jour" | "semaine" | "mois" };
   magasin: { id: string; denomination: string; devise: string };
   kpis: {
@@ -67,7 +70,7 @@ const entetes = () => {
 };
 
 export const fetchVueMagasin = async (jours: Jours): Promise<VueMagasin> =>
-  (await axios.get(`${getUrlServer()}/managers/stats/vue-ensemble`, { ...entetes(), params: { jours } })).data;
+  (await axios.get(`${getUrlServer()}${estGerantConnecte() ? "/livreurs" : "/managers"}/stats/vue-ensemble`, { ...entetes(), params: { jours } })).data;
 
 export interface ConseilsIA {
   insights: string;
@@ -78,6 +81,10 @@ export interface ConseilsIA {
 /** Analyse de l'IA. `forcer` : refaire l'analyse au lieu de reprendre celle du cache (15 min). */
 export const fetchConseilsIA = async (forcer = false): Promise<ConseilsIA> =>
   (await axios.get(`${getUrlServer()}/ai/insights`, { ...entetes(), params: forcer ? { forcer: 1 } : {} })).data;
+
+/** Dernière analyse déjà faite (sans appel à l'IA, donc sans coût), ou null. */
+export const fetchDerniereAnalyseIA = async (): Promise<ConseilsIA | null> =>
+  (await axios.get(`${getUrlServer()}/ai/insights`, { ...entetes(), params: { cache: 1 } })).data ?? null;
 
 /** Message d'erreur lisible renvoyé par le serveur (sinon le message par défaut). */
 export const messageErreurServeur = (erreur: unknown, defaut: string): string =>

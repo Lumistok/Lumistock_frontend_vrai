@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { getUrlServer } from '../../../configServer';
 import logo1 from '@/assets/no_data.png';
+import { symboleDevise } from "../../devise";
 
 interface ClientDebt {
   client_id: string;
@@ -177,7 +178,7 @@ const DebtLivreurTable: React.FC<DebtLivreurTableProps> = ({ data, refreshData }
       align: 'right',
       render: (val) => (
         <span className="font-semibold text-sm">
-          {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+          {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
         </span>
       ),
     },
@@ -188,7 +189,7 @@ const DebtLivreurTable: React.FC<DebtLivreurTableProps> = ({ data, refreshData }
       align: 'right',
       render: (val) => (
         <span className="text-sm text-green-600 font-medium">
-          {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+          {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
         </span>
       ),
     },
@@ -211,7 +212,7 @@ const DebtLivreurTable: React.FC<DebtLivreurTableProps> = ({ data, refreshData }
             }}
             className="px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap"
           >
-            {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} CFA
+            {val.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US')} {symboleDevise()}
           </span>
         );
       },
@@ -267,33 +268,33 @@ const DebtLivreurTable: React.FC<DebtLivreurTableProps> = ({ data, refreshData }
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-semibold text-gray-700 text-sm">{t('admin.customers.debt.modal.date')} {new Date(liv.date_livraison).toLocaleString('fr-FR')}</span>
                   <Tag color="orange" className="font-bold border-orange-200 text-orange-700 m-0">
-                    {t('admin.customers.debt.modal.remainder')} {liv.relicat_dette.toLocaleString()} FCFA
+                    {t('admin.customers.debt.modal.remainder')} {liv.relicat_dette.toLocaleString()} {symboleDevise()}
                   </Tag>
                 </div>
 
                 <div className="font-mono text-sm bg-white p-3 rounded border border-gray-200 shadow-inner">
                   <div className="flex justify-between">
                     <span>{t('admin.customers.debt.modal.productsDelivered')}</span>
-                    <span>{liv.montant_produits.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_produits.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   {liv.dette_ancienne_incluse > 0 && (
                     <div className="flex justify-between text-red-500">
                       <span>+ {t('admin.customers.debt.modal.oldDebtIncluded')}</span>
-                      <span>{liv.dette_ancienne_incluse.toLocaleString()} FCFA</span>
+                      <span>{liv.dette_ancienne_incluse.toLocaleString()} {symboleDevise()}</span>
                     </div>
                   )}
                   <Divider className="my-2" style={{ borderBlockStartColor: '#d1d5db' }} />
                   <div className="flex justify-between font-bold">
                     <span>{t('admin.customers.debt.modal.totalDue')}</span>
-                    <span>{liv.montant_total.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_total.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   <div className="flex justify-between text-green-600">
                     <span>{t('admin.customers.debt.modal.paid')}</span>
-                    <span>{liv.montant_paye.toLocaleString()} FCFA</span>
+                    <span>{liv.montant_paye.toLocaleString()} {symboleDevise()}</span>
                   </div>
                   <div className="flex justify-between text-orange-600 font-bold mt-1">
                     <span>{t('admin.customers.debt.modal.remainingToPay')}</span>
-                    <span>{liv.relicat_dette.toLocaleString()} FCFA</span>
+                    <span>{liv.relicat_dette.toLocaleString()} {symboleDevise()}</span>
                   </div>
                 </div>
 
@@ -308,7 +309,7 @@ const DebtLivreurTable: React.FC<DebtLivreurTableProps> = ({ data, refreshData }
                             <span className="font-medium text-[#0F172A]">{prod.nom}</span>
                             <span className="text-xs text-gray-500">{t('admin.customers.debt.modal.qty')} {prod.quantite}</span>
                           </div>
-                          <span className="font-medium text-gray-700">{(prod.prix).toLocaleString()} FCFA</span>
+                          <span className="font-medium text-gray-700">{(prod.prix).toLocaleString()} {symboleDevise()}</span>
                         </li>
                       ))
                     ) : (

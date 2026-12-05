@@ -1,3 +1,4 @@
+import { Country } from 'country-state-city';
 const fallbackCurrencyCodes = [
   'XAF', 'XOF', 'EUR', 'USD', 'GBP', 'AED', 'AFN', 'ALL', 'AMD', 'ANG', 'AOA',
   'ARS', 'AUD', 'AWG', 'AZN', 'BAM', 'BBD', 'BDT', 'BGN', 'BHD', 'BIF', 'BMD',
@@ -41,3 +42,16 @@ export const currencyOptions = [...new Set([...preferredCurrencies, ...currencyC
     }
     return left.label.localeCompare(right.label, 'fr');
   });
+
+// Devise par défaut selon le pays (zones franc CFA), pour la création d'un
+// magasin par le staff comme pour l'inscription publique.
+const PAYS_XAF = ['CM', 'GA', 'TD', 'CF', 'CG', 'GQ'];
+const PAYS_XOF = ['SN', 'CI', 'BJ', 'BF', 'ML', 'NE', 'TG', 'GW'];
+export const deviseDuPays = (code?: string): string | undefined => {
+  if (!code) return undefined;
+  if (PAYS_XAF.includes(code)) return 'XAF';
+  if (PAYS_XOF.includes(code)) return 'XOF';
+  // Tous les autres pays du monde : leur monnaie officielle (BRL, JPY, EUR…).
+  const monnaie = Country.getCountryByCode(code)?.currency?.toUpperCase();
+  return monnaie && currencyOptions.some((o) => o.value === monnaie) ? monnaie : undefined;
+};

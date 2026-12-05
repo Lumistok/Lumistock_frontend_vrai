@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getUrlServer } from '../../../configServer';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { getConditioningId } from '../../../Components/admin/approvisonnement/conditioning';
+import { symboleDevise } from "../../../devise";
 
 const API_URL = getUrlServer()
 
@@ -17,19 +19,23 @@ export const ActionsSection: React.FC = () => {
   const { editDeliveryId, clientId, statut_paiement, paiements, montant_paye, relicat, ristourne, dette_ancienne, is_dette_ancienne_active, clearDelivery } = useDeliveryStore()
   const { selectedProducts, clearProducts, refreshProductsFromServer, totalAmount } = useProductStore()
 
+  const articlesFiges = useDeliveryStore((s) => !!s.lignesFigees);
+
   const handleSaveDelivery = async () => {
-    if (selectedProducts.length === 0) {
+    // Articles figés (carton entamé par un retour) : on ne les renvoie pas.
+    const figes = !!useDeliveryStore.getState().lignesFigees;
+    if (!figes && selectedProducts.length === 0) {
       message.error(t('delivery.deliveryConfig.actionErrorNoProduct'))
       return
     }
-    if (selectedProducts.every(p => p.quantity === 0 && p.conditionconfig.length === 0)) {
+    if (!figes && selectedProducts.every(p => p.quantity === 0 && p.conditionconfig.length === 0)) {
       message.error(t('delivery.deliveryConfig.actionErrorNoQuantity'))
       return
     }
 
     const totalAPayer = totalAmount + (is_dette_ancienne_active ? dette_ancienne : 0);
     if (statut_paiement !== 'non payé' && montant_paye > totalAPayer) {
-      message.error(`Le montant payé (${montant_paye.toLocaleString()} CFA) ne peut pas être supérieur au total à payer (${totalAPayer.toLocaleString()} CFA).`);
+      message.error(`Le montant payé (${montant_paye.toLocaleString()} ${symboleDevise()}) ne peut pas être supérieur au total à payer (${totalAPayer.toLocaleString()} ${symboleDevise()}).`);
       return;
     }
 
@@ -53,8 +59,9 @@ export const ActionsSection: React.FC = () => {
           if (config.conditionedQuantity > 0) {
             items.push({
               produit_id: p.id,
-              conditionnement_id: config.selectedConditioning._id['$oid'],
+              conditionnement_id: getConditioningId(config.selectedConditioning._id),
               quantite_conditionnement: config.conditionedQuantity,
+              ...(config.prixConditionnement != null && { prix_conditionnement: config.prixConditionnement }),
             })
           }
         })
@@ -62,7 +69,7 @@ export const ActionsSection: React.FC = () => {
       })
 
       const basePayload = {
-        produits: produitsPayload,
+        ...(figes ? {} : { produits: produitsPayload }),
         statut_paiement,
         // Inclure la liste des paiements si ce n'est pas "Non payé"
         ...(statut_paiement !== 'non payé' && { paiements }),
@@ -130,7 +137,7 @@ export const ActionsSection: React.FC = () => {
             ? 'bg-gray-400 cursor-not-allowed'
             : 'bg-[#0F172A] hover:bg-[#1e293b]'
         }`}
-        disabled={selectedProducts.length === 0 || isOverpaid}
+        disabled={(!articlesFiges && selectedProducts.length === 0) || isOverpaid}
       >
         {editDeliveryId ? t('delivery.deliveryConfig.actionBtnEdit') : t('delivery.deliveryConfig.actionBtnNew')}
       </button>

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Select, Tooltip } from "antd";
-import { Minus, Plus, Trash2, Pencil, Package } from "lucide-react";
-import defaultImage from "./riz.png";
-import { useProductStore, Conditioning } from "./api/useProductStore";
-import { getConditioningId } from "../../../approvisonnement/conditioning";
+import { InputNumber, Select, Tooltip } from "antd";
+import { Minus, Plus, Trash2, Pencil, Package, RotateCcw } from "lucide-react";
+import { useProductStore, prixDuConditionnement, type Conditioning, type SelectedProduct } from "./api/useProductStore";
+import { contenuConditionnement, decomposerStock, getConditioningId } from "../../../approvisonnement/conditioning";
 import { estCaissier } from "../../venteRole";
+import ChoixNumeros from "../../../../../Modules/NumerosSerie/ChoixNumeros";
+import ImageArticle from "../../../../ImageArticle";
+import { symboleDevise, montantDevise } from "../../../../../devise";
 
 interface ProductItemProps {
   id: string;
@@ -21,9 +23,111 @@ interface ProductItemProps {
     conditionedQuantity: number;
     quantity: number;
   }[];
+  /** Article suivi par numéro de série : on choisit les unités vendues. */
+  suiviSerie?: boolean;
+  numerosSerie?: string[];
 }
 
-const formatCFA = (value: number) => `${Math.round(value || 0).toLocaleString("fr-FR")} CFA`;
+const formatCFA = (value: number) => montantDevise(value || 0);
+
+/** Un conditionnement de la vente (ex. 2 Palette) : quantité et prix, modifiable
+ * pour cette vente seulement (palette à 1 500 pour l'un, 1 700 pour l'autre).
+ * Le serveur refuse un prix sous le prix d'achat des unités contenues. */
+export const LigneConditionnement: React.FC<{
+  config: SelectedProduct["conditionconfig"][number];
+  bloque: boolean;
+  plusDesactive: boolean;
+  onMoins: () => void;
+  onPlus: () => void;
+  onRetirer: () => void;
+  onPrix: (prix: number | null) => void;
+}> = ({ config, bloque, plusDesactive, onMoins, onPlus, onRetirer, onPrix }) => {
+  const cond = config.selectedConditioning;
+  const prixFiche = Number(cond.prix_conditionnement) || 0;
+  const prix = prixDuConditionnement(config);
+  const negocie = config.prixConditionnement != null && config.prixConditionnement !== prixFiche;
+  const [edition, setEdition] = useState(false);
+  const [brouillon, setBrouillon] = useState<number | null>(prix);
+
+  const valider = () => {
+    setEdition(false);
+    if (brouillon == null || brouillon <= 0 || brouillon === prix) return;
+    onPrix(brouillon === prixFiche ? null : brouillon);
+  };
+
+  return (
+    <div className="mb-2 rounded-lg bg-purple-50 px-3 py-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-slate-700">
+          <Package size={13} className="shrink-0 text-purple-950" />
+          <span className="truncate font-semibold">{cond.nom}</span>
+          <span className="text-slate-400">({contenuConditionnement(cond)} u)</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <button type="button" onClick={onMoins} aria-label={`Retirer 1 ${cond.nom}`}
+            className="rounded bg-orange-500 px-1.5 text-white hover:bg-orange-600">−</button>
+          <span className="w-6 text-center font-semibold">{config.conditionedQuantity}</span>
+          <button type="button" onClick={onPlus} disabled={plusDesactive} aria-label={`Ajouter 1 ${cond.nom}`}
+            className="rounded bg-emerald-600 px-1.5 text-white hover:bg-emerald-700 disabled:opacity-40">+</button>
+          <button type="button" onClick={onRetirer}
+            className="ml-1 rounded p-0.5 text-red-600 hover:bg-red-600 hover:text-white" aria-label="Retirer le conditionnement">
+            <Trash2 size={13} />
+          </button>
+        </span>
+      </div>
+
+      {/* Prix du conditionnement pour cette vente */}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-purple-100 pt-1.5">
+        {bloque ? (
+          <span className="font-medium text-purple-950">{formatCFA(prix)} / {cond.nom}</span>
+        ) : edition ? (
+          <span className="flex items-center gap-1.5">
+            <InputNumber<number>
+              size="small"
+              autoFocus
+              min={1}
+              value={brouillon}
+              onChange={(v) => setBrouillon(v)}
+              onPressEnter={valider}
+              onBlur={valider}
+              onKeyDown={(e) => e.key === "Escape" && (setBrouillon(prix), setEdition(false))}
+              formatter={(v) => `${v ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
+              parser={(v) => Number((v ?? "").replace(/\s/g, "")) as number}
+              addonAfter={`${symboleDevise()} / ${cond.nom}`}
+              className="w-44"
+            />
+          </span>
+        ) : (
+          <Tooltip title={`Changer le prix du ${cond.nom} pour cette vente (prix de la fiche : ${formatCFA(prixFiche)})`}>
+            <button
+              type="button"
+              onClick={() => { setBrouillon(prix); setEdition(true); }}
+              className="flex items-center gap-1 font-medium text-purple-950 hover:underline"
+            >
+              {formatCFA(prix)} / {cond.nom} <Pencil size={11} />
+            </button>
+          </Tooltip>
+        )}
+        <span className="flex items-center gap-2">
+          {negocie && !edition && (
+            <>
+              <span className="text-slate-400 line-through">{formatCFA(prixFiche)}</span>
+              {!bloque && (
+                <Tooltip title="Revenir au prix de la fiche">
+                  <button type="button" onClick={() => onPrix(null)} aria-label="Revenir au prix de la fiche"
+                    className="rounded p-0.5 text-slate-500 hover:bg-white hover:text-purple-950">
+                    <RotateCcw size={12} />
+                  </button>
+                </Tooltip>
+              )}
+            </>
+          )}
+          <span className="font-bold text-purple-950">{formatCFA(prix * config.conditionedQuantity)}</span>
+        </span>
+      </div>
+    </div>
+  );
+};
 
 // Ligne d'article de la vente : prix modifiable, quantité, conditionnements.
 export const ProductItem: React.FC<ProductItemProps> = ({
@@ -36,10 +140,12 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   total,
   conditionnements = [],
   conditionconfig,
+  suiviSerie = false,
+  numerosSerie = [],
 }) => {
   const { t } = useTranslation();
-  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning, updatePrice } =
-    useProductStore();
+  const { updateUnitQuantity, removeProduct, addConditioning, updateConditionedQuantity, removeConditioning, updatePrice,
+    updateConditioningPrice, setNumerosSerie } = useProductStore();
 
   const [conditioningToAdd, setConditioningToAdd] = useState<string | null>(null);
   const [conditioningQty, setConditioningQty] = useState("1");
@@ -57,6 +163,8 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   const totalUnits = unitsInConditionings + (quantity || 0);
   const maxUnits = Math.max(stock - unitsInConditionings, 0);
   const stockLow = stock > 0 && stock - totalUnits <= Math.max(2, stock * 0.1);
+  // Ex. : « 2 Palette + 3 Pack + 4 u » pour lire le stock comme on le range.
+  const stockDetaille = suiviSerie ? "" : decomposerStock(stock, conditionnements, "u");
 
   const setUnits = (value: number) => {
     const safe = Math.max(0, Math.min(value, maxUnits));
@@ -84,7 +192,6 @@ export const ProductItem: React.FC<ProductItemProps> = ({
     updateConditionedQuantity(id, condId, Math.max(0, config.conditionedQuantity + delta));
   };
 
-  const imageSrc = image ? (image.startsWith("http") ? image : defaultImage) : defaultImage;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 transition-shadow hover:shadow-sm">
@@ -92,8 +199,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         {/* Produit (toute la largeur sur mobile ; quantité et total passent dessous) */}
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-purple-50">
-            <img src={imageSrc} alt="" className="max-h-10 max-w-10 object-contain"
-              onError={(e) => { (e.currentTarget as HTMLImageElement).src = defaultImage; }} />
+            <ImageArticle src={image?.startsWith("http") ? image : null} className="max-h-10 max-w-10 object-contain" />
           </div>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold text-slate-800" title={title}>
@@ -126,13 +232,21 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                 </Tooltip>
               )}
               <span className="text-slate-300">•</span>
-              <span className={stockLow ? "font-semibold text-amber-600" : ""}>Stock : {stock}</span>
+              <span className={stockLow ? "font-semibold text-amber-600" : ""}>
+                Stock : {stock}
+                {stockDetaille && <span className="text-slate-400"> ({stockDetaille})</span>}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Quantité et total : une ligne commune sous le produit sur mobile */}
         <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+        {suiviSerie ? (
+          <div className="flex h-8 items-center rounded-lg border border-purple-200 bg-purple-50 px-3 text-sm font-semibold text-purple-950">
+            {`× ${numerosSerie.length}`}
+          </div>
+        ) : (
         <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
           <button type="button" onClick={() => setUnits((quantity || 0) - 1)} disabled={(quantity || 0) <= 0}
             className="flex h-8 w-8 items-center justify-center bg-orange-500 text-white transition hover:bg-orange-600 disabled:opacity-40"
@@ -155,6 +269,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
             <Plus size={14} />
           </button>
         </div>
+        )}
 
         {/* Total de la ligne */}
         <div className="flex items-center gap-2">
@@ -169,31 +284,33 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         </div>
       </div>
 
+      {/* Numéros de série des unités vendues */}
+      {suiviSerie && (
+        <div className="mt-3 border-t border-dashed border-slate-200 pt-3">
+          <p className="mb-1 text-xs font-semibold text-slate-600">Numéros de série vendus</p>
+          <ChoixNumeros articleId={id} value={numerosSerie} onChange={(liste) => setNumerosSerie(id, liste)} />
+          {numerosSerie.length === 0 && (
+            <p className="mt-1 text-xs text-amber-700">Choisissez ou scannez au moins une unité.</p>
+          )}
+        </div>
+      )}
+
       {/* Conditionnements */}
-      {(conditionnements.length > 0 || conditionconfig.length > 0) && (
+      {!suiviSerie && (conditionnements.length > 0 || conditionconfig.length > 0) && (
         <div className="mt-3 border-t border-dashed border-slate-200 pt-3">
           {conditionconfig.map((config) => {
             const condId = getConditioningId(config.selectedConditioning._id);
             return (
-              <div key={condId} className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-purple-50 px-3 py-1.5 text-xs">
-                <span className="flex min-w-0 items-center gap-1.5 text-slate-700">
-                  <Package size={13} className="shrink-0 text-purple-950" />
-                  <span className="truncate font-semibold">{config.selectedConditioning.nom}</span>
-                  <span className="text-slate-400">× {config.selectedConditioning.facteur}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => changeConditioned(condId, -1)}
-                    className="rounded bg-orange-500 px-1.5 text-white hover:bg-orange-600">−</button>
-                  <span className="w-6 text-center font-semibold">{config.conditionedQuantity}</span>
-                  <button type="button" onClick={() => changeConditioned(condId, 1)}
-                    disabled={totalUnits + config.selectedConditioning.facteur > stock}
-                    className="rounded bg-emerald-600 px-1.5 text-white hover:bg-emerald-700 disabled:opacity-40">+</button>
-                  <button type="button" onClick={() => removeConditioning(id, condId)}
-                    className="ml-1 rounded p-0.5 text-red-600 hover:bg-red-600 hover:text-white" aria-label="Retirer le conditionnement">
-                    <Trash2 size={13} />
-                  </button>
-                </span>
-              </div>
+              <LigneConditionnement
+                key={condId}
+                config={config}
+                bloque={estCaissier()}
+                plusDesactive={totalUnits + config.selectedConditioning.facteur > stock}
+                onMoins={() => changeConditioned(condId, -1)}
+                onPlus={() => changeConditioned(condId, 1)}
+                onRetirer={() => removeConditioning(id, condId)}
+                onPrix={(prix) => updateConditioningPrice(id, condId, prix)}
+              />
             );
           })}
           {conditionnements.length > 0 && (
@@ -205,7 +322,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                 className="flex-1"
                 size="small"
                 options={conditionnements.map((c) => ({
-                  label: `${c.nom} (× ${c.facteur}) — ${formatCFA(c.prix_conditionnement)}`,
+                  label: `${c.nom} (${contenuConditionnement(c)} u) — ${formatCFA(c.prix_conditionnement)}`,
                   value: getConditioningId(c._id),
                 }))}
               />

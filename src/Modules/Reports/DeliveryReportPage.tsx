@@ -5,7 +5,9 @@
 import React, { useEffect, useState } from "react";
 import { useOngletUrl } from "../../hooks/useOngletUrl";
 import { ConfigProvider, Tabs } from "antd";
-import { BarChart3, CalendarRange, ArrowLeftRight, ClipboardList, Receipt, Wallet } from "lucide-react";
+import { BarChart3, CalendarRange, ArrowLeftRight, ClipboardList, Hash, Receipt, Wallet } from "lucide-react";
+import RapportNumerosSerie from "../NumerosSerie/RapportNumerosSerie";
+import { useSuiviSerieActif } from "../NumerosSerie/api";
 import dayjs from "dayjs";
 import "dayjs/locale/fr";
 import { useTranslation } from "react-i18next";
@@ -37,7 +39,7 @@ const DeliveryReportPage: React.FC = () => {
   const [devise, setDevise] = useState("FCFA");
   // Onglet relié à l'adresse (?onglet=inventaire) : le menu latéral ouvre le rapport voulu.
   const [onglet, changerOnglet] = useOngletUrl(
-    estLivreur ? ["ventes", "encaissements"] : ["ventes", "encaissements", "mouvements", "annuel", "inventaire"],
+    estLivreur ? ["ventes", "encaissements"] : ["ventes", "encaissements", "mouvements", "annuel", "inventaire", "numeros-serie"],
     "ventes",
     CLE_ONGLET,
   );
@@ -51,6 +53,7 @@ const DeliveryReportPage: React.FC = () => {
   }, []);
 
 
+  const optionSerie = useSuiviSerieActif() && !estLivreur;
   const libelle = (icone: React.ReactNode, texte: string) => (
     <span className="flex items-center gap-2">
       {icone}
@@ -74,6 +77,10 @@ const DeliveryReportPage: React.FC = () => {
             children: <AnnualStockReport devise={devise} />,
           },
           { key: "inventaire", label: libelle(<ClipboardList size={16} />, "Inventaire"), children: <InventoryReport devise={devise} /> },
+          ...(optionSerie
+            ? [{ key: "numeros-serie", label: libelle(<Hash size={16} />, "Numéros de série"),
+                 children: <RapportNumerosSerie devise={devise} /> }]
+            : []),
         ]),
   ];
   const actif = onglets.some((o) => o.key === onglet) ? onglet : "ventes";
@@ -108,14 +115,9 @@ const DeliveryReportPage: React.FC = () => {
           </div>
         </div>
         <div className="rounded-3xl border border-purple-100 bg-white p-3 shadow-sm sm:p-5">
-          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="rapports-onglets" destroyOnHidden />
+          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="onglets-lumistock" destroyOnHidden />
         </div>
       </div>
-      <style>{`
-        .rapports-onglets .ant-tabs-nav { margin-bottom: 20px; }
-        .rapports-onglets .ant-tabs-tab { padding: 10px 4px; font-weight: 600; }
-        .rapports-onglets .ant-tabs-tab:not(.ant-tabs-tab-active) .ant-tabs-tab-btn { color: #64748b; }
-      `}</style>
     </ConfigProvider>
   );
 };

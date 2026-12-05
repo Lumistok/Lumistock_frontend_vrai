@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Table, Tag, Avatar, Space, Typography, Divider } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import logo1 from "@/assets/no_data.png";
+import { symboleDevise } from "../../../devise";
 
 const { Text } = Typography;
 const API_URL = getUrlServer();
@@ -158,7 +159,7 @@ const RecentDeliveries = () => {
       key: "amount",
       width: 150,
       render: (amount) =>
-        `${amount.toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US")} CFA`,
+        `${amount.toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-US")} ${symboleDevise()}`,
     },
     {
       // État de la vente (validée, retour, annulée), indépendant du paiement.

@@ -3,6 +3,8 @@ import { UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-
 import axios from 'axios';
 import { getUrlServer } from './../../../configServer';
 import { deconnecter, effacerSession } from './session';
+import { chargerDeviseMagasin, oublierDeviseMagasin } from '../../../devise';
+import { oublierTvaMagasin } from '../../../Components/admin/livaision/selectionproduct/Clients/tva';
 
 // Configuration Axios
 const api = axios.create({
@@ -52,13 +54,16 @@ class AuthManager {
     magasin_id?: string;
     id?: string;
   }) {
-    console.log(' [AuthManager] Setting credentials for user:', data.email);
+    // Autre magasin que la session précédente : son pays, sa monnaie et sa TVA
+    // ne doivent pas être repris (ex. Cameroun proposé dans un magasin en France).
+    if ((localStorage.getItem('magasin_id') || '') !== (data.magasin_id || '')) {
+      oublierDeviseMagasin();
+      oublierTvaMagasin();
+    }
     localStorage.setItem('access_token', data.access_token);
-    console.log(' [AuthManager] access_token saved');
 
     if (data.refresh_token) {
       localStorage.setItem('refresh_token', data.refresh_token);
-      console.log(' [AuthManager] refresh_token saved');
     }
 
     localStorage.setItem('email', data.email);
@@ -77,8 +82,8 @@ class AuthManager {
       localStorage.setItem('user_id', data.id);
     }
 
-    console.log(' [AuthManager] Credentials saved');
     this.notifyListeners();
+    chargerDeviseMagasin();
   }
 
   getAuthState() {

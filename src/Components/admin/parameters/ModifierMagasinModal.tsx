@@ -16,6 +16,8 @@ import {
 import CitySelect from "../../super-admin/magasin/CitySelect";
 import { currencyOptions } from "../../super-admin/magasin/storeOptions";
 import { getApiError } from "./outils";
+import { libelleLongueurTelephone, limiterTelephone, longueurMaxTelephone, longueurTelephoneValide } from "../../../telephoneLongueurs";
+import { libellesLegaux } from "../../../paysRegles";
 
 interface Props {
   open: boolean;
@@ -156,15 +158,20 @@ const ModifierMagasinModal: React.FC<Props> = ({ open, magasin, onClose, onSaved
           <Form.Item
             name="telephone"
             label="Téléphone"
+            normalize={(v?: string) => limiterTelephone(codePays, v || "")}
             rules={[
-              { pattern: /^\d{6,14}$/, message: "Chiffres uniquement" },
-              ...(codePays === "CM" ? [{ len: 9, message: "9 chiffres au Cameroun" }] : []),
+              {
+                validator: (_: unknown, v?: string) =>
+                  !v || longueurTelephoneValide(codePays, v)
+                    ? Promise.resolve()
+                    : Promise.reject(new Error(`Le numéro doit contenir ${libelleLongueurTelephone(codePays)}.`)),
+              },
             ]}
           >
             <Input
               addonBefore={paysChoisi ? `${paysChoisi.flag} ${paysChoisi.callingCode}` : "+"}
-              maxLength={codePays === "CM" ? 9 : 14}
-              onChange={(e) => form.setFieldValue("telephone", e.target.value.replace(/\D/g, ""))}
+              inputMode="numeric"
+              suffix={<span className="text-[11px] text-slate-400">{longueurMaxTelephone(codePays)} max</span>}
             />
           </Form.Item>
           <Form.Item name="site_web" label="Site web" rules={[{ type: "url", message: "Adresse complète : https://…" }]}>
@@ -182,7 +189,13 @@ const ModifierMagasinModal: React.FC<Props> = ({ open, magasin, onClose, onSaved
               showSearch
               optionFilterProp="label"
               options={countryOptions.map((c) => ({ value: c.code, label: `${c.flag} ${c.name} (${c.callingCode})` }))}
-              onChange={() => form.setFieldsValue({ ville: undefined, quartier: undefined })}
+              onChange={(code: string) =>
+                form.setFieldsValue({
+                  ville: undefined,
+                  quartier: undefined,
+                  telephone: limiterTelephone(code, form.getFieldValue("telephone") || ""),
+                })
+              }
             />
           </Form.Item>
           <Form.Item name="ville" label="Ville" rules={[{ required: true, message: "La ville est requise" }]}>
@@ -212,11 +225,11 @@ const ModifierMagasinModal: React.FC<Props> = ({ open, magasin, onClose, onSaved
 
         <h4 className="mb-3 mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Informations légales</h4>
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          <Form.Item name="numero_immatriculation" label="N° d'immatriculation">
-            <Input placeholder="Ex. : RCCM" maxLength={120} />
+          <Form.Item name="numero_immatriculation" label={libellesLegaux(codePays).immatriculationLong}>
+            <Input maxLength={120} />
           </Form.Item>
-          <Form.Item name="numero_fiscal" label="N° fiscal">
-            <Input placeholder="Ex. : NIU" maxLength={120} />
+          <Form.Item name="numero_fiscal" label={libellesLegaux(codePays).fiscalLong}>
+            <Input maxLength={120} />
           </Form.Item>
         </div>
       </Form>

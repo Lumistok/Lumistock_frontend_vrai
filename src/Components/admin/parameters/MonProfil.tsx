@@ -9,6 +9,7 @@ import type { UtilisateurConnecte } from "../../../hooks/useCompteConnecte";
 import { DetailItem, RoleTag, SectionTitle } from "./elements";
 import { carte, formatDate, formatPhone, getApiError } from "./outils";
 import { StoreStatus } from "../../super-admin/magasin/storeUi";
+import { indicatifMagasin } from "../../../devise";
 
 interface Props {
   utilisateur: UtilisateurConnecte;
@@ -47,7 +48,8 @@ const MonProfil: React.FC<Props> = ({ utilisateur, libelleRole, onSaved }) => {
     setEnvoi(true);
     try {
       const token = localStorage.getItem("access_token");
-      const r = await fetch(`${getUrlServer()}/users/${utilisateur._id}`, {
+      // Ses propres informations : route ouverte à tous les rôles (caissier et gérant compris).
+      const r = await fetch(`${getUrlServer()}/users/me`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -127,9 +129,9 @@ const MonProfil: React.FC<Props> = ({ utilisateur, libelleRole, onSaved }) => {
             <Form.Item
               name="telephone"
               label="Téléphone"
-              rules={[{ pattern: /^\+[1-9][\d\s.\-()]{6,20}$/, message: "Format international : +237 6 90 12 34 56" }]}
+              rules={[{ pattern: /^\+[1-9][\d\s.\-()]{6,20}$/, message: `Format international : ${indicatifMagasin()} suivi du numéro` }]}
             >
-              <Input placeholder="+237 6 90 12 34 56" maxLength={22} />
+              <Input placeholder={`${indicatifMagasin()} …`} maxLength={22} />
             </Form.Item>
             <Form.Item name="fonction" label="Fonction">
               <Input placeholder="Ex. : Directeur commercial" maxLength={100} />

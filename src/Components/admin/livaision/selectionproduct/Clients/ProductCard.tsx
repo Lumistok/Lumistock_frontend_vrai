@@ -1,9 +1,10 @@
 import { getConditioningId } from "../../../approvisonnement/conditioning";
 import React, { useState } from "react";
-import defaultImage from "./riz.png";
 import { useProductStore, Conditioning } from "./api/useProductStore";
 import { useDeliveryStore } from "../../newdelivery/deliveryStore";
 import { Button, Select } from "antd";
+import ImageArticle from "../../../../ImageArticle";
+import { symboleDevise } from "../../../../../devise";
 
 interface ProductCardProps {
   id: string;
@@ -196,10 +197,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="p-6 pb-4">
           <div className="flex items-start gap-4">
             <div className="relative flex-shrink-0">
-              <img
-                src={image || defaultImage}
+              <ImageArticle
+                src={image}
                 alt={title}
                 className="w-20 h-20 rounded-xl object-cover shadow-md ring-2 ring-gray-100"
+                classeVide="w-20 h-20 rounded-xl bg-purple-50 ring-2 ring-gray-100"
+                tailleIcone={30}
               />
               {maxIndividualStock < 10 && (
                 <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-semibold">
@@ -215,7 +218,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <button
                   onClick={() => removeProduct(id)}
                   className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors duration-200 flex-shrink-0"
-                  title="Supprimer le produit"
+                  title="Supprimer l'article"
                 >
                   <svg
                     className="w-5 h-5"
@@ -236,13 +239,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <div className="bg-gray-50 rounded-lg p-3">
                   <p className="text-sm text-gray-600 mb-1">Prix unitaire</p>
                   <p className="text-lg font-bold text-gray-900">
-                    {(price || 0).toLocaleString()} CFA
+                    {(price || 0).toLocaleString()} {symboleDevise()}
                   </p>
                 </div>
                 <div className="bg-gradient-to-r from-#0F172A to-pink-500 rounded-lg p-3 text-white">
                   <p className="text-sm opacity-90 mb-1">Total</p>
                   <p className="text-2xl font-bold">
-                    {(total || 0).toLocaleString()} CFA
+                    {(total || 0).toLocaleString()} {symboleDevise()}
                   </p>
                 </div>
               </div>
@@ -260,7 +263,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             onClick={() => removeProduct(id)}
             className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors duration-200"
-            title="Supprimer le produit"
+            title="Supprimer l'article"
           >
             <svg
               className="w-5 h-5"
@@ -279,10 +282,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
         <div className="flex justify-center px-4 pb-4">
           <div className="relative">
-            <img
-              src={image || defaultImage}
+            <ImageArticle
+              src={image}
               alt={title}
               className="w-24 h-24 rounded-xl object-cover shadow-md ring-2 ring-gray-100"
+              classeVide="w-24 h-24 rounded-xl bg-purple-50 ring-2 ring-gray-100"
+              tailleIcone={34}
             />
             {maxIndividualStock < 10 && (
               <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-semibold">
@@ -296,7 +301,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <div className="bg-blue-50 rounded-lg p-3">
               <p className="text-sm text-blue-600">Prix unitaire</p>
               <p className="text-base font-bold text-blue-700">
-                {(price || 0).toLocaleString()} CFA
+                {(price || 0).toLocaleString()} {symboleDevise()}
               </p>
             </div>
             <div className="bg-green-50 rounded-lg p-3">
@@ -309,7 +314,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="bg-gradient-to-r from-#0F172A to-pink-500 rounded-lg p-3 text-white">
             <p className="text-sm opacity-90">Total</p>
             <p className="text-xl font-bold">
-              {(total || 0).toLocaleString()} CFA
+              {(total || 0).toLocaleString()} {symboleDevise()}
             </p>
           </div>
         </div>
@@ -467,7 +472,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         {(
                           config.selectedConditioning.prix_conditionnement || 0
                         ).toLocaleString()}{" "}
-                        CFA
+                        {symboleDevise()}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

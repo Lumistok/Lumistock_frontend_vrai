@@ -33,6 +33,7 @@ import {
 import { getApiErrorMessage } from "./apiErrors";
 import CitySelect from "./CitySelect";
 import { currencyOptions } from "./storeOptions";
+import { libellesLegaux } from "../../../paysRegles";
 
 const { Dragger } = Upload;
 
@@ -631,7 +632,7 @@ const EditMagasin: React.FC = () => {
                           <Form.Item
                             label={
                               <span className="font-semibold text-slate-700 text-sm">
-                                N° d'immatriculation
+                                {libellesLegaux(selectedCountryCode).immatriculationLong}
                               </span>
                             }
                             name="numero_immatriculation"
@@ -647,7 +648,7 @@ const EditMagasin: React.FC = () => {
                           <Form.Item
                             label={
                               <span className="font-semibold text-slate-700 text-sm">
-                                Numéro fiscal (NIU)
+                                {libellesLegaux(selectedCountryCode).fiscalLong}
                               </span>
                             }
                             name="numero_fiscal"

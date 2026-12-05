@@ -1,10 +1,12 @@
-import React, { useState } from "react";
-import { Modal, InputNumber, Button, Space, Typography, App } from "antd";
-import { Banknote, CheckCircle, XCircle, Wallet } from "lucide-react";
-import { useTranslation } from "react-i18next";
+// Retrait d'argent du compte d'un client, en deux étapes :
+// 1. montant, moyen de paiement et motif (facultatif) → un code à 4 chiffres est
+//    envoyé par email aux administrateurs du magasin ;
+// 2. l'administrateur donne le code s'il approuve → le retrait est effectué.
+import React, { useEffect, useState } from "react";
+import { App, Button, Input, InputNumber, Modal, Select } from "antd";
+import { Banknote, CheckCircle, KeyRound, Mail, ShieldCheck, Wallet } from "lucide-react";
 import { getUrlServer } from "../../../../configServer";
-
-const { Text, Title } = Typography;
+import { symboleDevise, montantDevise } from "../../../../devise";
 
 interface Client {
   _id?: string;
@@ -20,231 +22,211 @@ interface WithdrawFromCashModalProps {
   onSuccess: () => void;
 }
 
-const WithdrawFromCashModal: React.FC<WithdrawFromCashModalProps> = ({
-  isOpen,
-  onClose,
-  client,
-  onSuccess,
-}) => {
-  const { t, i18n } = useTranslation();
-  // Messages via le contexte <App> (les fonctions statiques d'antd ne s'affichent pas sous React 19).
-  const { notification } = App.useApp();
-  const [amount, setAmount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [serverMessage, setServerMessage] = useState<string | null>(null);
+const MODES = [
+  { value: "cash", label: "Espèces" },
+  { value: "om", label: "Orange Money" },
+  { value: "momo", label: "MTN Mobile Money" },
+  { value: "bancaire", label: "Virement / banque" },
+];
 
-  const handleSubmit = async () => {
-    if (!client || amount === null || amount <= 0) {
-      notification.warning({
-        message: t("admin.customers.modals.withdrawFromCash.error"),
-        description: t("admin.customers.modals.withdrawFromCash.errorInvalid"),
-      });
-      return;
-    }
+const fmt = (n: number) => montantDevise(n || 0);
 
-    const currentCash = client.montant_en_caisse || 0;
-    if (amount > currentCash) {
-      notification.warning({
-        message: t("admin.customers.modals.withdrawFromCash.error"),
-        description: t(
-          "admin.customers.modals.withdrawFromCash.insufficientFunds",
-        ),
-      });
-      return;
-    }
+const appel = async (chemin: string, corps: object) => {
+  const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+  const r = await fetch(`${getUrlServer()}${chemin}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || data.message || `Erreur HTTP ${r.status}`);
+  return data;
+};
 
-    setLoading(true);
-    try {
-      const token =
-        localStorage.getItem("access_token") || localStorage.getItem("token");
-      const clientId = client.client_id || client._id;
+const WithdrawFromCashModal: React.FC<WithdrawFromCashModalProps> = ({ isOpen, onClose, client, onSuccess }) => {
+  const { message } = App.useApp();
+  const [etape, setEtape] = useState<"demande" | "code" | "fait">("demande");
+  const [montant, setMontant] = useState<number | null>(null);
+  const [mode, setMode] = useState("cash");
+  const [motif, setMotif] = useState("");
+  const [code, setCode] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [envoyeA, setEnvoyeA] = useState<string[]>([]);
+  const [expire, setExpire] = useState<number | null>(null);
+  const [restant, setRestant] = useState(0);
+  const [resultat, setResultat] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
 
-      const response = await fetch(
-        `${getUrlServer()}/clients/${clientId}/retirer-caisse`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ montant: amount }),
-        },
-      );
+  const solde = Number(client?.montant_en_caisse) || 0;
+  const clientId = client?.client_id || client?._id;
 
-      const data = await response.json();
+  // Compte à rebours de validité du code (10 minutes).
+  useEffect(() => {
+    if (!expire) return;
+    const tic = () => setRestant(Math.max(0, Math.round((expire - Date.now()) / 1000)));
+    tic();
+    const id = window.setInterval(tic, 1000);
+    return () => window.clearInterval(id);
+  }, [expire]);
 
-      if (!response.ok) {
-        throw new Error(
-          data.error || data.message || `Erreur HTTP: ${response.status}`,
-        );
-      }
-
-      const msg =
-        data.message ||
-        t("admin.customers.modals.withdrawFromCash.successMsg", {
-          amount: amount?.toLocaleString(
-            i18n.language === "fr" ? "fr-FR" : "en-US",
-          ),
-          name: client.nom,
-        });
-
-      setServerMessage(msg);
-      setSuccess(true);
-      onSuccess();
-    } catch (error: any) {
-      console.error("Error withdrawing from cash:", error);
-      notification.error({
-        message: t("admin.customers.add.validation.error"),
-        description:
-          error.message || t("admin.customers.modals.withdrawFromCash.error"),
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClose = () => {
-    setAmount(null);
-    setSuccess(false);
-    setServerMessage(null);
+  const fermer = () => {
+    setEtape("demande"); setMontant(null); setMode("cash"); setMotif(""); setCode("");
+    setEnvoyeA([]); setExpire(null); setResultat(null); setErreur(null);
     onClose();
   };
 
+  const demanderCode = async () => {
+    setErreur(null);
+    if (!clientId || !montant || montant <= 0) { setErreur("Indiquez le montant à retirer."); return; }
+    if (montant > solde) { setErreur(`Le client n'a que ${fmt(solde)} sur son compte.`); return; }
+    setEnvoi(true);
+    try {
+      const r = await appel(`/clients/${clientId}/retirer-caisse/code`, { montant, mode_paiement: mode, motif: motif.trim() || undefined });
+      setEnvoyeA(r.envoye_a || []);
+      setExpire(r.expire_le ? new Date(r.expire_le).getTime() : Date.now() + 600_000);
+      setCode("");
+      setEtape("code");
+      message.success("Code envoyé à l'administrateur.");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Le code n'a pas pu être envoyé.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const valider = async () => {
+    setErreur(null);
+    if (!/^\d{4}$/.test(code)) { setErreur("Saisissez les 4 chiffres du code."); return; }
+    setEnvoi(true);
+    try {
+      const r = await appel(`/clients/${clientId}/retirer-caisse`, { code });
+      setResultat(r.message || "Retrait effectué.");
+      setEtape("fait");
+      message.success(r.message || "Retrait effectué.");
+      onSuccess();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Le retrait a échoué.");
+      setCode("");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const minutes = `${Math.floor(restant / 60)}:${String(restant % 60).padStart(2, "0")}`;
+  const bouton = { style: { backgroundColor: "#3b0764", borderColor: "#3b0764" } };
+
   return (
     <Modal
-      title={
-        !success ? (
-          <Space>
-            <Banknote size={24} className="text-purple-800" />
-            <span className="text-xl text-purple-900">
-              {t("admin.customers.modals.withdrawFromCash.title")}
-            </span>
-          </Space>
-        ) : null
-      }
       open={isOpen}
-      onCancel={handleClose}
-      width={500}
-      footer={
-        success
-          ? [
-              <Button
-                key="close"
-                type="primary"
-                onClick={handleClose}
-                size="large"
-                className="bg-purple-800 hover:bg-purple-900 w-full rounded-xl"
-              >
-                {t("admin.customers.modals.edit.close") || "Fermer"}
-              </Button>,
-            ]
-          : [
-              <Button
-                key="cancel"
-                onClick={handleClose}
-                disabled={loading}
-                size="large"
-                className="rounded-xl"
-              >
-                {t("admin.customers.add.cancel")}
-              </Button>,
-              <Button
-                key="submit"
-                type="primary"
-                onClick={handleSubmit}
-                loading={loading}
-                size="large"
-                className="bg-purple-800 hover:bg-purple-900 border-none rounded-xl flex items-center justify-center gap-2"
-              >
-                {t("admin.customers.modals.withdrawFromCash.save")}
-              </Button>,
-            ]
-      }
+      onCancel={envoi ? undefined : fermer}
+      closable={!envoi}
       centered
-      closable={!loading}
-    >
-      <div className="py-4">
-        {success ? (
-          <div className="flex flex-col items-center justify-center py-8 text-center animate-in fade-in zoom-in duration-300">
-            <div className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mb-6">
-              <CheckCircle size={48} className="text-purple-600" />
-            </div>
-            <Title level={3} className="text-purple-800 mb-2">
-              {t("admin.customers.modals.withdrawFromCash.success")}
-            </Title>
-            <Text className="text-lg text-gray-600 max-w-xs mx-auto">
-              {serverMessage}
-            </Text>
+      width={500}
+      destroyOnHidden
+      title={etape !== "fait" && (
+        <span className="flex items-center gap-2 text-lg font-bold text-purple-950">
+          <Banknote size={22} /> Retirer de l'argent du compte
+        </span>
+      )}
+      footer={
+        etape === "fait" ? (
+          <Button type="primary" size="large" block onClick={fermer} {...bouton}>Fermer</Button>
+        ) : etape === "demande" ? (
+          <div className="flex justify-end gap-2">
+            <Button size="large" onClick={fermer} disabled={envoi}>Annuler</Button>
+            <Button type="primary" size="large" loading={envoi} onClick={demanderCode} icon={<Mail size={16} />} {...bouton}>
+              Envoyer le code à l'administrateur
+            </Button>
           </div>
         ) : (
-          <>
-            <div className="mb-6 p-5 bg-purple-50/50 rounded-2xl border border-purple-100 flex justify-between items-center">
-              <div>
-                <Text
-                  type="secondary"
-                  className="text-xs uppercase tracking-widest font-bold text-purple-400"
-                >
-                  {t("admin.customers.table.columns.name")}
-                </Text>
-                <div className="text-lg font-bold text-purple-900">
-                  {client?.nom}
-                </div>
-              </div>
-              <div className="text-right">
-                <Text
-                  type="secondary"
-                  className="text-xs uppercase tracking-widest font-bold text-purple-400"
-                >
-                  {t("admin.customers.details.cash")}
-                </Text>
-                <div className="text-xl font-black text-purple-800">
-                  {(client?.montant_en_caisse || 0).toLocaleString(
-                    i18n.language === "fr" ? "fr-FR" : "en-US",
-                  )}{" "}
-                  CFA
-                </div>
-              </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button size="large" onClick={() => { setEtape("demande"); setErreur(null); }} disabled={envoi}>Modifier la demande</Button>
+            <Button type="primary" size="large" loading={envoi} onClick={valider} disabled={restant === 0}
+              icon={<ShieldCheck size={16} />} {...bouton}>
+              Valider le retrait
+            </Button>
+          </div>
+        )
+      }
+    >
+      {etape === "fait" ? (
+        <div className="flex flex-col items-center py-6 text-center">
+          <span className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50"><CheckCircle size={46} className="text-emerald-600" /></span>
+          <p className="text-xl font-bold text-purple-950">Retrait effectué</p>
+          <p className="mt-1 text-slate-600">{resultat}</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 py-2">
+          {/* Client et solde */}
+          <div className="flex items-center justify-between rounded-2xl border border-purple-100 bg-purple-50/50 p-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Client</p>
+              <p className="truncate text-lg font-bold text-purple-950">{client?.nom}</p>
             </div>
+            <div className="text-right">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Sur son compte</p>
+              <p className="text-xl font-black text-purple-900">{fmt(solde)}</p>
+            </div>
+          </div>
 
-            <div className="space-y-3 px-1">
-              <label className="flex items-center gap-2 text-base font-semibold text-purple-700">
-                <Wallet size={18} className="text-purple-400" />
-                {t("admin.customers.modals.withdrawFromCash.amount")} (CFA)
+          {etape === "demande" ? (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="flex items-center gap-2 text-sm font-semibold text-purple-900"><Wallet size={16} /> Montant à retirer <span className="text-red-500">*</span></span>
+                <InputNumber<number> size="large" className="!w-full" min={1} max={solde || undefined} value={montant} autoFocus
+                  onChange={(v) => setMontant(v)} addonAfter={symboleDevise()}
+                  formatter={(v) => `${v ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
+                  parser={(v) => Number((v ?? "").replace(/\s/g, "")) as number} />
+                {solde > 0 && (
+                  <button type="button" onClick={() => setMontant(solde)} className="self-start text-xs font-semibold text-purple-800 hover:underline">
+                    Tout retirer ({fmt(solde)})
+                  </button>
+                )}
               </label>
-              <InputNumber
-                className="w-full h-14 flex items-center text-2xl font-bold rounded-xl border-purple-200 focus:border-purple-500"
-                style={{ width: "100%" }}
-                size="large"
-                placeholder="0"
-                value={amount}
-                onChange={(val) => setAmount(val)}
-                formatter={(value) =>
-                  `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")
-                }
-                parser={(value) =>
-                  value!.replace(/\s?|CFA/g, "") as unknown as number
-                }
-                min={1}
-                max={client?.montant_en_caisse || undefined}
-                autoFocus
-              />
-              <div className="flex items-start gap-2 p-3 bg-purple-50 rounded-lg border border-purple-100">
-                <XCircle size={16} className="text-purple-500 mt-0.5" />
-                <Text
-                  type="secondary"
-                  className="text-xs text-purple-700 leading-tight"
-                >
-                  {t(
-                    "admin.customers.modals.withdrawFromCash.confirmDeleteMessage",
-                    "Attention : Ce montant sera définitivement déduit du solde en caisse du client.",
-                  )}
-                </Text>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-purple-900">Moyen de paiement</span>
+                <Select size="large" value={mode} onChange={setMode} options={MODES} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-purple-900">Motif <span className="font-normal text-slate-400">(facultatif)</span></span>
+                <Input.TextArea value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={300} showCount
+                  autoSize={{ minRows: 2, maxRows: 4 }} placeholder="Ex. Le client récupère son avance" />
+              </label>
+              <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200">
+                <KeyRound size={15} className="mt-0.5 shrink-0" />
+                Par sécurité, un code à 4 chiffres est envoyé par email à l'administrateur du magasin. Le retrait n'a lieu
+                qu'avec ce code.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="rounded-2xl bg-slate-50 p-4 text-sm ring-1 ring-slate-100">
+                <div className="flex justify-between"><span className="text-slate-500">Montant</span><span className="font-bold text-slate-900">{fmt(montant || 0)}</span></div>
+                <div className="mt-1 flex justify-between"><span className="text-slate-500">Moyen</span><span className="font-semibold">{MODES.find((m) => m.value === mode)?.label}</span></div>
+                {motif.trim() && <div className="mt-1 flex justify-between gap-3"><span className="text-slate-500">Motif</span><span className="text-right">{motif.trim()}</span></div>}
               </div>
-            </div>
-          </>
-        )}
-      </div>
+              <div className="rounded-2xl border border-purple-100 p-4 text-center">
+                <p className="text-sm text-slate-600">
+                  Code envoyé à {envoyeA.length ? envoyeA.join(", ") : "l'administrateur"}. Demandez-lui les 4 chiffres.
+                </p>
+                <div className="mt-4 flex justify-center">
+                  <Input.OTP length={4} size="large" value={code} onChange={setCode} disabled={restant === 0 || envoi}
+                    formatter={(v) => v.replace(/\D/g, "")} />
+                </div>
+                <p className={`mt-3 text-xs ${restant === 0 ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                  {restant === 0 ? "Code expiré : modifiez la demande pour en recevoir un nouveau." : `Valable encore ${minutes}`}
+                </p>
+                <button type="button" onClick={demanderCode} disabled={envoi}
+                  className="mt-2 text-xs font-semibold text-purple-800 hover:underline disabled:opacity-50">
+                  Renvoyer un nouveau code
+                </button>
+              </div>
+            </>
+          )}
+
+          {erreur && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}
+        </div>
+      )}
     </Modal>
   );
 };
