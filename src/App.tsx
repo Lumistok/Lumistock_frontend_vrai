@@ -92,8 +92,6 @@ const VersSite = () => {
   return null;
 };
 
-/** Ancienne adresse de la fiche d'un article du gérant : la fiche s'ouvre
- * désormais dans la page « Mon stock ». */
 const VersFicheArticle = () => {
   const { id } = useParams();
   return (
@@ -141,9 +139,7 @@ const App = () => {
             borderRadius: 8,
             controlHeight: 40,
           },
-          // Couleurs de sélection fixées : antd les dérive de colorPrimary, et
-          // à partir du bleu nuit par défaut il obtient un gris-violet foncé
-          // qui rend illisibles les lignes cochées et les options choisies.
+
           Table: {
             rowSelectedBg: "#F5F3FF",
             rowSelectedHoverBg: "#EDE9FE",
@@ -393,7 +389,6 @@ const App = () => {
               </Route>
             </Route>
 
-            {/* Catch-all */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </Router>
