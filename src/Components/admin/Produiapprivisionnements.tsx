@@ -255,7 +255,9 @@ const Produiapprivisionnements: React.FC = () => {
           if (resFourn.ok) {
             setFournisseurs(await resFourn.json());
           }
-        } catch (e) {}
+        } catch {
+          // fournisseurs facultatifs : la liste reste vide
+        }
 
         await fetchProducts(token);
 

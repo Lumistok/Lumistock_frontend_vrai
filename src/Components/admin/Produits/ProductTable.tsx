@@ -193,7 +193,9 @@ const ProductTable: React.FC<ProductTableProps> = ({
             );
             setPreviousFournisseur(fRes.data);
             form.setFieldsValue({ fournisseur_id: fRes.data._id });
-          } catch (_) {}
+          } catch {
+            // fournisseur précédent introuvable : champ laissé vide
+          }
         }
       }
     } catch (err) {

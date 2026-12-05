@@ -68,7 +68,7 @@ export const PaymentStatusSection: React.FC = () => {
 
     const totalPaid = newPaiements.reduce((sum: number, p: { montant: number }) => sum + p.montant, 0);
     // Only update advance if it changed
-    useDeliveryStore.getState().montant_paye !== totalPaid && setAdvance(totalPaid);
+    if (useDeliveryStore.getState().montant_paye !== totalPaid) setAdvance(totalPaid);
   }, [selectedMethods, paymentAmounts, setPaiementsStore, setAdvance, defaultPaiements]);
 
   useEffect(() => {
