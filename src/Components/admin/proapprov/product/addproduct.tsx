@@ -311,7 +311,7 @@ const AddProduct: React.FC = () => {
       );
       form.setFieldsValue({ code_barre: response.data.code_barre });
       msg.success(t("admin.dashboard.success"));
-    } catch (err) {
+    } catch {
       msg.error(t("admin.dashboard.error"));
     }
   };

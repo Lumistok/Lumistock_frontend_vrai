@@ -15,12 +15,12 @@ import StatusToggle from "../../super-admin/users.tsx/components/StatusToggle";
 import { Segment } from "../../dashboard/ui";
 import { Drapeau, NumeroAvecDrapeau, nomPays } from "../livaision/livraisonfinal/TelephoneInternational";
 import FormulaireMembre from "./FormulaireMembre";
-import type { FormMembre, Membre } from "./equipe";
+import type { FormMembre, Membre } from "./equipeApi";
 import useCompteConnecte from "../../../hooks/useCompteConnecte";
 import { reinitialiserMembre } from "../../../services/deuxFacteurs";
 import {
   ROLES, apiEquipe, corpsDepuisForm, dateCreation, formDepuisMembre, messageErreur, nomComplet, roleDe, verifierForm,
-} from "./equipe";
+} from "./equipeApi";
 
 const PURPLE_950 = "#3b0764";
 const PAR_PAGE = 12;

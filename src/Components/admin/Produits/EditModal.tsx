@@ -282,7 +282,7 @@ const EditProduct: React.FC = () => {
       );
       form.setFieldsValue({ code_barre: response.data.code_barre });
       msg.success("Succès");
-    } catch (err) {
+    } catch {
       msg.error("Erreur");
     }
   };
