@@ -61,6 +61,7 @@ import EnveloppePlateforme from "./Modules/Plateforme/EnveloppePlateforme";
 import JournalAudit from "./Components/super-admin/plateforme/JournalAudit";
 import PagePlateforme from "./Components/super-admin/plateforme/PagePlateforme";
 import PageAbonnements from "./Components/super-admin/plateforme/PageAbonnements";
+import { ROUTES_FACTURATION, RetourPaiement } from "./Modules/Facturation/routes";
 
 import { ConfigProvider, App as AntdApp } from "antd";
 import type { Locale } from "antd/es/locale";
@@ -199,6 +200,9 @@ const App = () => {
               }
             />
 
+            {/* Retour de la page de paiement d'une recharge : vers Facturation, Crédit. */}
+            <Route path="/dashboard/billing/credit" element={<RetourPaiement />} />
+
             {/* ---------- Routes protégées ---------- */}
             <Route
               path="/dashboard"
@@ -323,6 +327,7 @@ const App = () => {
               <Route path="caisses/:id" element={<FicheCaissier />} />
               <Route path="messages" element={<Messagerie />} />
               <Route path="support" element={<SupportAdmin />} />
+              {ROUTES_FACTURATION}
             </Route>
 
             {/* Caisse (rôle caissier) */}
