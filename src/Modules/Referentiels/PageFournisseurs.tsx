@@ -1,7 +1,7 @@
 // Articles › Fournisseurs : liste des fournisseurs du magasin, avec le nombre
 // de produits qu'ils fournissent ; création, modification et suppression.
 import React, { useState } from "react";
-import { App, Button, ConfigProvider, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
+import { App, Button, ConfigProvider, Form, Grid, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
 import type { CountryCode } from "libphonenumber-js";
 import type { ColumnsType } from "antd/es/table";
 import { Pencil, Plus, Trash2, Truck } from "lucide-react";
@@ -127,6 +127,9 @@ const PageFournisseurs: React.FC = () => {
     }
   };
 
+  // Sous 768 px les colonnes secondaires passent sous le nom : pas de défilement horizontal.
+  const grandEcran = Grid.useBreakpoint().md;
+
   const colonnes: ColumnsType<Fournisseur> = [
     {
       title: "Fournisseur",
@@ -137,9 +140,15 @@ const PageFournisseurs: React.FC = () => {
         <div className="flex items-center gap-3">
           {/* Même avatar que les utilisateurs : initiales, couleur du nom, e-mail au survol. */}
           <AvatarWithPopover name={nom} email={f.email} size={36} />
-          <div className="min-w-0">
+          <div className="min-w-0 break-words">
             <div className="font-semibold text-slate-800">{nom}</div>
             {f.adresse && <div className="text-xs text-slate-400">{f.adresse}</div>}
+            <div className="text-xs text-slate-500 break-all md:hidden">
+              {f.telephone && <div>{f.telephone}</div>}
+              {f.email && <div>{f.email}</div>}
+              <div className="break-normal">{[f.ville, f.pays].filter(Boolean).join(", ")}</div>
+              <div className="break-normal font-medium text-slate-600">{f.nb_produits} article(s)</div>
+            </div>
           </div>
         </div>
       ),
@@ -147,6 +156,7 @@ const PageFournisseurs: React.FC = () => {
     {
       title: "Contact",
       key: "contact",
+      responsive: ["md"],
       render: (_, f) =>
         f.telephone || f.email ? (
           <div className="text-sm">
@@ -160,11 +170,13 @@ const PageFournisseurs: React.FC = () => {
     {
       title: "Ville",
       key: "lieu",
+      responsive: ["md"],
       render: (_, f) => [f.ville, f.pays].filter(Boolean).join(", ") || <span className="text-slate-300">—</span>,
     },
     {
       title: "Articles",
       dataIndex: "nb_produits",
+      responsive: ["md"],
       align: "center",
       sorter: (a, b) => a.nb_produits - b.nb_produits,
       render: (n: number) => <Tag color={n ? "purple" : "default"}>{n}</Tag>,
@@ -182,7 +194,7 @@ const PageFournisseurs: React.FC = () => {
             key: "actions",
             align: "right" as const,
             render: (_: unknown, f: Fournisseur) => (
-              <div className="flex justify-end gap-1">
+              <div className="flex flex-col items-end gap-1 md:flex-row md:justify-end">
                 <Tooltip title="Modifier">
                   <Button type="text" icon={<Pencil size={16} />} onClick={() => ouvrir(f)} aria-label="Modifier" />
                 </Tooltip>
@@ -256,7 +268,8 @@ const PageFournisseurs: React.FC = () => {
                 pageSizeOptions: [10, 20, 50, 100],
                 showTotal: (total, [debut, fin]) => `${debut}-${fin} sur ${total} fournisseurs`,
               }}
-              scroll={{ x: 640 }}
+              scroll={grandEcran ? { x: 640 } : undefined}
+              size={grandEcran ? undefined : "small"}
               locale={{ emptyText: q ? "Aucun fournisseur ne correspond à la recherche." : "Aucun fournisseur pour l'instant." }}
             />
           )}

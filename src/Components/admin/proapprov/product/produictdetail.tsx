@@ -17,6 +17,7 @@ import {
   Divider,
   Empty,
   Space,
+  Grid,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -116,6 +117,8 @@ const ProductDetailAdmin: React.FC = () => {
   const { estAdmin } = useCompteConnecte();
   const { data: valorisation } = useValorisation(id, estAdmin);
 
+  // Téléphone : libellé au-dessus de la valeur, pour que le tableau tienne dans l'écran.
+  const grandEcran = Grid.useBreakpoint().sm;
   const [produit, setProduit] = useState<Produit | null>(null);
   const [magasin, setMagasin] = useState<Magasin | null>(null);
   const [categorie, setCategorie] = useState<Categorie | null>(null);
@@ -437,19 +440,22 @@ const ProductDetailAdmin: React.FC = () => {
               <Card className="border-0 h-full shadow-sm">
                 <Tabs
                   defaultActiveKey="1"
-                  size="large"
+                  size={grandEcran ? "large" : "middle"}
+                  tabBarGutter={grandEcran ? undefined : 14}
                   items={[
                     {
                       key: "1",
                       label: (
                         <span>
-                          <InfoCircleOutlined /> Détails de l'article
+                          <InfoCircleOutlined /> {grandEcran ? "Détails de l'article" : "Détails"}
                         </span>
                       ),
                       children: (
                         <div className="py-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                           <Descriptions
                             bordered
+                            layout={grandEcran ? "horizontal" : "vertical"}
+                            className={grandEcran ? undefined : "break-words"}
                             column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }}
                           >
                             <Descriptions.Item label={<><BarcodeOutlined /> Code / ID</>}>
@@ -541,7 +547,7 @@ const ProductDetailAdmin: React.FC = () => {
                       key: "2",
                       label: (
                         <span>
-                          <HistoryOutlined /> Historique des stocks
+                          <HistoryOutlined /> {grandEcran ? "Historique des stocks" : "Historique"}
                         </span>
                       ),
                       children: (
