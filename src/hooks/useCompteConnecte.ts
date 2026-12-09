@@ -8,6 +8,7 @@
 // modification, et la déconnexion (changement de token) le vide.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { getUrlServer } from "../configServer";
+import { enregistrerNettoyageCompte } from "../Modules/Authentification/services/donneesCompte";
 
 export type Role = "staff" | "admin" | "manager" | "gerant" | "livreur" | "caissier";
 
@@ -97,7 +98,8 @@ interface Etat {
   erreur: string | null;
 }
 
-let etat: Etat = { utilisateur: null, magasin: null, permissions: [], chargement: false, erreur: null };
+const ETAT_VIDE: Etat = { utilisateur: null, magasin: null, permissions: [], chargement: false, erreur: null };
+let etat: Etat = { ...ETAT_VIDE };
 let tokenCharge: string | null = null;
 let enCours: Promise<void> | null = null;
 const abonnes = new Set<() => void>();
@@ -106,6 +108,14 @@ const publier = (partiel: Partial<Etat>) => {
   etat = { ...etat, ...partiel };
   abonnes.forEach((f) => f());
 };
+
+// Déconnexion ou autre compte : la fiche, le magasin et les droits du compte
+// précédent ne servent plus (et un chargement en cours ne les republie pas).
+enregistrerNettoyageCompte(() => {
+  tokenCharge = null;
+  enCours = null;
+  if (etat.utilisateur || etat.magasin || etat.permissions.length || etat.chargement || etat.erreur) publier(ETAT_VIDE);
+});
 
 const lireJson = async (url: string, token: string) => {
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
@@ -135,6 +145,7 @@ const charger = (force = false): Promise<void> => {
       // Le caissier n'a accès qu'à sa caisse : pas de fiche magasin pour lui.
       if (utilisateur.role !== "staff" && utilisateur.role !== "caissier") {
         const data = await lireJson(`${getUrlServer()}/magasin/`, token);
+        if (tokenCharge !== token) return; // compte déconnecté ou changé pendant le chargement
         magasin = data?.magasin || null;
         if (magasin) {
           // Garde l'en-tête de l'application à jour (nom et logo du magasin).
@@ -142,8 +153,10 @@ const charger = (force = false): Promise<void> => {
           localStorage.setItem("logo_magasin", magasin.logo || "");
         }
       }
+      if (tokenCharge !== token) return;
       publier({ utilisateur, magasin, permissions: droits?.permissions || [], chargement: false, erreur: null });
     } catch (e) {
+      if (tokenCharge !== token) return;
       publier({ chargement: false, erreur: e instanceof Error ? e.message : "Une erreur est survenue." });
     } finally {
       enCours = null;

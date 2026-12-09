@@ -6,6 +6,7 @@ import { Conditioning } from '../../../index/NewDeliveryadmin';
 import { persist } from 'zustand/middleware'
 import { getConditioningId } from '../../../../approvisonnement/conditioning'
 import { stockVendable } from '../../../venteRole'
+import { enregistrerNettoyageCompte } from '../../../../../../Modules/Authentification/services/donneesCompte'
 
 const API_URL = getUrlServer()
 
@@ -370,5 +371,11 @@ export const useProductSelection = () => {
     syncSelectedProductsWithIds,
   }
 }
+
+// Panier du magasin précédent : vidé à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { selectedProducts, totalAmount } = useProductStore.getState()
+  if (selectedProducts.length || totalAmount) useProductStore.setState({ selectedProducts: [], totalAmount: 0 })
+})
 
 export type { Conditioning }
