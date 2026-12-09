@@ -3,7 +3,7 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import { Alert, Button, Skeleton } from "antd";
 import { CreditCard, FileText, ReceiptText, Settings2, Wallet } from "lucide-react";
-import { EnteteRapport } from "../Reports/ReportUi";
+import { EnteteRapport, PURPLE_950 } from "../Reports/ReportUi";
 import { useBt } from "./useBt";
 
 export const BASE_FACTURATION = "/admin/dashboard/facturation";
@@ -40,9 +40,10 @@ const NavFacturation: React.FC = () => {
           to={`${BASE_FACTURATION}/${l.chemin}`}
           className={({ isActive }) =>
             `flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-              isActive ? "border-purple-950 bg-purple-950 !text-white" : "border-slate-200 !text-slate-600 hover:bg-slate-50"
+              isActive ? "!text-white" : "border-slate-200 !text-slate-600 hover:bg-slate-50"
             }`
           }
+          style={({ isActive }) => (isActive ? { backgroundColor: PURPLE_950, borderColor: PURPLE_950 } : undefined)}
         >
           {l.icone}
           {l.libelle}
