@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { Conditioning } from '../index/NewDeliveryadmin';
 import { getConditioningId } from '../../approvisonnement/conditioning';
 import type { Reduction } from '../selectionproduct/Clients/reductions';
+import { enregistrerNettoyageCompte } from '../../../../Modules/Authentification/services/donneesCompte';
 
 interface Payment {
   methode: string
@@ -277,5 +278,11 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
       lignesFigees: null,
     }),
 }))
+
+// Vente en cours du magasin précédent : vidée à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { clientId, products } = useDeliveryStore.getState();
+  if (clientId || products.length) useDeliveryStore.getState().clearDelivery();
+});
 
 export type { Conditioning }

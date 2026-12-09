@@ -4,8 +4,7 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { jwtDecode } from "jwt-decode";
 import { getUrlServer } from "../../../configServer";
-import { oublierDeviseMagasin } from "../../../devise";
-import { oublierTvaMagasin } from "../../../Components/admin/livaision/selectionproduct/Clients/tva";
+import { effacerDonneesCompte } from "./donneesCompte";
 
 // Clés liées à la session. La déconnexion n'efface que celles-ci : la langue
 // et le thème choisis par l'utilisateur sont conservés.
@@ -28,8 +27,8 @@ const MARGE_RENOUVELLEMENT = 120;
 
 export const effacerSession = () => {
   CLES_SESSION.forEach((cle) => localStorage.removeItem(cle));
-  oublierDeviseMagasin();
-  oublierTvaMagasin();
+  // Panier, cache des requêtes, monnaie, TVA... du magasin qui se déconnecte.
+  effacerDonneesCompte();
 };
 
 /** Secondes avant expiration d'un token (négatif s'il est expiré). */

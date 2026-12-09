@@ -4,6 +4,7 @@ import { getUrlServer } from './../../../configServer'
 import { Conditioning } from './../../../Modules/Delivery/NewDelivery'
 import { useQueryClient } from '@tanstack/react-query'
 import { getConditioningId } from '../../admin/approvisonnement/conditioning';
+import { enregistrerNettoyageCompte } from '../../../Modules/Authentification/services/donneesCompte'
 
 const API_URL = getUrlServer()
 
@@ -327,5 +328,11 @@ export const useProductSelection = () => {
     addSelectedProductsFromIds,
   }
 }
+
+// Panier du magasin précédent : vidé à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { selectedProducts, totalAmount } = useProductStore.getState()
+  if (selectedProducts.length || totalAmount) useProductStore.setState({ selectedProducts: [], totalAmount: 0 })
+})
 
 export type { Conditioning }

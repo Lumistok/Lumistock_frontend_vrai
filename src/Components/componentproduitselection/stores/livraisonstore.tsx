@@ -1,5 +1,6 @@
 // src/stores/livraisonstore.tsx
 import { create } from 'zustand';
+import { enregistrerNettoyageCompte } from '../../../Modules/Authentification/services/donneesCompte';
 
 export interface ProduitLivraison {
   id: string;
@@ -90,5 +91,8 @@ export const useLivraisonStore = create<LivraisonStore>((set) => ({
   }))
 }));
 
-
-
+// Vente en cours du magasin précédent : vidée à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { produits, clientId } = useLivraisonStore.getState();
+  if (produits.length || clientId) useLivraisonStore.getState().viderProduits();
+});

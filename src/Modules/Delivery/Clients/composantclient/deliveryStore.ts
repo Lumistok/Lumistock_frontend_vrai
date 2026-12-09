@@ -2,6 +2,7 @@ import type { LigneFigee } from '../../../../Components/admin/livaision/livraiso
 import { create } from 'zustand'
 import { Conditioning } from './../../NewDelivery'
 import { getConditioningId } from '../../../../Components/admin/approvisonnement/conditioning';
+import { enregistrerNettoyageCompte } from '../../../Authentification/services/donneesCompte'
 
 interface Payment {
   methode: string
@@ -257,5 +258,11 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
       lignesFigees: null,
     }),
 }))
+
+// Vente en cours du magasin précédent : vidée à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { clientId, products } = useDeliveryStore.getState()
+  if (clientId || products.length) useDeliveryStore.getState().clearDelivery()
+})
 
 export type { Conditioning }

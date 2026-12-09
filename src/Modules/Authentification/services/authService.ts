@@ -3,8 +3,8 @@ import { UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-
 import axios from 'axios';
 import { getUrlServer } from './../../../configServer';
 import { deconnecter, effacerSession } from './session';
-import { chargerDeviseMagasin, oublierDeviseMagasin } from '../../../devise';
-import { oublierTvaMagasin } from '../../../Components/admin/livaision/selectionproduct/Clients/tva';
+import { chargerDeviseMagasin } from '../../../devise';
+import { ouvrirDonneesCompte } from './donneesCompte';
 
 // Configuration Axios
 const api = axios.create({
@@ -54,12 +54,10 @@ class AuthManager {
     magasin_id?: string;
     id?: string;
   }) {
-    // Autre magasin que la session précédente : son pays, sa monnaie et sa TVA
-    // ne doivent pas être repris (ex. Cameroun proposé dans un magasin en France).
-    if ((localStorage.getItem('magasin_id') || '') !== (data.magasin_id || '')) {
-      oublierDeviseMagasin();
-      oublierTvaMagasin();
-    }
+    // Autre compte que la session précédente : son panier, son cache, son pays,
+    // sa monnaie et sa TVA ne doivent pas être repris (ex. Cameroun proposé
+    // dans un magasin en France).
+    ouvrirDonneesCompte(data);
     localStorage.setItem('access_token', data.access_token);
 
     if (data.refresh_token) {
