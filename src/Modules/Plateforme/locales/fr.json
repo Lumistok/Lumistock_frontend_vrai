@@ -1,0 +1,281 @@
+{
+  "commun": {
+    "active": "Activé",
+    "inactive": "Désactivé",
+    "actualiser": "Actualiser",
+    "annuler": "Annuler",
+    "annulerModifs": "Annuler les modifications",
+    "copie": "Copié",
+    "copier": "Copier",
+    "enregistrer": "Enregistrer",
+    "erreurChargement": "Impossible de charger les données.",
+    "modifier": "Modifier",
+    "non": "Non",
+    "oui": "Oui",
+    "reessayer": "Réessayer",
+    "reinitialiser": "Réinitialiser"
+  },
+  "nav": {
+    "audit": "Journal d’audit",
+    "plateforme": "Plateforme",
+    "abonnements": "Abonnements"
+  },
+  "roles": {
+    "staff": "Staff Lumistok",
+    "admin": "Administrateur",
+    "manager": "Manager",
+    "gerant": "Gérant",
+    "livreur": "Gérant",
+    "caissier": "Caissier",
+    "systeme": "Système"
+  },
+  "valid": {
+    "requis": "Champ obligatoire.",
+    "tropLong": "{{max}} caractères au maximum.",
+    "entier": "Entier entre 0 et {{max}}.",
+    "prix": "Prix entre 0 et {{max}} USD.",
+    "annuelInferieur": "Le prix annuel ne peut pas être inférieur au prix mensuel.",
+    "annonceVide": "Écrivez le texte de l’annonce pour l’activer.",
+    "montantNul": "Le montant ne peut pas être zéro.",
+    "montantMax": "Montant limité à {{max}} USD par ajustement.",
+    "motifCourt": "Précisez le motif ({{min}} caractères au minimum)."
+  },
+  "garde": {
+    "titre": "Quitter sans enregistrer ?",
+    "texte": "Vos modifications ne sont pas enregistrées. Si vous quittez cette page, elles seront perdues.",
+    "quitter": "Quitter sans enregistrer",
+    "rester": "Rester sur la page"
+  },
+  "annonce": {
+    "fermer": "Fermer l’annonce"
+  },
+  "maintenance": {
+    "titre": "Lumistok est en maintenance",
+    "messageDefaut": "Nous améliorons Lumistok. Le service sera de retour très bientôt.",
+    "donnees": "Vous restez connecté et vos données sont conservées. Cette page se met à jour toute seule.",
+    "reessayer": "Réessayer maintenant",
+    "verification": "Vérification en cours...",
+    "toujours": "Toujours en maintenance.",
+    "prochaine": "Nouvelle vérification automatique dans {{secondes}} s.",
+    "bandeauStaff": "Le mode maintenance est actif : tous les utilisateurs hors staff sont bloqués.",
+    "lienReglages": "Ouvrir les réglages",
+    "bandeauConnexion": "Lumistok est en maintenance. Seuls les comptes du staff peuvent se connecter pour le moment."
+  },
+  "support": {
+    "region": "Session de support",
+    "bandeau": "Vous êtes connecté en tant que {{nom}} ({{magasin}}). Session de support, 30 min.",
+    "bandeauSansMagasin": "Vous êtes connecté en tant que {{nom}}. Session de support, 30 min.",
+    "reste": "Reste {{temps}}",
+    "quitter": "Quitter",
+    "quitterEnCours": "Retour en cours...",
+    "termine": "La session de support est terminée.",
+    "termineTitre": "Session de support terminée",
+    "termineTexte": "Les 30 minutes sont écoulées. Revenez à votre espace staff pour continuer.",
+    "termineSansStaff": "Les 30 minutes sont écoulées. Reconnectez-vous avec votre compte staff.",
+    "retourStaff": "Retour au tableau de bord staff",
+    "versConnexion": "Aller à la connexion",
+    "lectureSeule": "Action non disponible pendant une session de support.",
+    "action": "Se connecter en tant que",
+    "confirmTitre": "Se connecter en tant que cet utilisateur ?",
+    "confirmIntro": "Vous verrez Lumistok exactement comme cet utilisateur le voit.",
+    "point1": "La session est en lecture seule pour les actions sensibles : paiements, mot de passe, double authentification, facturation, suppression d’utilisateurs, changement d’e-mail.",
+    "point2": "Elle dure 30 minutes, puis se termine automatiquement.",
+    "point3": "Le début et la fin de la session sont inscrits au journal d’audit.",
+    "point4": "Un bandeau rouge reste affiché ; « Quitter » vous ramène à votre session staff.",
+    "confirmer": "Se connecter",
+    "erreur": "Impossible d’ouvrir la session de support."
+  },
+  "audit": {
+    "titre": "Journal d’audit",
+    "description": "Qui a fait quoi, sur quoi et quand. Le journal ne peut être ni modifié ni supprimé.",
+    "exporter": "Exporter en CSV",
+    "exportEchec": "L’export a échoué.",
+    "recherche": "Rechercher (acteur, cible, détails)",
+    "filtreAction": "Action",
+    "filtreMagasin": "Magasin",
+    "filtreActeur": "Acteur",
+    "du": "Du",
+    "au": "Au",
+    "colDate": "Date",
+    "colActeur": "Acteur",
+    "colAction": "Action",
+    "colCible": "Cible",
+    "colMagasin": "Magasin",
+    "colIp": "Adresse IP",
+    "voir": "Voir le détail",
+    "systeme": "Système",
+    "vide": "Aucune entrée ne correspond aux filtres.",
+    "total": "{{nombre}} entrées",
+    "details": "Détails",
+    "aucunDetail": "Aucun détail enregistré pour cette entrée.",
+    "identifiant": "Identifiant",
+    "actions": {
+      "store": {
+        "create": "Magasin créé",
+        "update": "Magasin modifié",
+        "licence": "Licence du magasin modifiée",
+        "activate": "Magasin activé",
+        "deactivate": "Magasin désactivé",
+        "archive": "Magasin archivé",
+        "delete": "Magasin supprimé"
+      },
+      "user": {
+        "create": "Utilisateur créé",
+        "activate": "Utilisateur activé",
+        "deactivate": "Utilisateur désactivé",
+        "delete": "Utilisateur supprimé",
+        "2fa_reset": "Double authentification réinitialisée"
+      },
+      "staff": {
+        "create": "Membre du staff créé"
+      },
+      "settings": {
+        "update": "Réglages de la plateforme modifiés"
+      },
+      "impersonation": {
+        "start": "Début d’une session de support",
+        "end": "Fin d’une session de support"
+      },
+      "credit": {
+        "adjustment": "Ajustement de crédit"
+      },
+      "plan": {
+        "update": "Forfait modifié"
+      },
+      "subscription": {
+        "subscribe": "Abonnement souscrit",
+        "upgrade": "Abonnement amélioré",
+        "cancel": "Abonnement annulé",
+        "resume": "Abonnement repris",
+        "auto_renew": "Renouvellement automatique modifié",
+        "renewal_failed": "Échec du renouvellement",
+        "expired": "Abonnement expiré"
+      },
+      "topup": {
+        "completed": "Recharge de crédit terminée",
+        "review": "Recharge à vérifier"
+      }
+    }
+  },
+  "reglages": {
+    "titre": "Plateforme",
+    "description": "Maintenance, limites par défaut, annonce et blocage à l’expiration. Les changements sont inscrits au journal d’audit.",
+    "maintenanceTitre": "Mode maintenance",
+    "maintenanceDescription": "Bloque l’application pour tous les utilisateurs hors staff.",
+    "maintenanceAlerte": "Une fois enregistré, tous les utilisateurs hors staff sont bloqués immédiatement et voient l’écran de maintenance.",
+    "maintenanceMessage": "Message affiché aux utilisateurs",
+    "maintenanceMessageAide": "Laissez vide pour utiliser le message par défaut.",
+    "maintenanceMessagePlaceholder": "Ex. Mise à jour en cours, retour prévu à 14 h.",
+    "licenceTitre": "Limites de licence par défaut",
+    "licenceDescription": "Appliquées aux nouveaux magasins quand le créateur n’a pas fixé de limites.",
+    "maxManagers": "Managers",
+    "maxLivreurs": "Gérants",
+    "maxCaissiers": "Caissiers",
+    "annonceTitre": "Annonce",
+    "annonceDescription": "Bandeau affiché en haut de l’application aux utilisateurs des magasins.",
+    "annonceNiveau": "Niveau",
+    "niveauInfo": "Information",
+    "niveauWarning": "Avertissement",
+    "annonceTexte": "Texte de l’annonce",
+    "annonceTextePlaceholder": "Ex. Une coupure de 10 minutes est prévue ce soir à 22 h.",
+    "apercu": "Aperçu du bandeau",
+    "apercuVide": "Saisissez un texte pour voir le bandeau.",
+    "apercuInactive": "L’annonce est désactivée : les utilisateurs ne la voient pas.",
+    "abonnementTitre": "Blocage à l’expiration de l’abonnement",
+    "abonnementDescription": "Désactivé par défaut : un abonnement expiré n’empêche pas d’utiliser Lumistok.",
+    "abonnementAlerte": "Attention : une fois activé, un magasin dont l’abonnement est expiré ne pourra plus utiliser Lumistok tant qu’il n’aura pas renouvelé. Vérifiez les abonnements avant d’activer.",
+    "aJour": "Aucune modification en attente.",
+    "nonEnregistre": "Modifications non enregistrées",
+    "enregistre": "Réglages enregistrés.",
+    "echec": "Impossible d’enregistrer les réglages.",
+    "confirmeMaintenanceTitre": "Activer le mode maintenance ?",
+    "confirmeMaintenanceTexte": "Tous les utilisateurs hors staff seront bloqués immédiatement : ils verront l’écran de maintenance et ne pourront plus travailler tant qu’il restera actif. Les comptes du staff ne sont pas touchés.",
+    "confirmeMaintenanceOk": "Activer la maintenance",
+    "confirmeAbonnementTitre": "Bloquer les abonnements expirés ?",
+    "confirmeAbonnementTexte": "Les magasins dont l’abonnement est expiré ne pourront plus utiliser Lumistok tant qu’ils n’auront pas renouvelé.",
+    "confirmeAbonnementOk": "Activer le blocage"
+  },
+  "onglets": {
+    "forfaits": "Forfaits",
+    "abonnements": "Abonnements",
+    "credit": "Crédit",
+    "verifier": "À vérifier"
+  },
+  "forfaits": {
+    "aide": "Prix en dollars US par mois et par an. Les magasins voient aussi une estimation en FCFA.",
+    "actif": "Actif",
+    "inactif": "Inactif",
+    "prixMensuel": "Prix mensuel",
+    "prixAnnuel": "Prix annuel",
+    "caissiers": "Caissiers autorisés",
+    "caissiersAide": "Les limites de managers et de gérants restent celles de la licence du magasin.",
+    "nom": "Nom du forfait",
+    "modifierTitre": "Modifier le forfait {{nom}}",
+    "appliquerAnnuel": "Utiliser le tarif annuel standard (12 mois moins 10 %)",
+    "disponible": "Disponible à l’achat",
+    "disponibleAide": "Un forfait inactif n’est plus proposé aux magasins.",
+    "enregistre": "Forfait enregistré.",
+    "echec": "Impossible d’enregistrer le forfait."
+  },
+  "abonnements": {
+    "titre": "Abonnements",
+    "description": "Forfaits, abonnements des magasins, ajustements de crédit et recharges à vérifier.",
+    "colMagasin": "Magasin",
+    "colForfait": "Forfait",
+    "colPeriode": "Période",
+    "colStatut": "Statut",
+    "colAuto": "Renouvellement auto",
+    "colFin": "Fin de période",
+    "periode": {
+      "monthly": "Mensuel",
+      "yearly": "Annuel"
+    },
+    "statut": {
+      "trial": "Essai",
+      "active": "Actif",
+      "past_due": "Paiement en retard",
+      "expired": "Expiré"
+    },
+    "annulationPrevue": "Annulation prévue",
+    "filtreStatut": "Statut",
+    "filtreMagasin": "Nom du magasin",
+    "filtreForfait": "Forfait",
+    "filtreAuto": "Renouvellement auto",
+    "autoOui": "Renouvellement activé",
+    "autoNon": "Renouvellement désactivé",
+    "finDu": "Fin du",
+    "finAu": "Fin au",
+    "total": "{{nombre}} abonnements",
+    "vide": "Aucun abonnement ne correspond aux filtres."
+  },
+  "credit": {
+    "aide": "Ajoute ou retire du crédit à un magasin. Chaque ajustement est inscrit au journal d’audit avec son motif.",
+    "magasin": "Magasin",
+    "magasinPlaceholder": "Choisir un magasin",
+    "montant": "Montant (USD, signé)",
+    "montantAide": "Positif pour ajouter du crédit, négatif pour en retirer.",
+    "motif": "Motif (obligatoire)",
+    "motifPlaceholder": "Ex. Geste commercial après la coupure du 3 décembre.",
+    "valider": "Vérifier l’ajustement",
+    "confirmeTitre": "Confirmer l’ajustement de crédit",
+    "confirmeOk": "Appliquer l’ajustement",
+    "confirmeAvertissement": "Le crédit du magasin change tout de suite et l’opération est inscrite au journal d’audit.",
+    "ajout": "Crédit ajouté",
+    "retrait": "Crédit retiré",
+    "enregistre": "Ajustement enregistré.",
+    "echec": "Impossible d’appliquer l’ajustement.",
+    "soldeApres": "Nouveau solde du magasin : {{solde}}."
+  },
+  "revue": {
+    "aide": "Recharges dont le montant payé ne correspond pas à la demande. Rien n’a été crédité : vérifiez le paiement, puis préparez un ajustement de crédit si besoin.",
+    "colDate": "Date",
+    "colMagasin": "Magasin",
+    "colFacture": "Référence",
+    "colUsd": "Montant demandé",
+    "colXaf": "Montant payé",
+    "colNote": "Remarque",
+    "preparer": "Préparer un ajustement",
+    "vide": "Aucune recharge à vérifier.",
+    "motifPrerempli": "Recharge {{facture}} vérifiée par le staff."
+  }
+}

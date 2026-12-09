@@ -1,0 +1,281 @@
+{
+  "commun": {
+    "active": "开启",
+    "inactive": "关闭",
+    "actualiser": "刷新",
+    "annuler": "取消",
+    "annulerModifs": "放弃修改",
+    "copie": "已复制",
+    "copier": "复制",
+    "enregistrer": "保存",
+    "erreurChargement": "无法加载数据。",
+    "modifier": "编辑",
+    "non": "否",
+    "oui": "是",
+    "reessayer": "重试",
+    "reinitialiser": "重置"
+  },
+  "nav": {
+    "audit": "审计日志",
+    "plateforme": "平台",
+    "abonnements": "订阅"
+  },
+  "roles": {
+    "staff": "Lumistok 员工",
+    "admin": "管理员",
+    "manager": "经理",
+    "gerant": "店长",
+    "livreur": "店长",
+    "caissier": "收银员",
+    "systeme": "系统"
+  },
+  "valid": {
+    "requis": "必填项。",
+    "tropLong": "最多 {{max}} 个字符。",
+    "entier": "0 到 {{max}} 之间的整数。",
+    "prix": "价格需在 0 到 {{max}} 美元之间。",
+    "annuelInferieur": "年价不能低于月价。",
+    "annonceVide": "请填写公告内容后再开启。",
+    "montantNul": "金额不能为零。",
+    "montantMax": "每次调整金额上限为 {{max}} 美元。",
+    "motifCourt": "请说明原因（至少 {{min}} 个字符）。"
+  },
+  "garde": {
+    "titre": "不保存就离开？",
+    "texte": "您的修改尚未保存。离开此页面后将会丢失。",
+    "quitter": "不保存离开",
+    "rester": "留在此页"
+  },
+  "annonce": {
+    "fermer": "关闭公告"
+  },
+  "maintenance": {
+    "titre": "Lumistok 正在维护中",
+    "messageDefaut": "我们正在改进 Lumistok，服务很快就会恢复。",
+    "donnees": "您仍保持登录状态，数据不会丢失。本页面会自动更新。",
+    "reessayer": "立即重试",
+    "verification": "正在检查...",
+    "toujours": "仍在维护中。",
+    "prochaine": "{{secondes}} 秒后自动重新检查。",
+    "bandeauStaff": "维护模式已开启：所有非员工用户均被拦截。",
+    "lienReglages": "打开设置",
+    "bandeauConnexion": "Lumistok 正在维护中，目前仅员工账号可以登录。"
+  },
+  "support": {
+    "region": "支持会话",
+    "bandeau": "您正以 {{nom}}（{{magasin}}）的身份登录。支持会话，30 分钟。",
+    "bandeauSansMagasin": "您正以 {{nom}} 的身份登录。支持会话，30 分钟。",
+    "reste": "剩余 {{temps}}",
+    "quitter": "退出",
+    "quitterEnCours": "正在返回...",
+    "termine": "支持会话已结束。",
+    "termineTitre": "支持会话已结束",
+    "termineTexte": "30 分钟已到。请返回您的员工空间继续操作。",
+    "termineSansStaff": "30 分钟已到。请使用您的员工账号重新登录。",
+    "retourStaff": "返回员工仪表盘",
+    "versConnexion": "前往登录",
+    "lectureSeule": "支持会话期间无法执行此操作。",
+    "action": "以此用户身份登录",
+    "confirmTitre": "以此用户身份登录？",
+    "confirmIntro": "您将看到与该用户完全相同的 Lumistok 界面。",
+    "point1": "涉及敏感操作时会话为只读：付款、密码、双重验证、账单、删除用户、修改邮箱。",
+    "point2": "会话持续 30 分钟，到期后自动结束。",
+    "point3": "会话的开始和结束都会记录在审计日志中。",
+    "point4": "屏幕上会一直显示红色横幅；点击“退出”即可回到您的员工会话。",
+    "confirmer": "登录",
+    "erreur": "无法开启支持会话。"
+  },
+  "audit": {
+    "titre": "审计日志",
+    "description": "谁在何时对什么做了什么。日志不可修改或删除。",
+    "exporter": "导出 CSV",
+    "exportEchec": "导出失败。",
+    "recherche": "搜索（操作者、对象、详情）",
+    "filtreAction": "操作",
+    "filtreMagasin": "商店",
+    "filtreActeur": "操作者",
+    "du": "开始",
+    "au": "结束",
+    "colDate": "时间",
+    "colActeur": "操作者",
+    "colAction": "操作",
+    "colCible": "对象",
+    "colMagasin": "商店",
+    "colIp": "IP 地址",
+    "voir": "查看详情",
+    "systeme": "系统",
+    "vide": "没有符合筛选条件的记录。",
+    "total": "共 {{nombre}} 条记录",
+    "details": "详情",
+    "aucunDetail": "此记录没有保存详情。",
+    "identifiant": "标识",
+    "actions": {
+      "store": {
+        "create": "商店已创建",
+        "update": "商店已修改",
+        "licence": "商店授权已修改",
+        "activate": "商店已启用",
+        "deactivate": "商店已停用",
+        "archive": "商店已归档",
+        "delete": "商店已删除"
+      },
+      "user": {
+        "create": "用户已创建",
+        "activate": "用户已启用",
+        "deactivate": "用户已停用",
+        "delete": "用户已删除",
+        "2fa_reset": "双重验证已重置"
+      },
+      "staff": {
+        "create": "员工已创建"
+      },
+      "settings": {
+        "update": "平台设置已修改"
+      },
+      "impersonation": {
+        "start": "支持会话开始",
+        "end": "支持会话结束"
+      },
+      "credit": {
+        "adjustment": "余额调整"
+      },
+      "plan": {
+        "update": "套餐已修改"
+      },
+      "subscription": {
+        "subscribe": "已订阅",
+        "upgrade": "订阅已升级",
+        "cancel": "订阅已取消",
+        "resume": "订阅已恢复",
+        "auto_renew": "自动续订已修改",
+        "renewal_failed": "续订失败",
+        "expired": "订阅已到期"
+      },
+      "topup": {
+        "completed": "充值已完成",
+        "review": "充值待核查"
+      }
+    }
+  },
+  "reglages": {
+    "titre": "平台",
+    "description": "维护、默认限额、公告和到期封锁。所有更改都会记录在审计日志中。",
+    "maintenanceTitre": "维护模式",
+    "maintenanceDescription": "对所有非员工用户封锁应用。",
+    "maintenanceAlerte": "保存后，所有非员工用户会立即被拦截，并看到维护页面。",
+    "maintenanceMessage": "向用户显示的消息",
+    "maintenanceMessageAide": "留空则使用默认消息。",
+    "maintenanceMessagePlaceholder": "例如：正在更新，预计 14 点恢复。",
+    "licenceTitre": "默认授权限额",
+    "licenceDescription": "当创建者未设置限额时，应用于新建商店。",
+    "maxManagers": "经理",
+    "maxLivreurs": "店长",
+    "maxCaissiers": "收银员",
+    "annonceTitre": "公告",
+    "annonceDescription": "显示在应用顶部、面向商店用户的横幅。",
+    "annonceNiveau": "级别",
+    "niveauInfo": "信息",
+    "niveauWarning": "警告",
+    "annonceTexte": "公告内容",
+    "annonceTextePlaceholder": "例如：今晚 22 点将有 10 分钟的中断。",
+    "apercu": "横幅预览",
+    "apercuVide": "输入内容即可预览横幅。",
+    "apercuInactive": "公告已关闭：用户不会看到。",
+    "abonnementTitre": "订阅到期后封锁",
+    "abonnementDescription": "默认关闭：订阅到期不会阻止使用 Lumistok。",
+    "abonnementAlerte": "注意：开启后，订阅已到期的商店在续订前将无法使用 Lumistok。开启前请先检查各订阅。",
+    "aJour": "没有待保存的修改。",
+    "nonEnregistre": "有未保存的修改",
+    "enregistre": "设置已保存。",
+    "echec": "无法保存设置。",
+    "confirmeMaintenanceTitre": "开启维护模式？",
+    "confirmeMaintenanceTexte": "所有非员工用户将被立即拦截：他们会看到维护页面，在维护期间无法工作。员工账号不受影响。",
+    "confirmeMaintenanceOk": "开启维护",
+    "confirmeAbonnementTitre": "封锁已到期的订阅？",
+    "confirmeAbonnementTexte": "订阅已到期的商店在续订前将无法使用 Lumistok。",
+    "confirmeAbonnementOk": "开启封锁"
+  },
+  "onglets": {
+    "forfaits": "套餐",
+    "abonnements": "订阅",
+    "credit": "余额",
+    "verifier": "待核查"
+  },
+  "forfaits": {
+    "aide": "价格以美元按月和按年计。商店还会看到以 FCFA 计的估算值。",
+    "actif": "启用",
+    "inactif": "停用",
+    "prixMensuel": "月价",
+    "prixAnnuel": "年价",
+    "caissiers": "可用收银员数",
+    "caissiersAide": "经理和店长的名额仍以商店授权为准。",
+    "nom": "套餐名称",
+    "modifierTitre": "编辑套餐 {{nom}}",
+    "appliquerAnnuel": "使用标准年价（12 个月减 10%）",
+    "disponible": "可供购买",
+    "disponibleAide": "停用的套餐不再向商店提供。",
+    "enregistre": "套餐已保存。",
+    "echec": "无法保存套餐。"
+  },
+  "abonnements": {
+    "titre": "订阅",
+    "description": "套餐、商店订阅、余额调整和待核查的充值。",
+    "colMagasin": "商店",
+    "colForfait": "套餐",
+    "colPeriode": "周期",
+    "colStatut": "状态",
+    "colAuto": "自动续订",
+    "colFin": "周期结束",
+    "periode": {
+      "monthly": "按月",
+      "yearly": "按年"
+    },
+    "statut": {
+      "trial": "试用",
+      "active": "有效",
+      "past_due": "逾期未付",
+      "expired": "已到期"
+    },
+    "annulationPrevue": "到期取消",
+    "filtreStatut": "状态",
+    "filtreMagasin": "商店名称",
+    "filtreForfait": "套餐",
+    "filtreAuto": "自动续订",
+    "autoOui": "已开启自动续订",
+    "autoNon": "已关闭自动续订",
+    "finDu": "结束于（起）",
+    "finAu": "结束于（止）",
+    "total": "共 {{nombre}} 个订阅",
+    "vide": "没有符合筛选条件的订阅。"
+  },
+  "credit": {
+    "aide": "为商店增加或扣减余额。每次调整及其原因都会记录在审计日志中。",
+    "magasin": "商店",
+    "magasinPlaceholder": "选择商店",
+    "montant": "金额（美元，带正负号）",
+    "montantAide": "正数为增加余额，负数为扣减。",
+    "motif": "原因（必填）",
+    "motifPlaceholder": "例如：因 12 月 3 日的中断而给予的补偿。",
+    "valider": "核对调整",
+    "confirmeTitre": "确认余额调整",
+    "confirmeOk": "应用调整",
+    "confirmeAvertissement": "商店余额会立即变化，且该操作会记录在审计日志中。",
+    "ajout": "增加的余额",
+    "retrait": "扣减的余额",
+    "enregistre": "调整已保存。",
+    "echec": "无法应用调整。",
+    "soldeApres": "商店新余额：{{solde}}。"
+  },
+  "revue": {
+    "aide": "支付金额与请求不符的充值。尚未入账：请核实付款，必要时准备一笔余额调整。",
+    "colDate": "时间",
+    "colMagasin": "商店",
+    "colFacture": "编号",
+    "colUsd": "申请金额",
+    "colXaf": "实付金额",
+    "colNote": "备注",
+    "preparer": "准备调整",
+    "vide": "没有待核查的充值。",
+    "motifPrerempli": "充值 {{facture}} 已由员工核实。"
+  }
+}

@@ -32,7 +32,10 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
+import { UserRoundCog } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { getUrlServer } from './../../../configServer';
+import { useConnexionEnTantQue } from '../../../Modules/Plateforme/DialogueConnexionEnTantQue';
 import { Store } from './types';
 import AvatarWithPopover from '../users.tsx/components/AvatarWithPopover';
 import StatusToggle from '../users.tsx/components/StatusToggle';
@@ -79,6 +82,8 @@ const DetailItem: React.FC<{ label: string; value?: React.ReactNode; className?:
 const ViewMagasin: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const connexion = useConnexionEnTantQue();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -257,6 +262,9 @@ const ViewMagasin: React.FC = () => {
                             {roleTag(user.role)}
                             <StatusToggle userId={user._id} initialStatus={user.is_active !== false} onStatusChange={(isActive) => updateUserStatus(user._id, isActive)} />
                             <Button type="text" size="small" onClick={() => setSelectedUser(user)} className="!px-2 !text-xs !font-semibold !text-purple-800 hover:!bg-purple-50">Voir la fiche</Button>
+                            {user.role !== 'staff' && (
+                              <Button type="text" size="small" icon={<UserRoundCog size={14} />} onClick={() => connexion.demander({ id: user._id, nom: getUserName(user), magasin: store.denomination, role: user.role })} className="!px-2 !text-xs !font-semibold !text-purple-800 hover:!bg-purple-50">{t('plateforme.support.action')}</Button>
+                            )}
                           </div>
                         </li>
                       ))}
@@ -305,6 +313,8 @@ const ViewMagasin: React.FC = () => {
           </div>
         </div>
       </ConfigProvider>
+
+      {connexion.dialogue}
 
       {selectedUser && (
         <Modal

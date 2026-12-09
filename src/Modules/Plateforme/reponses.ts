@@ -1,0 +1,42 @@
+// Ce que l'application retient des réponses de l'API, pour tous les appels
+// (axios et fetch) : maintenance (503), session de support en lecture seule
+// (403) ou terminée (401). Appelé depuis Authentification/services/session.ts.
+import { estImpersonation, estStaffConnecte } from "./jetonSupport";
+import { useEtatPlateforme } from "./etatPlateforme";
+
+/** Événement envoyé quand l'API refuse une action pendant une session de support. */
+export const EVENEMENT_LECTURE_SEULE = "lumistok:support-lecture-seule";
+
+// Appels qui ne disent rien de l'état de la plateforme ou de la session.
+const IGNORES = ["/auth/login", "/auth/refresh", "/auth/logout", "/auth/impersonation/stop", "/platform/status"];
+
+const code = (donnees: unknown): string | undefined =>
+  donnees && typeof donnees === "object" ? ((donnees as { code?: unknown }).code as string | undefined) : undefined;
+
+const message = (donnees: unknown): string | undefined =>
+  donnees && typeof donnees === "object" ? ((donnees as { message?: unknown }).message as string | undefined) : undefined;
+
+export const examinerReponse = (statut: number, donnees: unknown, url: string) => {
+  if (statut !== 503 && statut !== 403 && statut !== 401) return;
+  if (IGNORES.some((chemin) => url.includes(chemin))) return;
+
+  if (statut === 503 && code(donnees) === "maintenance") {
+    // Le staff n'est jamais bloqué par la maintenance.
+    if (!estStaffConnecte()) useEtatPlateforme.getState().signalerMaintenance(message(donnees));
+  } else if (statut === 403 && code(donnees) === "impersonation_read_only") {
+    window.dispatchEvent(new CustomEvent(EVENEMENT_LECTURE_SEULE));
+  } else if (statut === 401 && estImpersonation()) {
+    // Pas de refresh token en support : un 401 veut dire token expiré ou révoqué.
+    useEtatPlateforme.getState().signalerSupportTermine();
+  }
+};
+
+/** Même chose pour une réponse fetch : le corps n'est lu que sur une copie. */
+export const examinerReponseFetch = (reponse: Response, url: string) => {
+  if (reponse.status !== 503 && reponse.status !== 403 && reponse.status !== 401) return;
+  reponse
+    .clone()
+    .json()
+    .then((donnees) => examinerReponse(reponse.status, donnees, url))
+    .catch(() => examinerReponse(reponse.status, null, url));
+};

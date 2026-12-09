@@ -57,6 +57,10 @@ import DeliveryReportPage from "./Modules/Reports/DeliveryReportPage";
 import FinanceIndex from "./Modules/Finance/FinanceIndex";
 import Charges from "./Modules/Charges";
 import Messagerie from "./Modules/Messagerie";
+import EnveloppePlateforme from "./Modules/Plateforme/EnveloppePlateforme";
+import JournalAudit from "./Components/super-admin/plateforme/JournalAudit";
+import PagePlateforme from "./Components/super-admin/plateforme/PagePlateforme";
+import PageAbonnements from "./Components/super-admin/plateforme/PageAbonnements";
 import { ROUTES_FACTURATION, RetourPaiement } from "./Modules/Facturation/routes";
 
 import { ConfigProvider, App as AntdApp } from "antd";
@@ -166,6 +170,8 @@ const App = () => {
         <ConfirmationDeconnexion />
         <Router>
           <HautDePage />
+          {/* Bandeau de support, annonce, écran de maintenance (voir Modules/Plateforme). */}
+          <EnveloppePlateforme>
           <Routes>
             {/* ---------- Routes publiques ---------- */}
             {/* L'application commence à la connexion ; le site grand public
@@ -393,6 +399,9 @@ const App = () => {
                   }
                 />
               </Route>
+              <Route path="audit" element={<JournalAudit />} />
+              <Route path="plateforme" element={<PagePlateforme />} />
+              <Route path="abonnements" element={<PageAbonnements />} />
               <Route path="settingstaff" element={<StaffProfile />} />
               <Route path="messages" element={<MessagesContact />} />
               <Route path="assistant" element={<ConversationsAssistant />} />
@@ -407,6 +416,7 @@ const App = () => {
 
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </EnveloppePlateforme>
         </Router>
       </AntdApp>
     </ConfigProvider>

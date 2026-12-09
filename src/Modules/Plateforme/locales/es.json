@@ -1,0 +1,281 @@
+{
+  "commun": {
+    "active": "Activado",
+    "inactive": "Desactivado",
+    "actualiser": "Actualizar",
+    "annuler": "Cancelar",
+    "annulerModifs": "Descartar cambios",
+    "copie": "Copiado",
+    "copier": "Copiar",
+    "enregistrer": "Guardar",
+    "erreurChargement": "No se pudieron cargar los datos.",
+    "modifier": "Editar",
+    "non": "No",
+    "oui": "Sí",
+    "reessayer": "Reintentar",
+    "reinitialiser": "Restablecer"
+  },
+  "nav": {
+    "audit": "Registro de auditoría",
+    "plateforme": "Plataforma",
+    "abonnements": "Suscripciones"
+  },
+  "roles": {
+    "staff": "Equipo de Lumistok",
+    "admin": "Administrador",
+    "manager": "Gerente",
+    "gerant": "Encargado",
+    "livreur": "Encargado",
+    "caissier": "Cajero",
+    "systeme": "Sistema"
+  },
+  "valid": {
+    "requis": "Campo obligatorio.",
+    "tropLong": "Máximo {{max}} caracteres.",
+    "entier": "Número entero entre 0 y {{max}}.",
+    "prix": "Precio entre 0 y {{max}} USD.",
+    "annuelInferieur": "El precio anual no puede ser inferior al mensual.",
+    "annonceVide": "Escriba el texto del anuncio para activarlo.",
+    "montantNul": "El importe no puede ser cero.",
+    "montantMax": "Importe limitado a {{max}} USD por ajuste.",
+    "motifCourt": "Indique el motivo (mínimo {{min}} caracteres)."
+  },
+  "garde": {
+    "titre": "¿Salir sin guardar?",
+    "texte": "Sus cambios no se han guardado. Si sale de esta página, se perderán.",
+    "quitter": "Salir sin guardar",
+    "rester": "Permanecer en la página"
+  },
+  "annonce": {
+    "fermer": "Cerrar el anuncio"
+  },
+  "maintenance": {
+    "titre": "Lumistok está en mantenimiento",
+    "messageDefaut": "Estamos mejorando Lumistok. El servicio volverá muy pronto.",
+    "donnees": "Su sesión sigue abierta y sus datos se conservan. Esta página se actualiza sola.",
+    "reessayer": "Reintentar ahora",
+    "verification": "Comprobando...",
+    "toujours": "Sigue en mantenimiento.",
+    "prochaine": "Nueva comprobación automática en {{secondes}} s.",
+    "bandeauStaff": "El modo de mantenimiento está activo: se bloquea a todos los usuarios que no son del equipo.",
+    "lienReglages": "Abrir ajustes",
+    "bandeauConnexion": "Lumistok está en mantenimiento. Por ahora solo las cuentas del equipo pueden iniciar sesión."
+  },
+  "support": {
+    "region": "Sesión de soporte",
+    "bandeau": "Ha iniciado sesión como {{nom}} ({{magasin}}). Sesión de soporte, 30 min.",
+    "bandeauSansMagasin": "Ha iniciado sesión como {{nom}}. Sesión de soporte, 30 min.",
+    "reste": "Quedan {{temps}}",
+    "quitter": "Salir",
+    "quitterEnCours": "Volviendo...",
+    "termine": "La sesión de soporte ha terminado.",
+    "termineTitre": "Sesión de soporte finalizada",
+    "termineTexte": "Han pasado los 30 minutos. Vuelva a su espacio de equipo para continuar.",
+    "termineSansStaff": "Han pasado los 30 minutos. Vuelva a iniciar sesión con su cuenta de equipo.",
+    "retourStaff": "Volver al panel del equipo",
+    "versConnexion": "Ir al inicio de sesión",
+    "lectureSeule": "Acción no disponible durante una sesión de soporte.",
+    "action": "Iniciar sesión como este usuario",
+    "confirmTitre": "¿Iniciar sesión como este usuario?",
+    "confirmIntro": "Verá Lumistok exactamente como lo ve este usuario.",
+    "point1": "La sesión es de solo lectura para las acciones sensibles: pagos, contraseña, doble autenticación, facturación, eliminación de usuarios y cambio de correo.",
+    "point2": "Dura 30 minutos y termina automáticamente.",
+    "point3": "El inicio y el fin de la sesión quedan registrados en el registro de auditoría.",
+    "point4": "Se mantiene un banner rojo; «Salir» le devuelve a su sesión de equipo.",
+    "confirmer": "Iniciar sesión",
+    "erreur": "No se pudo abrir la sesión de soporte."
+  },
+  "audit": {
+    "titre": "Registro de auditoría",
+    "description": "Quién hizo qué, sobre qué y cuándo. El registro no se puede editar ni eliminar.",
+    "exporter": "Exportar a CSV",
+    "exportEchec": "La exportación falló.",
+    "recherche": "Buscar (autor, objetivo, detalles)",
+    "filtreAction": "Acción",
+    "filtreMagasin": "Tienda",
+    "filtreActeur": "Autor",
+    "du": "Desde",
+    "au": "Hasta",
+    "colDate": "Fecha",
+    "colActeur": "Autor",
+    "colAction": "Acción",
+    "colCible": "Objetivo",
+    "colMagasin": "Tienda",
+    "colIp": "Dirección IP",
+    "voir": "Ver detalle",
+    "systeme": "Sistema",
+    "vide": "Ninguna entrada coincide con los filtros.",
+    "total": "{{nombre}} entradas",
+    "details": "Detalles",
+    "aucunDetail": "No hay detalles registrados para esta entrada.",
+    "identifiant": "Identificador",
+    "actions": {
+      "store": {
+        "create": "Tienda creada",
+        "update": "Tienda modificada",
+        "licence": "Licencia de la tienda modificada",
+        "activate": "Tienda activada",
+        "deactivate": "Tienda desactivada",
+        "archive": "Tienda archivada",
+        "delete": "Tienda eliminada"
+      },
+      "user": {
+        "create": "Usuario creado",
+        "activate": "Usuario activado",
+        "deactivate": "Usuario desactivado",
+        "delete": "Usuario eliminado",
+        "2fa_reset": "Doble autenticación restablecida"
+      },
+      "staff": {
+        "create": "Miembro del equipo creado"
+      },
+      "settings": {
+        "update": "Ajustes de la plataforma modificados"
+      },
+      "impersonation": {
+        "start": "Inicio de una sesión de soporte",
+        "end": "Fin de una sesión de soporte"
+      },
+      "credit": {
+        "adjustment": "Ajuste de crédito"
+      },
+      "plan": {
+        "update": "Plan modificado"
+      },
+      "subscription": {
+        "subscribe": "Suscripción contratada",
+        "upgrade": "Suscripción mejorada",
+        "cancel": "Suscripción cancelada",
+        "resume": "Suscripción reanudada",
+        "auto_renew": "Renovación automática modificada",
+        "renewal_failed": "Renovación fallida",
+        "expired": "Suscripción vencida"
+      },
+      "topup": {
+        "completed": "Recarga de crédito completada",
+        "review": "Recarga por revisar"
+      }
+    }
+  },
+  "reglages": {
+    "titre": "Plataforma",
+    "description": "Mantenimiento, límites por defecto, anuncio y bloqueo al vencimiento. Los cambios quedan en el registro de auditoría.",
+    "maintenanceTitre": "Modo de mantenimiento",
+    "maintenanceDescription": "Bloquea la aplicación para todos los usuarios que no son del equipo.",
+    "maintenanceAlerte": "Una vez guardado, todos los usuarios que no son del equipo quedan bloqueados de inmediato y ven la pantalla de mantenimiento.",
+    "maintenanceMessage": "Mensaje mostrado a los usuarios",
+    "maintenanceMessageAide": "Déjelo vacío para usar el mensaje por defecto.",
+    "maintenanceMessagePlaceholder": "Ej. Actualización en curso, volvemos a las 14 h.",
+    "licenceTitre": "Límites de licencia por defecto",
+    "licenceDescription": "Se aplican a las tiendas nuevas cuando quien las crea no fija límites.",
+    "maxManagers": "Gerentes",
+    "maxLivreurs": "Encargados",
+    "maxCaissiers": "Cajeros",
+    "annonceTitre": "Anuncio",
+    "annonceDescription": "Banner mostrado en la parte superior de la aplicación a los usuarios de las tiendas.",
+    "annonceNiveau": "Nivel",
+    "niveauInfo": "Información",
+    "niveauWarning": "Advertencia",
+    "annonceTexte": "Texto del anuncio",
+    "annonceTextePlaceholder": "Ej. Esta noche a las 22 h habrá un corte de 10 minutos.",
+    "apercu": "Vista previa del banner",
+    "apercuVide": "Escriba un texto para ver el banner.",
+    "apercuInactive": "El anuncio está desactivado: los usuarios no lo ven.",
+    "abonnementTitre": "Bloqueo al vencer la suscripción",
+    "abonnementDescription": "Desactivado por defecto: una suscripción vencida no impide usar Lumistok.",
+    "abonnementAlerte": "Atención: una vez activado, una tienda con la suscripción vencida no podrá usar Lumistok hasta que renueve. Revise las suscripciones antes de activarlo.",
+    "aJour": "Sin cambios pendientes.",
+    "nonEnregistre": "Cambios sin guardar",
+    "enregistre": "Ajustes guardados.",
+    "echec": "No se pudieron guardar los ajustes.",
+    "confirmeMaintenanceTitre": "¿Activar el modo de mantenimiento?",
+    "confirmeMaintenanceTexte": "Todos los usuarios que no son del equipo quedarán bloqueados de inmediato: verán la pantalla de mantenimiento y no podrán trabajar mientras esté activo. Las cuentas del equipo no se ven afectadas.",
+    "confirmeMaintenanceOk": "Activar el mantenimiento",
+    "confirmeAbonnementTitre": "¿Bloquear las suscripciones vencidas?",
+    "confirmeAbonnementTexte": "Las tiendas con la suscripción vencida no podrán usar Lumistok hasta que renueven.",
+    "confirmeAbonnementOk": "Activar el bloqueo"
+  },
+  "onglets": {
+    "forfaits": "Planes",
+    "abonnements": "Suscripciones",
+    "credit": "Crédito",
+    "verifier": "Por revisar"
+  },
+  "forfaits": {
+    "aide": "Precios en dólares estadounidenses por mes y por año. Las tiendas también ven una estimación en FCFA.",
+    "actif": "Activo",
+    "inactif": "Inactivo",
+    "prixMensuel": "Precio mensual",
+    "prixAnnuel": "Precio anual",
+    "caissiers": "Cajeros permitidos",
+    "caissiersAide": "Los límites de gerentes y encargados siguen siendo los de la licencia de la tienda.",
+    "nom": "Nombre del plan",
+    "modifierTitre": "Editar el plan {{nom}}",
+    "appliquerAnnuel": "Usar el precio anual estándar (12 meses menos 10 %)",
+    "disponible": "Disponible para contratar",
+    "disponibleAide": "Un plan inactivo deja de ofrecerse a las tiendas.",
+    "enregistre": "Plan guardado.",
+    "echec": "No se pudo guardar el plan."
+  },
+  "abonnements": {
+    "titre": "Suscripciones",
+    "description": "Planes, suscripciones de las tiendas, ajustes de crédito y recargas por revisar.",
+    "colMagasin": "Tienda",
+    "colForfait": "Plan",
+    "colPeriode": "Periodo",
+    "colStatut": "Estado",
+    "colAuto": "Renovación automática",
+    "colFin": "Fin del periodo",
+    "periode": {
+      "monthly": "Mensual",
+      "yearly": "Anual"
+    },
+    "statut": {
+      "trial": "Prueba",
+      "active": "Activo",
+      "past_due": "Pago atrasado",
+      "expired": "Vencido"
+    },
+    "annulationPrevue": "Cancelación prevista",
+    "filtreStatut": "Estado",
+    "filtreMagasin": "Nombre de la tienda",
+    "filtreForfait": "Plan",
+    "filtreAuto": "Renovación automática",
+    "autoOui": "Renovación activada",
+    "autoNon": "Renovación desactivada",
+    "finDu": "Termina desde",
+    "finAu": "Termina hasta",
+    "total": "{{nombre}} suscripciones",
+    "vide": "Ninguna suscripción coincide con los filtros."
+  },
+  "credit": {
+    "aide": "Añade o retira crédito a una tienda. Cada ajuste queda en el registro de auditoría con su motivo.",
+    "magasin": "Tienda",
+    "magasinPlaceholder": "Elegir una tienda",
+    "montant": "Importe (USD, con signo)",
+    "montantAide": "Positivo para añadir crédito, negativo para retirarlo.",
+    "motif": "Motivo (obligatorio)",
+    "motifPlaceholder": "Ej. Gesto comercial tras el corte del 3 de diciembre.",
+    "valider": "Revisar el ajuste",
+    "confirmeTitre": "Confirmar el ajuste de crédito",
+    "confirmeOk": "Aplicar el ajuste",
+    "confirmeAvertissement": "El crédito de la tienda cambia de inmediato y la operación queda registrada en el registro de auditoría.",
+    "ajout": "Crédito añadido",
+    "retrait": "Crédito retirado",
+    "enregistre": "Ajuste guardado.",
+    "echec": "No se pudo aplicar el ajuste.",
+    "soldeApres": "Nuevo saldo de la tienda: {{solde}}."
+  },
+  "revue": {
+    "aide": "Recargas cuyo importe pagado no coincide con lo solicitado. No se ha acreditado nada: verifique el pago y, si procede, prepare un ajuste de crédito.",
+    "colDate": "Fecha",
+    "colMagasin": "Tienda",
+    "colFacture": "Referencia",
+    "colUsd": "Importe solicitado",
+    "colXaf": "Importe pagado",
+    "colNote": "Nota",
+    "preparer": "Preparar un ajuste",
+    "vide": "No hay recargas por revisar.",
+    "motifPrerempli": "Recarga {{facture}} verificada por el equipo."
+  }
+}

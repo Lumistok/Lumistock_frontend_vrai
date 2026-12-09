@@ -186,3 +186,13 @@ body,
     gap: 5px !important;
   }
 }
+
+/* Bandeaux fixes en tête de l'application (session de support, annonce) : les mises en
+   page pleine hauteur de l'espace bureau en retirent la hauteur, sinon la page défile.
+   Les variables sont posées par Modules/Plateforme/EnveloppePlateforme. */
+@media (min-width: 1024px) {
+  html[data-bandeaux] .h-screen,
+  html[data-bandeaux] .lg\:h-screen {
+    height: calc(100vh - var(--hauteur-bandeaux, 0px));
+  }
+}
