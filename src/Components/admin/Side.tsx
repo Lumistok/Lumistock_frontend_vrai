@@ -33,6 +33,7 @@ import {
   ScanBarcode,
   FolderTree,
   Factory,
+  CreditCard,
 } from "lucide-react";
 import logoLumistock from "@/assets/logo-lumistock.png";
 import { Link, useLocation } from "react-router-dom";
@@ -410,6 +411,17 @@ const Side: React.FC<{
         }),
         ...(role === "admin"
           ? [
+              groupe({
+                id: "facturation",
+                label: t("billing.menu.group"),
+                icon: <CreditCard size={20} />,
+                enfants: [
+                  ["abonnement", "subscription"],
+                  ["credit", "credit"],
+                  ["factures", "invoices"],
+                  ["parametres", "settings"],
+                ].map(([page, cle]) => lien({ id: `facturation-${page}`, label: t(`billing.menu.${cle}`), path: `${B}/facturation/${page}` })),
+              }),
               lien({
                 id: "support",
                 label: t("sidebar.support", { defaultValue: "Support Lumistock" }),
