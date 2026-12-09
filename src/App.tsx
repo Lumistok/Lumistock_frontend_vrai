@@ -66,11 +66,21 @@ import esES from "antd/locale/es_ES";
 import deDE from "antd/locale/de_DE";
 import zhCN from "antd/locale/zh_CN";
 import arEG from "antd/locale/ar_EG";
-import { useState, useEffect } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useState, useEffect, useLayoutEffect } from "react";
+import { useLocation, useNavigationType, useParams } from "react-router-dom";
 import { CHEMINS_SITE, URL_SITE } from "./configServer";
 import { useTranslation } from "react-i18next";
 import { langueDe, type CodeLangue } from "./langues";
+
+/** Une page ouverte par un lien ou un bouton commence en haut ; « Retour » garde sa position. */
+function HautDePage() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  useLayoutEffect(() => {
+    if (type !== "POP") window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 // Textes des composants antd (calendriers, pagination, fenêtres…) dans la langue choisie.
 const LOCALES_ANTD: Record<CodeLangue, Locale> = {
@@ -154,6 +164,7 @@ const App = () => {
         {/* Confirmation « Se déconnecter ? » commune à toute l'application. */}
         <ConfirmationDeconnexion />
         <Router>
+          <HautDePage />
           <Routes>
             {/* ---------- Routes publiques ---------- */}
             {/* L'application commence à la connexion ; le site grand public

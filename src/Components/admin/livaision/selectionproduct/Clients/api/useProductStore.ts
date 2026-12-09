@@ -1,3 +1,4 @@
+import { CLE_STOCK_VENTE, apiVente } from "../../../venteRole"
 import { create } from 'zustand';
 import { getUrlServer } from '../../../../../../configServer';
 import { useQueryClient } from '@tanstack/react-query';
@@ -322,7 +323,8 @@ export const useProductSelection = () => {
   const store = useProductStore()
 
   const addSelectedProductsFromIds = (selectedIds: string[]) => {
-    const categoriesData = queryClient.getQueryData<{ produits: any[] }[]>(['categories'])
+    // Même clé que la page « Nouvelle vente » : sinon le panier reste vide à l'étape 2.
+    const categoriesData = queryClient.getQueryData<{ produits: any[] }[]>([CLE_STOCK_VENTE, apiVente().stock])
     if (!categoriesData) return
 
     selectedIds.forEach(id => {
