@@ -1,0 +1,281 @@
+{
+  "commun": {
+    "active": "On",
+    "inactive": "Off",
+    "actualiser": "Refresh",
+    "annuler": "Cancel",
+    "annulerModifs": "Discard changes",
+    "copie": "Copied",
+    "copier": "Copy",
+    "enregistrer": "Save",
+    "erreurChargement": "Unable to load the data.",
+    "modifier": "Edit",
+    "non": "No",
+    "oui": "Yes",
+    "reessayer": "Try again",
+    "reinitialiser": "Reset"
+  },
+  "nav": {
+    "audit": "Audit log",
+    "plateforme": "Platform",
+    "abonnements": "Subscriptions"
+  },
+  "roles": {
+    "staff": "Lumistok staff",
+    "admin": "Administrator",
+    "manager": "Manager",
+    "gerant": "Store keeper",
+    "livreur": "Store keeper",
+    "caissier": "Cashier",
+    "systeme": "System"
+  },
+  "valid": {
+    "requis": "This field is required.",
+    "tropLong": "{{max}} characters at most.",
+    "entier": "Whole number between 0 and {{max}}.",
+    "prix": "Price between 0 and {{max}} USD.",
+    "annuelInferieur": "The yearly price cannot be lower than the monthly price.",
+    "annonceVide": "Enter the announcement text to turn it on.",
+    "montantNul": "The amount cannot be zero.",
+    "montantMax": "Amount limited to {{max}} USD per adjustment.",
+    "motifCourt": "Give the reason (at least {{min}} characters)."
+  },
+  "garde": {
+    "titre": "Leave without saving?",
+    "texte": "Your changes are not saved. If you leave this page they will be lost.",
+    "quitter": "Leave without saving",
+    "rester": "Stay on the page"
+  },
+  "annonce": {
+    "fermer": "Dismiss the announcement"
+  },
+  "maintenance": {
+    "titre": "Lumistok is under maintenance",
+    "messageDefaut": "We are improving Lumistok. The service will be back very soon.",
+    "donnees": "You stay signed in and your data is safe. This page updates by itself.",
+    "reessayer": "Try again now",
+    "verification": "Checking...",
+    "toujours": "Still under maintenance.",
+    "prochaine": "Automatic recheck in {{secondes}} s.",
+    "bandeauStaff": "Maintenance mode is on: all non-staff users are blocked.",
+    "lienReglages": "Open settings",
+    "bandeauConnexion": "Lumistok is under maintenance. Only staff accounts can sign in for now."
+  },
+  "support": {
+    "region": "Support session",
+    "bandeau": "You are signed in as {{nom}} ({{magasin}}). Support session, 30 min.",
+    "bandeauSansMagasin": "You are signed in as {{nom}}. Support session, 30 min.",
+    "reste": "{{temps}} left",
+    "quitter": "Quit",
+    "quitterEnCours": "Returning...",
+    "termine": "The support session has ended.",
+    "termineTitre": "Support session ended",
+    "termineTexte": "The 30 minutes are over. Go back to your staff area to continue.",
+    "termineSansStaff": "The 30 minutes are over. Sign in again with your staff account.",
+    "retourStaff": "Back to the staff dashboard",
+    "versConnexion": "Go to sign in",
+    "lectureSeule": "Action not available during a support session.",
+    "action": "Sign in as this user",
+    "confirmTitre": "Sign in as this user?",
+    "confirmIntro": "You will see Lumistok exactly as this user sees it.",
+    "point1": "The session is read-only for sensitive actions: payments, password, two-factor authentication, billing, deleting users, changing the e-mail address.",
+    "point2": "It lasts 30 minutes, then ends automatically.",
+    "point3": "The start and the end of the session are recorded in the audit log.",
+    "point4": "A red banner stays on screen; “Quit” takes you back to your staff session.",
+    "confirmer": "Sign in",
+    "erreur": "Unable to open the support session."
+  },
+  "audit": {
+    "titre": "Audit log",
+    "description": "Who did what, on what and when. The log cannot be edited or deleted.",
+    "exporter": "Export to CSV",
+    "exportEchec": "The export failed.",
+    "recherche": "Search (actor, target, details)",
+    "filtreAction": "Action",
+    "filtreMagasin": "Store",
+    "filtreActeur": "Actor",
+    "du": "From",
+    "au": "To",
+    "colDate": "Date",
+    "colActeur": "Actor",
+    "colAction": "Action",
+    "colCible": "Target",
+    "colMagasin": "Store",
+    "colIp": "IP address",
+    "voir": "View details",
+    "systeme": "System",
+    "vide": "No entry matches the filters.",
+    "total": "{{nombre}} entries",
+    "details": "Details",
+    "aucunDetail": "No details recorded for this entry.",
+    "identifiant": "Identifier",
+    "actions": {
+      "store": {
+        "create": "Store created",
+        "update": "Store updated",
+        "licence": "Store licence changed",
+        "activate": "Store activated",
+        "deactivate": "Store deactivated",
+        "archive": "Store archived",
+        "delete": "Store deleted"
+      },
+      "user": {
+        "create": "User created",
+        "activate": "User activated",
+        "deactivate": "User deactivated",
+        "delete": "User deleted",
+        "2fa_reset": "Two-factor authentication reset"
+      },
+      "staff": {
+        "create": "Staff member created"
+      },
+      "settings": {
+        "update": "Platform settings changed"
+      },
+      "impersonation": {
+        "start": "Support session started",
+        "end": "Support session ended"
+      },
+      "credit": {
+        "adjustment": "Credit adjustment"
+      },
+      "plan": {
+        "update": "Plan updated"
+      },
+      "subscription": {
+        "subscribe": "Subscription started",
+        "upgrade": "Subscription upgraded",
+        "cancel": "Subscription canceled",
+        "resume": "Subscription resumed",
+        "auto_renew": "Auto-renewal changed",
+        "renewal_failed": "Renewal failed",
+        "expired": "Subscription expired"
+      },
+      "topup": {
+        "completed": "Credit top-up completed",
+        "review": "Top-up to review"
+      }
+    }
+  },
+  "reglages": {
+    "titre": "Platform",
+    "description": "Maintenance, default limits, announcement and blocking on expiry. Changes are recorded in the audit log.",
+    "maintenanceTitre": "Maintenance mode",
+    "maintenanceDescription": "Blocks the application for every non-staff user.",
+    "maintenanceAlerte": "Once saved, all non-staff users are blocked immediately and see the maintenance screen.",
+    "maintenanceMessage": "Message shown to users",
+    "maintenanceMessageAide": "Leave empty to use the default message.",
+    "maintenanceMessagePlaceholder": "E.g. Update in progress, back at 2 pm.",
+    "licenceTitre": "Default licence limits",
+    "licenceDescription": "Applied to new stores when the creator did not set limits.",
+    "maxManagers": "Managers",
+    "maxLivreurs": "Store keepers",
+    "maxCaissiers": "Cashiers",
+    "annonceTitre": "Announcement",
+    "annonceDescription": "Banner shown at the top of the application to store users.",
+    "annonceNiveau": "Level",
+    "niveauInfo": "Information",
+    "niveauWarning": "Warning",
+    "annonceTexte": "Announcement text",
+    "annonceTextePlaceholder": "E.g. A 10-minute interruption is planned tonight at 10 pm.",
+    "apercu": "Banner preview",
+    "apercuVide": "Enter a text to see the banner.",
+    "apercuInactive": "The announcement is off: users do not see it.",
+    "abonnementTitre": "Block when the subscription expires",
+    "abonnementDescription": "Off by default: an expired subscription does not stop people from using Lumistok.",
+    "abonnementAlerte": "Warning: once on, a store whose subscription has expired can no longer use Lumistok until it renews. Check the subscriptions before turning it on.",
+    "aJour": "No pending changes.",
+    "nonEnregistre": "Unsaved changes",
+    "enregistre": "Settings saved.",
+    "echec": "Unable to save the settings.",
+    "confirmeMaintenanceTitre": "Turn on maintenance mode?",
+    "confirmeMaintenanceTexte": "All non-staff users will be blocked immediately: they will see the maintenance screen and cannot work while it is on. Staff accounts are not affected.",
+    "confirmeMaintenanceOk": "Turn on maintenance",
+    "confirmeAbonnementTitre": "Block expired subscriptions?",
+    "confirmeAbonnementTexte": "Stores whose subscription has expired will no longer be able to use Lumistok until they renew.",
+    "confirmeAbonnementOk": "Turn on blocking"
+  },
+  "onglets": {
+    "forfaits": "Plans",
+    "abonnements": "Subscriptions",
+    "credit": "Credit",
+    "verifier": "To review"
+  },
+  "forfaits": {
+    "aide": "Prices in US dollars per month and per year. Stores also see an estimate in FCFA.",
+    "actif": "Active",
+    "inactif": "Inactive",
+    "prixMensuel": "Monthly price",
+    "prixAnnuel": "Yearly price",
+    "caissiers": "Cashiers allowed",
+    "caissiersAide": "Manager and store keeper limits stay those of the store licence.",
+    "nom": "Plan name",
+    "modifierTitre": "Edit the {{nom}} plan",
+    "appliquerAnnuel": "Use the standard yearly price (12 months minus 10%)",
+    "disponible": "Available to buy",
+    "disponibleAide": "An inactive plan is no longer offered to stores.",
+    "enregistre": "Plan saved.",
+    "echec": "Unable to save the plan."
+  },
+  "abonnements": {
+    "titre": "Subscriptions",
+    "description": "Plans, store subscriptions, credit adjustments and top-ups to review.",
+    "colMagasin": "Store",
+    "colForfait": "Plan",
+    "colPeriode": "Period",
+    "colStatut": "Status",
+    "colAuto": "Auto-renewal",
+    "colFin": "Period end",
+    "periode": {
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "statut": {
+      "trial": "Trial",
+      "active": "Active",
+      "past_due": "Past due",
+      "expired": "Expired"
+    },
+    "annulationPrevue": "Cancels at period end",
+    "filtreStatut": "Status",
+    "filtreMagasin": "Store name",
+    "filtreForfait": "Plan",
+    "filtreAuto": "Auto-renewal",
+    "autoOui": "Auto-renewal on",
+    "autoNon": "Auto-renewal off",
+    "finDu": "Ends from",
+    "finAu": "Ends to",
+    "total": "{{nombre}} subscriptions",
+    "vide": "No subscription matches the filters."
+  },
+  "credit": {
+    "aide": "Adds or removes credit for a store. Every adjustment is recorded in the audit log with its reason.",
+    "magasin": "Store",
+    "magasinPlaceholder": "Choose a store",
+    "montant": "Amount (USD, signed)",
+    "montantAide": "Positive to add credit, negative to remove it.",
+    "motif": "Reason (required)",
+    "motifPlaceholder": "E.g. Goodwill credit after the 3 December outage.",
+    "valider": "Review the adjustment",
+    "confirmeTitre": "Confirm the credit adjustment",
+    "confirmeOk": "Apply the adjustment",
+    "confirmeAvertissement": "The store’s credit changes right away and the operation is recorded in the audit log.",
+    "ajout": "Credit added",
+    "retrait": "Credit removed",
+    "enregistre": "Adjustment saved.",
+    "echec": "Unable to apply the adjustment.",
+    "soldeApres": "New store balance: {{solde}}."
+  },
+  "revue": {
+    "aide": "Top-ups whose paid amount does not match the request. Nothing was credited: check the payment, then prepare a credit adjustment if needed.",
+    "colDate": "Date",
+    "colMagasin": "Store",
+    "colFacture": "Reference",
+    "colUsd": "Requested amount",
+    "colXaf": "Paid amount",
+    "colNote": "Note",
+    "preparer": "Prepare an adjustment",
+    "vide": "No top-up to review.",
+    "motifPrerempli": "Top-up {{facture}} verified by staff."
+  }
+}

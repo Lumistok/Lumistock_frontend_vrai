@@ -1,0 +1,281 @@
+{
+  "commun": {
+    "active": "An",
+    "inactive": "Aus",
+    "actualiser": "Aktualisieren",
+    "annuler": "Abbrechen",
+    "annulerModifs": "Änderungen verwerfen",
+    "copie": "Kopiert",
+    "copier": "Kopieren",
+    "enregistrer": "Speichern",
+    "erreurChargement": "Die Daten konnten nicht geladen werden.",
+    "modifier": "Bearbeiten",
+    "non": "Nein",
+    "oui": "Ja",
+    "reessayer": "Erneut versuchen",
+    "reinitialiser": "Zurücksetzen"
+  },
+  "nav": {
+    "audit": "Audit-Protokoll",
+    "plateforme": "Plattform",
+    "abonnements": "Abonnements"
+  },
+  "roles": {
+    "staff": "Lumistok-Team",
+    "admin": "Administrator",
+    "manager": "Manager",
+    "gerant": "Filialleiter",
+    "livreur": "Filialleiter",
+    "caissier": "Kassierer",
+    "systeme": "System"
+  },
+  "valid": {
+    "requis": "Pflichtfeld.",
+    "tropLong": "Höchstens {{max}} Zeichen.",
+    "entier": "Ganze Zahl zwischen 0 und {{max}}.",
+    "prix": "Preis zwischen 0 und {{max}} USD.",
+    "annuelInferieur": "Der Jahrespreis darf nicht unter dem Monatspreis liegen.",
+    "annonceVide": "Geben Sie den Text der Ankündigung ein, um sie zu aktivieren.",
+    "montantNul": "Der Betrag darf nicht null sein.",
+    "montantMax": "Betrag auf {{max}} USD pro Anpassung begrenzt.",
+    "motifCourt": "Geben Sie den Grund an (mindestens {{min}} Zeichen)."
+  },
+  "garde": {
+    "titre": "Ohne Speichern verlassen?",
+    "texte": "Ihre Änderungen sind nicht gespeichert. Wenn Sie die Seite verlassen, gehen sie verloren.",
+    "quitter": "Ohne Speichern verlassen",
+    "rester": "Auf der Seite bleiben"
+  },
+  "annonce": {
+    "fermer": "Ankündigung schließen"
+  },
+  "maintenance": {
+    "titre": "Lumistok befindet sich in Wartung",
+    "messageDefaut": "Wir verbessern Lumistok. Der Dienst ist in Kürze wieder verfügbar.",
+    "donnees": "Sie bleiben angemeldet und Ihre Daten bleiben erhalten. Diese Seite aktualisiert sich selbst.",
+    "reessayer": "Jetzt erneut versuchen",
+    "verification": "Prüfung läuft...",
+    "toujours": "Weiterhin in Wartung.",
+    "prochaine": "Automatische Prüfung in {{secondes}} s.",
+    "bandeauStaff": "Der Wartungsmodus ist aktiv: Alle Nicht-Team-Nutzer sind gesperrt.",
+    "lienReglages": "Einstellungen öffnen",
+    "bandeauConnexion": "Lumistok befindet sich in Wartung. Derzeit können sich nur Team-Konten anmelden."
+  },
+  "support": {
+    "region": "Support-Sitzung",
+    "bandeau": "Sie sind angemeldet als {{nom}} ({{magasin}}). Support-Sitzung, 30 Min.",
+    "bandeauSansMagasin": "Sie sind angemeldet als {{nom}}. Support-Sitzung, 30 Min.",
+    "reste": "Noch {{temps}}",
+    "quitter": "Beenden",
+    "quitterEnCours": "Rückkehr läuft...",
+    "termine": "Die Support-Sitzung ist beendet.",
+    "termineTitre": "Support-Sitzung beendet",
+    "termineTexte": "Die 30 Minuten sind abgelaufen. Kehren Sie zu Ihrem Team-Bereich zurück, um fortzufahren.",
+    "termineSansStaff": "Die 30 Minuten sind abgelaufen. Melden Sie sich erneut mit Ihrem Team-Konto an.",
+    "retourStaff": "Zurück zum Team-Dashboard",
+    "versConnexion": "Zur Anmeldung",
+    "lectureSeule": "Aktion während einer Support-Sitzung nicht verfügbar.",
+    "action": "Als dieser Nutzer anmelden",
+    "confirmTitre": "Als dieser Nutzer anmelden?",
+    "confirmIntro": "Sie sehen Lumistok genau so, wie dieser Nutzer es sieht.",
+    "point1": "Die Sitzung ist für sensible Aktionen schreibgeschützt: Zahlungen, Passwort, Zwei-Faktor-Authentifizierung, Abrechnung, Löschen von Nutzern, Änderung der E-Mail-Adresse.",
+    "point2": "Sie dauert 30 Minuten und endet dann automatisch.",
+    "point3": "Beginn und Ende der Sitzung werden im Audit-Protokoll festgehalten.",
+    "point4": "Ein roter Banner bleibt sichtbar; „Beenden“ bringt Sie zurück in Ihre Team-Sitzung.",
+    "confirmer": "Anmelden",
+    "erreur": "Die Support-Sitzung konnte nicht geöffnet werden."
+  },
+  "audit": {
+    "titre": "Audit-Protokoll",
+    "description": "Wer hat was, woran und wann getan. Das Protokoll kann weder bearbeitet noch gelöscht werden.",
+    "exporter": "Als CSV exportieren",
+    "exportEchec": "Der Export ist fehlgeschlagen.",
+    "recherche": "Suchen (Akteur, Ziel, Details)",
+    "filtreAction": "Aktion",
+    "filtreMagasin": "Geschäft",
+    "filtreActeur": "Akteur",
+    "du": "Von",
+    "au": "Bis",
+    "colDate": "Datum",
+    "colActeur": "Akteur",
+    "colAction": "Aktion",
+    "colCible": "Ziel",
+    "colMagasin": "Geschäft",
+    "colIp": "IP-Adresse",
+    "voir": "Details anzeigen",
+    "systeme": "System",
+    "vide": "Kein Eintrag entspricht den Filtern.",
+    "total": "{{nombre}} Einträge",
+    "details": "Details",
+    "aucunDetail": "Für diesen Eintrag sind keine Details gespeichert.",
+    "identifiant": "Kennung",
+    "actions": {
+      "store": {
+        "create": "Geschäft erstellt",
+        "update": "Geschäft geändert",
+        "licence": "Lizenz des Geschäfts geändert",
+        "activate": "Geschäft aktiviert",
+        "deactivate": "Geschäft deaktiviert",
+        "archive": "Geschäft archiviert",
+        "delete": "Geschäft gelöscht"
+      },
+      "user": {
+        "create": "Nutzer erstellt",
+        "activate": "Nutzer aktiviert",
+        "deactivate": "Nutzer deaktiviert",
+        "delete": "Nutzer gelöscht",
+        "2fa_reset": "Zwei-Faktor-Authentifizierung zurückgesetzt"
+      },
+      "staff": {
+        "create": "Team-Mitglied erstellt"
+      },
+      "settings": {
+        "update": "Plattform-Einstellungen geändert"
+      },
+      "impersonation": {
+        "start": "Support-Sitzung gestartet",
+        "end": "Support-Sitzung beendet"
+      },
+      "credit": {
+        "adjustment": "Guthabenanpassung"
+      },
+      "plan": {
+        "update": "Tarif geändert"
+      },
+      "subscription": {
+        "subscribe": "Abonnement abgeschlossen",
+        "upgrade": "Abonnement erweitert",
+        "cancel": "Abonnement gekündigt",
+        "resume": "Abonnement fortgesetzt",
+        "auto_renew": "Automatische Verlängerung geändert",
+        "renewal_failed": "Verlängerung fehlgeschlagen",
+        "expired": "Abonnement abgelaufen"
+      },
+      "topup": {
+        "completed": "Guthabenaufladung abgeschlossen",
+        "review": "Aufladung zu prüfen"
+      }
+    }
+  },
+  "reglages": {
+    "titre": "Plattform",
+    "description": "Wartung, Standardlimits, Ankündigung und Sperre bei Ablauf. Änderungen werden im Audit-Protokoll festgehalten.",
+    "maintenanceTitre": "Wartungsmodus",
+    "maintenanceDescription": "Sperrt die Anwendung für alle Nutzer außerhalb des Teams.",
+    "maintenanceAlerte": "Nach dem Speichern werden alle Nutzer außerhalb des Teams sofort gesperrt und sehen den Wartungsbildschirm.",
+    "maintenanceMessage": "Nachricht an die Nutzer",
+    "maintenanceMessageAide": "Leer lassen, um die Standardnachricht zu verwenden.",
+    "maintenanceMessagePlaceholder": "Z. B. Update läuft, wieder verfügbar ab 14 Uhr.",
+    "licenceTitre": "Standard-Lizenzlimits",
+    "licenceDescription": "Gelten für neue Geschäfte, wenn der Ersteller keine Limits festlegt.",
+    "maxManagers": "Manager",
+    "maxLivreurs": "Filialleiter",
+    "maxCaissiers": "Kassierer",
+    "annonceTitre": "Ankündigung",
+    "annonceDescription": "Banner oben in der Anwendung für die Nutzer der Geschäfte.",
+    "annonceNiveau": "Stufe",
+    "niveauInfo": "Information",
+    "niveauWarning": "Warnung",
+    "annonceTexte": "Text der Ankündigung",
+    "annonceTextePlaceholder": "Z. B. Heute Abend um 22 Uhr ist eine 10-minütige Unterbrechung geplant.",
+    "apercu": "Banner-Vorschau",
+    "apercuVide": "Geben Sie einen Text ein, um den Banner zu sehen.",
+    "apercuInactive": "Die Ankündigung ist aus: Nutzer sehen sie nicht.",
+    "abonnementTitre": "Sperre bei Ablauf des Abonnements",
+    "abonnementDescription": "Standardmäßig aus: Ein abgelaufenes Abonnement verhindert die Nutzung von Lumistok nicht.",
+    "abonnementAlerte": "Achtung: Ist die Option aktiv, kann ein Geschäft mit abgelaufenem Abonnement Lumistok erst nach der Verlängerung wieder nutzen. Prüfen Sie die Abonnements vor dem Aktivieren.",
+    "aJour": "Keine ausstehenden Änderungen.",
+    "nonEnregistre": "Nicht gespeicherte Änderungen",
+    "enregistre": "Einstellungen gespeichert.",
+    "echec": "Die Einstellungen konnten nicht gespeichert werden.",
+    "confirmeMaintenanceTitre": "Wartungsmodus aktivieren?",
+    "confirmeMaintenanceTexte": "Alle Nutzer außerhalb des Teams werden sofort gesperrt: Sie sehen den Wartungsbildschirm und können nicht arbeiten, solange er aktiv ist. Team-Konten sind nicht betroffen.",
+    "confirmeMaintenanceOk": "Wartung aktivieren",
+    "confirmeAbonnementTitre": "Abgelaufene Abonnements sperren?",
+    "confirmeAbonnementTexte": "Geschäfte mit abgelaufenem Abonnement können Lumistok erst nach der Verlängerung wieder nutzen.",
+    "confirmeAbonnementOk": "Sperre aktivieren"
+  },
+  "onglets": {
+    "forfaits": "Tarife",
+    "abonnements": "Abonnements",
+    "credit": "Guthaben",
+    "verifier": "Zu prüfen"
+  },
+  "forfaits": {
+    "aide": "Preise in US-Dollar pro Monat und pro Jahr. Die Geschäfte sehen zusätzlich eine Schätzung in FCFA.",
+    "actif": "Aktiv",
+    "inactif": "Inaktiv",
+    "prixMensuel": "Monatspreis",
+    "prixAnnuel": "Jahrespreis",
+    "caissiers": "Erlaubte Kassierer",
+    "caissiersAide": "Die Limits für Manager und Filialleiter bleiben die der Geschäftslizenz.",
+    "nom": "Tarifname",
+    "modifierTitre": "Tarif {{nom}} bearbeiten",
+    "appliquerAnnuel": "Standard-Jahrespreis verwenden (12 Monate minus 10 %)",
+    "disponible": "Zum Kauf verfügbar",
+    "disponibleAide": "Ein inaktiver Tarif wird den Geschäften nicht mehr angeboten.",
+    "enregistre": "Tarif gespeichert.",
+    "echec": "Der Tarif konnte nicht gespeichert werden."
+  },
+  "abonnements": {
+    "titre": "Abonnements",
+    "description": "Tarife, Abonnements der Geschäfte, Guthabenanpassungen und zu prüfende Aufladungen.",
+    "colMagasin": "Geschäft",
+    "colForfait": "Tarif",
+    "colPeriode": "Zeitraum",
+    "colStatut": "Status",
+    "colAuto": "Automatische Verlängerung",
+    "colFin": "Zeitraumende",
+    "periode": {
+      "monthly": "Monatlich",
+      "yearly": "Jährlich"
+    },
+    "statut": {
+      "trial": "Testphase",
+      "active": "Aktiv",
+      "past_due": "Zahlung überfällig",
+      "expired": "Abgelaufen"
+    },
+    "annulationPrevue": "Kündigung vorgemerkt",
+    "filtreStatut": "Status",
+    "filtreMagasin": "Name des Geschäfts",
+    "filtreForfait": "Tarif",
+    "filtreAuto": "Automatische Verlängerung",
+    "autoOui": "Verlängerung aktiv",
+    "autoNon": "Verlängerung aus",
+    "finDu": "Ende von",
+    "finAu": "Ende bis",
+    "total": "{{nombre}} Abonnements",
+    "vide": "Kein Abonnement entspricht den Filtern."
+  },
+  "credit": {
+    "aide": "Fügt einem Geschäft Guthaben hinzu oder entfernt es. Jede Anpassung wird mit Grund im Audit-Protokoll festgehalten.",
+    "magasin": "Geschäft",
+    "magasinPlaceholder": "Geschäft auswählen",
+    "montant": "Betrag (USD, mit Vorzeichen)",
+    "montantAide": "Positiv, um Guthaben hinzuzufügen, negativ, um es zu entfernen.",
+    "motif": "Grund (Pflicht)",
+    "motifPlaceholder": "Z. B. Kulanzgutschrift nach dem Ausfall vom 3. Dezember.",
+    "valider": "Anpassung prüfen",
+    "confirmeTitre": "Guthabenanpassung bestätigen",
+    "confirmeOk": "Anpassung anwenden",
+    "confirmeAvertissement": "Das Guthaben des Geschäfts ändert sich sofort und der Vorgang wird im Audit-Protokoll festgehalten.",
+    "ajout": "Guthaben hinzugefügt",
+    "retrait": "Guthaben entfernt",
+    "enregistre": "Anpassung gespeichert.",
+    "echec": "Die Anpassung konnte nicht angewendet werden.",
+    "soldeApres": "Neues Guthaben des Geschäfts: {{solde}}."
+  },
+  "revue": {
+    "aide": "Aufladungen, deren gezahlter Betrag nicht zur Anfrage passt. Es wurde nichts gutgeschrieben: Prüfen Sie die Zahlung und bereiten Sie bei Bedarf eine Guthabenanpassung vor.",
+    "colDate": "Datum",
+    "colMagasin": "Geschäft",
+    "colFacture": "Referenz",
+    "colUsd": "Angeforderter Betrag",
+    "colXaf": "Gezahlter Betrag",
+    "colNote": "Hinweis",
+    "preparer": "Anpassung vorbereiten",
+    "vide": "Keine Aufladung zu prüfen.",
+    "motifPrerempli": "Aufladung {{facture}} vom Team geprüft."
+  }
+}

@@ -32,7 +32,9 @@ import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { getUrlServer } from './../../../configServer';
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, UserRoundCog } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useConnexionEnTantQue } from '../../../Modules/Plateforme/DialogueConnexionEnTantQue';
 import AvatarWithPopover from './components/AvatarWithPopover';
 import StatusToggle from './components/StatusToggle';
 import UserFilters from './components/UserFilters';
@@ -74,6 +76,8 @@ const getStoreLabel = (user: User) => user.magasin_nom || user.nom_boutique || (
 
 const RecentStaffpapa: React.FC = () => {
   const { message } = App.useApp();
+  const { t } = useTranslation();
+  const connexion = useConnexionEnTantQue();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
   // Sous 1024 px, le tableau n'a pas la place : on affiche toujours les cartes.
@@ -208,6 +212,15 @@ const RecentStaffpapa: React.FC = () => {
     }
   };
 
+  // « Se connecter en tant que » : tout compte d'un magasin, jamais un membre du staff.
+  const demanderConnexion = (record: User) =>
+    connexion.demander({
+      id: record._id,
+      nom: `${record.first_name || ''} ${record.name || ''}`.trim() || record.email,
+      magasin: record.magasin_nom || record.nom_boutique,
+      role: record.role,
+    });
+
   const getActionMenuItems = (record: User): MenuProps['items'] => [
     {
       key: 'edit',
@@ -229,6 +242,14 @@ const RecentStaffpapa: React.FC = () => {
       icon: record.is_active === false ? <CheckCircleOutlined className="text-green-600" /> : <StopOutlined className="text-red-600" />,
       onClick: () => confirmStatusChange(record),
     },
+    ...(record.role !== 'staff'
+      ? [{
+          key: 'impersonate',
+          label: t('plateforme.support.action'),
+          icon: <UserRoundCog size={15} className="text-purple-800" />,
+          onClick: () => demanderConnexion(record),
+        }]
+      : []),
     { type: 'divider' },
     {
       key: 'delete',
@@ -454,6 +475,7 @@ const RecentStaffpapa: React.FC = () => {
               itemsPerPage={itemsPerPage}
               onView={(user) => setUserDetails(user as User)}
               onEdit={(user) => openEditModal(user as User)}
+              onImpersonate={(user) => demanderConnexion(user as User)}
               onStatusChange={(userId, isActive) => setUsers((previous) => previous.map((user) => user._id === userId ? { ...user, is_active: isActive } : user))}
               loading={loading}
             />
@@ -587,6 +609,8 @@ const RecentStaffpapa: React.FC = () => {
             : 'Cet utilisateur ne pourra plus se connecter au tableau de bord.'}
         </p>
       </Modal>
+
+      {connexion.dialogue}
 
       <Modal
         title="Supprimer cet utilisateur ?"

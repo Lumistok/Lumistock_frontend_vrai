@@ -5,6 +5,12 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "ax
 import { jwtDecode } from "jwt-decode";
 import { getUrlServer } from "../../../configServer";
 import { effacerDonneesCompte } from "./donneesCompte";
+import {
+  effacerSessionStaff,
+  estImpersonation,
+  terminerSupportAvantDeconnexion,
+} from "../../Plateforme/jetonSupport";
+import { examinerReponse, examinerReponseFetch } from "../../Plateforme/reponses";
 
 // Clés liées à la session. La déconnexion n'efface que celles-ci : la langue
 // et le thème choisis par l'utilisateur sont conservés.
@@ -27,6 +33,8 @@ const MARGE_RENOUVELLEMENT = 120;
 
 export const effacerSession = () => {
   CLES_SESSION.forEach((cle) => localStorage.removeItem(cle));
+  // Session du staff gardée à part pendant un support : elle disparaît avec la déconnexion.
+  effacerSessionStaff();
   // Panier, cache des requêtes, monnaie, TVA... du magasin qui se déconnecte.
   effacerDonneesCompte();
 };
@@ -76,6 +84,8 @@ export const rafraichirToken = (): Promise<string | null> => {
 
 /** Renouvelle l'access token s'il expire bientôt. False si la session est finie. */
 export const garderSessionActive = async (): Promise<boolean> => {
+  // Session de support : pas de refresh token, la fin du jeton est gérée par le bandeau de support.
+  if (estImpersonation()) return true;
   const access = localStorage.getItem("access_token");
   const refresh = localStorage.getItem("refresh_token");
   if (!access || !refresh) return false;
@@ -88,6 +98,7 @@ export const garderSessionActive = async (): Promise<boolean> => {
  * partout : ferme aussi les sessions ouvertes sur les autres appareils (POST /auth/logout_all).
  */
 export const deconnecter = async (redirection = "/login", options: { partout?: boolean } = {}) => {
+  await terminerSupportAvantDeconnexion();
   const access = localStorage.getItem("access_token");
   const refresh = localStorage.getItem("refresh_token");
   if (access) {
@@ -163,6 +174,8 @@ export const brancherSession = (instance: AxiosInstance) => {
     return config;
   });
   instance.interceptors.response.use(undefined, async (error: AxiosError) => {
+    // Maintenance (503), support en lecture seule (403) ou terminé (401).
+    if (error.response) examinerReponse(error.response.status, error.response.data, error.config?.url || "");
     const config = error.config as (InternalAxiosRequestConfig & { _rejoue?: boolean }) | undefined;
     const url = config?.url || "";
     if (error.response?.status !== 401 || !config || config._rejoue || ROUTES_AUTH.some((r) => url.includes(r))) {
@@ -201,6 +214,7 @@ const installerIntercepteurFetch = () => {
     // Une requête Request ne se lit qu'une fois : copie gardée pour la rejouer.
     const copie = input instanceof Request ? input.clone() : input;
     const reponse = await fetchOriginal(input, init);
+    examinerReponseFetch(reponse, url);
     if (reponse.status !== 401 || !entetes.has("Authorization") || !localStorage.getItem("refresh_token")) {
       return reponse;
     }
