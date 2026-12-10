@@ -3763,7 +3763,6 @@
   "Aucun article pour cette sélection": "لا منتج لهذا الاختيار",
   "Aucun article vendu": "لم يُبع أي منتج",
   "Aucun article vendu sur la période.": "لم يُبع أي منتج خلال الفترة.",
-  "Chaque point est un article : à droite il se vend beaucoup, en haut il rapporte bien": "كل نقطة منتج: إلى اليمين يُباع كثيرًا، وفي الأعلى يربح جيدًا",
   "Chargement des articles...": "جارٍ تحميل المنتجات...",
   "Choisissez les articles à vendre": "اختر المنتجات المراد بيعها",
   "Créer l'article": "إنشاء الصنف",
@@ -4298,5 +4297,9 @@
   "Au": "إلى",
   "Plus de 30 jours": "أكثر من 30 يومًا",
   "Plus de 90 jours": "أكثر من 90 يومًا",
-  "Résumé d'hier": "ملخص الأمس"
+  "Résumé d'hier": "ملخص الأمس",
+  "Volume (% du plus vendu)": "الحجم (% من الأكثر مبيعًا)",
+  "Chiffre d'affaires (% du meilleur)": "رقم الأعمال (% من الأفضل)",
+  "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "منتجاتك الأكثر مبيعًا (10 كحد أقصى): الحجم ورقم الأعمال (100% = أفضل منتج) ونسبة الهامش",
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "يظهر الرسم البياني بمجرد بيع منتجين خلال الفترة."
 }

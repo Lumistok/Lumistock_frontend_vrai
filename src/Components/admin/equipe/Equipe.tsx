@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   BadgeCheck, Briefcase, CalendarDays, Eye, IdCard, KeyRound, LayoutGrid, List, Mail, MapPin, MoreVertical, NotebookPen,
-  Pencil, Search, Send, ShieldAlert, Store, Trash2, UserCheck, UserPlus, UserX, Users, ShieldCheck as ShieldCheck2fa, ShieldOff,
+  Pencil, Search, Send, ShieldAlert, Store, Trash2, UserCheck, UserPlus, UserX, Users, ShieldCheck as ShieldCheck2fa, ShieldOff, X,
 } from "lucide-react";
 import PageTitle from "../../PageTitle";
 import AvatarWithPopover from "../../super-admin/users.tsx/components/AvatarWithPopover";
@@ -406,7 +406,18 @@ export default function Equipe() {
           <div>
             <div className="relative overflow-hidden px-6 pb-6 pt-7 text-white" style={{ backgroundColor: PURPLE_950 }}>
               <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-purple-900/70" />
-              <div className="relative flex items-center gap-4">
+              {/* Fermer : indispensable sur téléphone, où la fiche prend tout l'écran
+                  (plus de zone grisée sur laquelle cliquer pour la fermer). */}
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                aria-label="Fermer la fiche"
+                title="Fermer"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:bg-white/30"
+              >
+                <X size={22} />
+              </button>
+              <div className="relative flex items-center gap-4 pr-10">
                 <AvatarWithPopover name={nomComplet(detail)} email={detail.email} size={64} />
                 <div className="min-w-0">
                   <p className="truncate text-xl font-bold">{nomComplet(detail)}</p>
@@ -478,6 +489,11 @@ export default function Equipe() {
                   )}
                 </div>
               )}
+              {/* Fermer en bas aussi : après avoir lu la fiche, pas besoin de remonter. */}
+              <button type="button" onClick={() => setDetail(null)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-purple-200 bg-white px-4 py-2.5 text-sm font-semibold text-purple-950 hover:bg-purple-50">
+                <X size={15} /> Fermer
+              </button>
             </div>
           </div>
         )}

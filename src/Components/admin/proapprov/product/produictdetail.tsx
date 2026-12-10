@@ -18,6 +18,7 @@ import {
   Empty,
   Space,
   Grid,
+  List,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -117,8 +118,11 @@ const ProductDetailAdmin: React.FC = () => {
   const { estAdmin } = useCompteConnecte();
   const { data: valorisation } = useValorisation(id, estAdmin);
 
-  // Téléphone : libellé au-dessus de la valeur, pour que le tableau tienne dans l'écran.
-  const grandEcran = Grid.useBreakpoint().sm;
+  // Téléphone (< 576 px) : libellés courts et marges réduites.
+  // Moins de 768 px : l'historique s'affiche en cartes, un tableau n'y tiendrait pas.
+  const ecrans = Grid.useBreakpoint();
+  const grandEcran = !!ecrans.sm;
+  const tableauLisible = !!ecrans.md;
   const [produit, setProduit] = useState<Produit | null>(null);
   const [magasin, setMagasin] = useState<Magasin | null>(null);
   const [categorie, setCategorie] = useState<Categorie | null>(null);
@@ -242,11 +246,45 @@ const ProductDetailAdmin: React.FC = () => {
     );
   }
 
+  // Le signe de la quantité fait foi (un approvisionnement du livreur est une
+  // sortie du magasin) ; le type ne sert que pour une quantité nulle.
+  const estEntree = (m: MouvementStock) =>
+    m.quantite !== 0 ? m.quantite > 0 : m.type.toLowerCase().includes("approv");
+  // Nom complet si l'utilisateur a pu être chargé, sinon le nom enregistré
+  // dans le mouvement ; vide s'il n'y a pas d'acteur (« Système »).
+  const acteurDe = (m: MouvementStock) => {
+    const user = users[m.acteur?.admin_id || ""];
+    const nom =
+      (user ? `${user.first_name || ""} ${user.name || ""}`.trim() : "") ||
+      m.acteur?.admin_nom ||
+      "";
+    return { nom, email: user?.email || "—" };
+  };
+  const tagMouvement = (m: MouvementStock) => (
+    <Tag
+      icon={estEntree(m) ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
+      color={estEntree(m) ? "success" : "error"}
+      className="!me-0 max-w-full !whitespace-normal !break-words"
+    >
+      {m.type.replace(/_/g, " ").toUpperCase()}
+    </Tag>
+  );
+  const quantiteMouvement = (m: MouvementStock) => (
+    <Text strong className={`whitespace-nowrap ${m.quantite >= 0 ? "!text-green-600" : "!text-red-600"}`}>
+      {m.quantite >= 0 ? "+" : ""}
+      {m.quantite} {produit.unite}
+    </Text>
+  );
+  const mouvementsTries = [...(produit.mouvements_stock ?? [])].sort(
+    (a, b) => new Date(extractDate(b.date)).getTime() - new Date(extractDate(a.date)).getTime(),
+  );
+
   const columns = [
     {
       title: "Date",
       dataIndex: "date",
       key: "date",
+      width: "19%",
       render: (date: any) => (
         <Space direction="vertical" size={0}>
           <Text strong>{new Date(extractDate(date)).toLocaleDateString()}</Text>
@@ -262,48 +300,29 @@ const ProductDetailAdmin: React.FC = () => {
     {
       title: "Mouvement",
       key: "mouvement",
-      render: (record: MouvementStock) => {
-        const isEntry =
-          record.type.toLowerCase().includes("approv") || record.quantite > 0;
-        return (
-          <Tag
-            icon={isEntry ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
-            color={isEntry ? "success" : "error"}
-          >
-            {record.type.toUpperCase()}
-          </Tag>
-        );
-      },
+      width: "38%",
+      render: (record: MouvementStock) => tagMouvement(record),
     },
     {
       title: "Quantité",
       dataIndex: "quantite",
       key: "quantite",
-      render: (qty: number, record: MouvementStock) => (
-        <Text strong className={qty >= 0 ? "text-green-600" : "text-red-600"}>
-          {qty >= 0 ? "+" : ""}
-          {qty} {produit.unite}
+      width: "17%",
+      render: (_: number, record: MouvementStock) => (
+        <>
+          {quantiteMouvement(record)}
           {record.conditionnement && (
-            <div
-              style={{ fontSize: "11px", fontWeight: "normal", color: "gray" }}
-            >
-              ({record.conditionnement.nom})
-            </div>
+            <div style={{ fontSize: "11px", color: "gray" }}>({record.conditionnement.nom})</div>
           )}
-        </Text>
+        </>
       ),
     },
     {
       title: "Acteur",
       key: "acteur",
+      width: "26%",
       render: (record: MouvementStock) => {
-        const user = users[record.acteur?.admin_id || ""];
-        // Nom complet si l'utilisateur a pu être chargé, sinon le nom
-        // enregistré dans le mouvement ; « Système » s'il n'y a pas d'acteur.
-        const nom =
-          (user ? `${user.first_name || ""} ${user.name || ""}`.trim() : "") ||
-          record.acteur?.admin_nom ||
-          "";
+        const { nom, email } = acteurDe(record);
         if (!nom) {
           return (
             <Space>
@@ -313,10 +332,10 @@ const ProductDetailAdmin: React.FC = () => {
           );
         }
         return (
-          <Space>
-            <AvatarWithPopover name={nom} email={user?.email || "—"} size={32} />
-            <Text>{nom}</Text>
-          </Space>
+          <div className="flex min-w-0 items-center gap-2">
+            <AvatarWithPopover name={nom} email={email} size={32} />
+            <Text className="min-w-0 break-words">{nom}</Text>
+          </div>
         );
       },
     },
@@ -385,9 +404,12 @@ const ProductDetailAdmin: React.FC = () => {
 
           <Row gutter={[24, 24]}>
             {/* Main Info */}
-            <Col xs={24} lg={8}>
-              <Card className="overflow-hidden border-0 shadow-sm">
-                <div className="p-2 bg-purple-50 rounded-xl mb-6">
+            {/* Tablette : la fiche passe en pleine largeur, image à gauche et
+                chiffres à droite ; les onglets ont toute la largeur dessous. */}
+            <Col xs={24} xl={8}>
+              <Card className="overflow-hidden border-0 shadow-sm" styles={{ body: { padding: grandEcran ? 24 : 14 } }}>
+                <div className="md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:items-start md:gap-8 xl:block">
+                <div className="p-2 bg-purple-50 rounded-xl mb-6 md:mb-0 xl:mb-6 max-w-sm mx-auto w-full md:max-w-none">
                   <Image
                     src={getImageUrl(produit.image)}
                     fallback={IMAGE_ARTICLE_VIDE}
@@ -432,16 +454,17 @@ const ProductDetailAdmin: React.FC = () => {
                     valueStyle={{ fontSize: "1.2rem", fontWeight: estAdmin ? undefined : "bold" }}
                   />
                 </div>
+                </div>
               </Card>
             </Col>
 
             {/* Details & History Tabs */}
-            <Col xs={24} lg={16}>
-              <Card className="border-0 h-full shadow-sm">
+            <Col xs={24} xl={16}>
+              <Card className="border-0 h-full shadow-sm" styles={{ body: { padding: grandEcran ? 24 : 12 } }}>
+                {/* Onglets en pastilles qui passent à la ligne : aucun n'est caché derrière « … ». */}
                 <Tabs
                   defaultActiveKey="1"
-                  size={grandEcran ? "large" : "middle"}
-                  tabBarGutter={grandEcran ? undefined : 14}
+                  className="onglets-lumistock"
                   items={[
                     {
                       key: "1",
@@ -452,14 +475,17 @@ const ProductDetailAdmin: React.FC = () => {
                       ),
                       children: (
                         <div className="py-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                          {/* Libellé à gauche (largeur fixe), valeur à droite : une ligne
+                              par information, et une valeur longue passe à la ligne. */}
                           <Descriptions
                             bordered
-                            layout={grandEcran ? "horizontal" : "vertical"}
-                            className={grandEcran ? undefined : "break-words"}
-                            column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }}
+                            size={grandEcran ? "default" : "small"}
+                            className="[&_table]:!table-fixed [&_.ant-descriptions-item-content]:break-words"
+                            styles={{ label: { width: grandEcran ? "34%" : "40%", whiteSpace: "normal" } }}
+                            column={1}
                           >
                             <Descriptions.Item label={<><BarcodeOutlined /> Code / ID</>}>
-                              {produit.code_barre || produit._id}
+                              <span className="font-mono break-all">{produit.code_barre || produit._id}</span>
                             </Descriptions.Item>
                             <Descriptions.Item label="État">
                               <ProductStatusTag
@@ -493,7 +519,7 @@ const ProductDetailAdmin: React.FC = () => {
                             </Descriptions.Item>
                             
                             {produit.date_peremption && (
-                              <Descriptions.Item label={<><CalendarOutlined /> Date de péremption</>} span={2}>
+                              <Descriptions.Item label={<><CalendarOutlined /> Date de péremption</>}>
                                 <Tag color="warning" className="text-sm px-2 py-1">
                                   {new Date(produit.date_peremption).toLocaleDateString()}
                                 </Tag>
@@ -552,17 +578,48 @@ const ProductDetailAdmin: React.FC = () => {
                       ),
                       children: (
                         <div className="py-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                          <Table
-                            dataSource={produit.mouvements_stock?.sort(
-                              (a, b) =>
-                                new Date(extractDate(b.date)).getTime() -
-                                new Date(extractDate(a.date)).getTime(),
-                            )}
-                            columns={columns}
-                            pagination={{ pageSize: 5 }}
-                            rowKey={(_, index) => index?.toString() || ""}
-                            scroll={{ x: "max-content" }}
-                          />
+                          {tableauLisible ? (
+                            <Table
+                              dataSource={mouvementsTries}
+                              columns={columns}
+                              pagination={{ pageSize: 5 }}
+                              rowKey={(_, index) => index?.toString() || ""}
+                              tableLayout="fixed"
+                            />
+                          ) : (
+                            // Téléphone : une carte par mouvement, tout est visible sans défiler de côté.
+                            <List
+                              dataSource={mouvementsTries}
+                              pagination={{ pageSize: 5, size: "small", align: "center" }}
+                              locale={{ emptyText: "Aucun mouvement" }}
+                              renderItem={(m, i) => {
+                                const { nom } = acteurDe(m);
+                                const date = new Date(extractDate(m.date));
+                                return (
+                                  <li key={i} className="mb-2 rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="min-w-0">{tagMouvement(m)}</div>
+                                      <div className="text-right">
+                                        {quantiteMouvement(m)}
+                                        {m.conditionnement && (
+                                          <div className="text-[11px] text-gray-500">({m.conditionnement.nom})</div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-500">
+                                      <span>
+                                        <ClockCircleOutlined /> {date.toLocaleDateString()}{" "}
+                                        {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                      </span>
+                                      <span className="min-w-0 truncate">
+                                        <UserOutlined style={{ color: APP_COLOR }} /> {nom || "Système"}
+                                      </span>
+                                    </div>
+                                  </li>
+                                );
+                              }}
+                            />
+                          )}
                         </div>
                       ),
                     },

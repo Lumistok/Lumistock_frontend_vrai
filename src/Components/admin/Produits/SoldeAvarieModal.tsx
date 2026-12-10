@@ -12,7 +12,7 @@ import {
   Result,
   message,
 } from "antd";
-import { CheckCircleFilled, TagOutlined } from "@ant-design/icons";
+import { CheckCircleFilled, MinusOutlined, PlusOutlined, TagOutlined } from "@ant-design/icons";
 import { getUrlServer } from "../../../configServer";
 import { symboleDevise } from "../../../devise";
 
@@ -35,6 +35,51 @@ interface SoldeAvarieModalProps {
 }
 
 const nombre = (valeur: number) => Math.round(valeur).toLocaleString("fr-FR");
+
+/** Quantité avec boutons − (rouge) et + (vert) toujours visibles, aussi au doigt. */
+const CompteurQuantite: React.FC<{
+  value?: number;
+  onChange?: (v: number | null) => void;
+  min: number;
+  max: number;
+}> = ({ value, onChange, min, max }) => {
+  const v = value ?? min;
+  const bouton =
+    "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Diminuer la quantité"
+        disabled={v <= min}
+        onClick={() => onChange?.(Math.max(min, v - 1))}
+        className={`${bouton} border-red-200 bg-red-50 text-red-600 hover:bg-red-100 active:bg-red-200`}
+      >
+        <MinusOutlined />
+      </button>
+      <InputNumber
+        min={min}
+        max={max}
+        precision={0}
+        controls={false}
+        value={value}
+        onChange={(n) => onChange?.(n)}
+        inputMode="numeric"
+        className="!h-10 flex-1 [&_input]:!h-10 [&_input]:!text-center [&_input]:!font-semibold"
+        style={{ width: "100%" }}
+      />
+      <button
+        type="button"
+        aria-label="Augmenter la quantité"
+        disabled={v >= max}
+        onClick={() => onChange?.(Math.min(max, v + 1))}
+        className={`${bouton} border-green-200 bg-green-50 text-green-600 hover:bg-green-100 active:bg-green-200`}
+      >
+        <PlusOutlined />
+      </button>
+    </div>
+  );
+};
 
 const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
   isOpen,
@@ -176,7 +221,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
             )}
 
             <Form form={form} layout="vertical" requiredMark={false}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                 <Form.Item
                   name="quantite"
                   label={<span className="font-semibold text-gray-700 text-sm">Quantité</span>}
@@ -187,7 +232,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
                   ]}
                   className="!mb-3"
                 >
-                  <InputNumber min={1} max={soldable} precision={0} style={{ width: "100%" }} />
+                  <CompteurQuantite min={1} max={Math.max(1, soldable)} />
                 </Form.Item>
 
                 <Form.Item
@@ -208,6 +253,7 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
                 >
                   <InputNumber
                     min={0}
+                    inputMode="numeric"
                     style={{ width: "100%" }}
                     addonAfter={symboleDevise()}
                     formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
@@ -217,14 +263,17 @@ const SoldeAvarieModal: React.FC<SoldeAvarieModalProps> = ({
               </div>
 
               {quantite > 0 && prixSolde >= 0 && prixSolde < price && (
-                <div className="mb-4 flex items-center justify-between rounded-xl border border-purple-100 px-4 py-3 text-sm">
-                  <span className="text-gray-600">
-                    Remise <span className="font-semibold text-purple-950">−{remise} %</span>
-                  </span>
-                  <span className="text-gray-600">
-                    Recette attendue{" "}
-                    <span className="font-semibold text-purple-950">{nombre(quantite * prixSolde)} {symboleDevise()}</span>
-                  </span>
+                <div className="mb-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-2.5">
+                    <span className="text-gray-600">Remise</span>
+                    <span className="whitespace-nowrap font-bold text-red-600">−{remise} %</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-green-100 bg-green-50 px-4 py-2.5">
+                    <span className="text-gray-600">Recette attendue</span>
+                    <span className="whitespace-nowrap font-bold text-green-700">
+                      +{nombre(quantite * prixSolde)} {symboleDevise()}
+                    </span>
+                  </div>
                 </div>
               )}
 

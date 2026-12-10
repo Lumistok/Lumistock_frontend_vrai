@@ -139,7 +139,7 @@ export const StoresHealthCard: React.FC<{ data: VueEnsemble }> = ({ data }) => {
   return (
     <Carte
       titre="Santé des magasins"
-      sousTitre={`Ventes et CA sur les ${LIBELLES_PERIODE[data.periode.jours].toLowerCase()} · alerte si désactivé, inactif depuis ${SEUIL_INACTIVITE} j ou en rupture`}
+      sousTitre={`Ventes et CA ${data.periode.jours === 1 ? "d'aujourd'hui" : `sur les ${LIBELLES_PERIODE[data.periode.jours].toLowerCase()}`} · alerte si désactivé, inactif depuis ${SEUIL_INACTIVITE} j ou en rupture`}
       icone={<HeartPulse size={18} />}
       action={
         <Segment

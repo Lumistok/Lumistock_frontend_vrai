@@ -11,6 +11,7 @@ import { DialogueForfait } from "./DialogueForfait";
 import { DialogueRecharge } from "./DialogueRecharge";
 import { messageApi } from "./erreurs";
 import { useBt } from "./useBt";
+import { nomForfait } from "./nomForfait";
 import { BASE_FACTURATION, ChargementPage, ErreurChargement, PageFacturation } from "./ui";
 
 interface Choix {
@@ -88,7 +89,7 @@ const Abonnement: React.FC = () => {
       {recharge && (
         <DialogueRecharge
           manqueMicros={recharge.manque}
-          pourPlan={recharge.apres?.plan.name}
+          pourPlan={recharge.apres ? nomForfait(recharge.apres.plan.code, recharge.apres.plan.name, bt) : undefined}
           onClose={() => setRecharge(null)}
           onReessayer={
             recharge.apres
@@ -99,7 +100,7 @@ const Abonnement: React.FC = () => {
                 }
               : undefined
           }
-          libelleReessayer={recharge.apres ? bt("billing.topup.retry_plan", { plan: recharge.apres.plan.name }) : undefined}
+          libelleReessayer={recharge.apres ? bt("billing.topup.retry_plan", { plan: nomForfait(recharge.apres.plan.code, recharge.apres.plan.name, bt) }) : undefined}
         />
       )}
     </PageFacturation>

@@ -9,6 +9,7 @@ import { useFacture, useFactures } from "./hooks";
 import { messageApi } from "./erreurs";
 import { ouvrirFacture } from "./imprimerFacture";
 import { useBt } from "./useBt";
+import { nomForfait } from "./nomForfait";
 import { useMontants } from "./useMontants";
 import { BASE_FACTURATION, Cadre, ChargementPage, ErreurChargement, PageFacturation, Valeur, Vide } from "./ui";
 
@@ -41,7 +42,7 @@ const Factures: React.FC = () => {
   const libellePeriode = (f: Facture) =>
     f.period_start || f.period_end ? `${m.dateCourte(f.period_start)} - ${m.dateCourte(f.period_end)}` : "-";
   const libellePlan = (f: Facture) =>
-    `${f.plan_name ?? f.plan_code ?? "-"}${f.period ? ` (${bt(f.period === "yearly" ? "billing.period.yearly_lower" : "billing.period.monthly_lower")})` : ""}`;
+    `${nomForfait(f.plan_code, f.plan_name, bt) || "-"}${f.period ? ` (${bt(f.period === "yearly" ? "billing.period.yearly_lower" : "billing.period.monthly_lower")})` : ""}`;
   const statut = (s: string) => (
     <Tag color={COULEURS_STATUT[s] ?? "default"} className="!m-0">
       {STATUTS.includes(s) ? bt(`billing.invoices.status_${s}`) : s}

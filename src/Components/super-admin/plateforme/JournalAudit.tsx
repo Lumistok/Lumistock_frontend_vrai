@@ -7,6 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
 import { Copy, Download, Eye, RotateCcw, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import "../../../Modules/Plateforme/i18n";
 import { messageErreur } from "../../../api/client";
 import {
@@ -31,6 +32,9 @@ const ACTIONS_CONNUES = [
   "subscription.subscribe", "subscription.upgrade", "subscription.cancel", "subscription.resume",
   "subscription.auto_renew", "subscription.renewal_failed", "subscription.expired",
   "topup.completed", "topup.review",
+  "auth.login", "auth.login_failed", "auth.login_blocked", "auth.login_refused", "auth.locked",
+  "auth.logout", "auth.logout_all", "auth.2fa_failed", "auth.2fa_enabled", "auth.2fa_disabled",
+  "auth.2fa_codes_regenerated", "auth.password_reset_request", "auth.password_reset", "auth.password_change",
 ];
 
 interface FormFiltres {
@@ -46,8 +50,12 @@ const FILTRES_VIDES: FormFiltres = { q: "", plage: null };
 export default function JournalAudit() {
   const { t, i18n } = useTranslation();
   const { message } = AntdApp.useApp();
-  const [form, setForm] = useState<FormFiltres>(FILTRES_VIDES);
-  const [qDiffere, setQDiffere] = useState("");
+  // ?q=… et ?action=… pré-remplissent les filtres (liens du tableau de bord).
+  const [params] = useSearchParams();
+  const [form, setForm] = useState<FormFiltres>(() => ({
+    ...FILTRES_VIDES, q: params.get("q") ?? "", action: params.get("action") ?? undefined,
+  }));
+  const [qDiffere, setQDiffere] = useState(() => (params.get("q") ?? "").trim());
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<LigneAudit | null>(null);
 

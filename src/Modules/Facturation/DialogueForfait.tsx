@@ -7,6 +7,7 @@ import { useDevisChangement, useSouscrire } from "./hooks";
 import { messageApi } from "./erreurs";
 import { prixPlan } from "./logique";
 import { useBt } from "./useBt";
+import { nomForfait } from "./nomForfait";
 import { useMontants } from "./useMontants";
 import { Valeur } from "./ui";
 
@@ -46,16 +47,16 @@ export const DialogueForfait: React.FC<PropsForfait> = ({ plan, periode, mode, v
 
   const titre =
     mode === "subscribe"
-      ? bt("billing.confirm.title_subscribe", { plan: plan.name })
+      ? bt("billing.confirm.title_subscribe", { plan: nomForfait(plan.code, plan.name, bt) })
       : sameplanAnnuel
-        ? bt("billing.confirm.title_yearly", { plan: plan.name })
-        : bt("billing.confirm.title_upgrade", { plan: plan.name });
+        ? bt("billing.confirm.title_yearly", { plan: nomForfait(plan.code, plan.name, bt) })
+        : bt("billing.confirm.title_upgrade", { plan: nomForfait(plan.code, plan.name, bt) });
 
   const confirmer = async () => {
     setErreur("");
     try {
       const facture = await souscrire.mutateAsync({ plan: plan.code, periode, mode });
-      message.success(bt(mode === "subscribe" ? "billing.confirm.done_subscribe" : "billing.confirm.done_upgrade", { plan: plan.name }));
+      message.success(bt(mode === "subscribe" ? "billing.confirm.done_subscribe" : "billing.confirm.done_upgrade", { plan: nomForfait(plan.code, plan.name, bt) }));
       onReussi(facture);
     } catch (e) {
       const c = creditInsuffisant(e);
@@ -82,10 +83,10 @@ export const DialogueForfait: React.FC<PropsForfait> = ({ plan, periode, mode, v
       <div className="flex flex-col gap-3">
         <p className="m-0 text-sm text-slate-600">
           {mode === "subscribe"
-            ? bt("billing.confirm.text_subscribe", { plan: plan.name, period: periodeTexte })
+            ? bt("billing.confirm.text_subscribe", { plan: nomForfait(plan.code, plan.name, bt), period: periodeTexte })
             : sameplanAnnuel
-              ? bt("billing.confirm.text_yearly", { plan: plan.name })
-              : bt("billing.confirm.text_upgrade", { plan: plan.name, period: periodeTexte })}
+              ? bt("billing.confirm.text_yearly", { plan: nomForfait(plan.code, plan.name, bt) })
+              : bt("billing.confirm.text_upgrade", { plan: nomForfait(plan.code, plan.name, bt), period: periodeTexte })}
         </p>
 
         {attenteDevis ? (

@@ -6,6 +6,7 @@ import type { VueMagasin } from "./api";
 import { Carte, MessageVide } from "../../dashboard/ui";
 import { COULEURS, formatCompact, formatMontant, montantEnParties } from "../../dashboard/theme";
 import { useTextes } from "./textes";
+import { libellesIntervalle } from "./onglets/dates";
 
 const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
   const { t, locale } = useTextes();
@@ -15,6 +16,7 @@ const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
   const points = useMemo(
     () =>
       serie.map((p) => {
+        if (g === "heure") return { ...p, ...libellesIntervalle(p.debut, g, locale) };
         const d = new Date(`${p.debut}T00:00:00`);
         const axe =
           g === "mois"
@@ -31,10 +33,12 @@ const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
     [serie, g, locale, t.semaineDu],
   );
   const vide = points.every((p) => p.ca === 0 && p.encaisse === 0);
-  const sousTitre = `${t.libellePeriode[periode.jours]} · ${g === "jour" ? t.parJour : g === "semaine" ? t.parSemaine : t.parMois} · ${montantEnParties(0, magasin.devise).devise}`;
+  const sousTitre = `${t.libellePeriode[periode.jours]} · ${g === "heure" ? t.parHeure : g === "jour" ? t.parJour : g === "semaine" ? t.parSemaine : t.parMois} · ${montantEnParties(0, magasin.devise).devise}`;
 
   return (
     <Carte titre={t.evolution} sousTitre={sousTitre} icone={<BarChart3 size={18} />}>
+      {/* Le graphique s'étend sur toute la hauteur de la carte (alignée sur Paiements). */}
+      <div className="flex h-full flex-col">
       {/* Légende (toujours visible, pas seulement au survol) */}
       <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
         <span className="flex items-center gap-1.5">
@@ -44,7 +48,7 @@ const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
           <span className="h-0.5 w-4 rounded" style={{ background: COULEURS.serie2 }} /> {t.serieEncaisse}
         </span>
       </div>
-      <div className="h-[260px] w-full sm:h-[320px]">
+      <div className="min-h-[260px] w-full flex-1 sm:min-h-[320px]">
         {vide ? (
           <MessageVide texte={t.aucuneVente} />
         ) : (
@@ -74,7 +78,7 @@ const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
                   const p = payload[0].payload as (typeof points)[number];
                   return (
                     <div className="rounded-xl border border-slate-100 bg-white px-3 py-2 text-sm shadow-lg">
-                      <p className="mb-1 text-xs capitalize text-slate-500">{p.titre}</p>
+                      <p className="mb-1 text-xs text-slate-500 first-letter:uppercase">{p.titre}</p>
                       <p className="flex items-center justify-between gap-4">
                         <span className="flex items-center gap-1.5 text-slate-600">
                           <span className="h-2.5 w-2.5 rounded-sm" style={{ background: COULEURS.serie1 }} /> {t.serieCa}
@@ -104,6 +108,7 @@ const SalesChart: React.FC<{ data: VueMagasin }> = ({ data }) => {
             </ComposedChart>
           </ResponsiveContainer>
         )}
+      </div>
       </div>
     </Carte>
   );

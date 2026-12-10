@@ -20,7 +20,9 @@ const ListeNumeros = ({ articleId, avecArticle = false }: { articleId?: string; 
     { title: "Entré le", dataIndex: "date_entree", key: "e",
       render: (d?: string) => (d ? dayjs(d).format("DD/MM/YYYY") : "—") },
     { title: "Sorti le", dataIndex: "date_sortie", key: "o",
-      render: (d?: string | null) => (d ? dayjs(d).format("DD/MM/YYYY") : "—") },
+      render: (d?: string | null) => (d ? dayjs(d).format("DD/MM/YYYY") : "—"),
+      // Téléphone : colonne masquée pour que le tableau tienne ; la date reste dans l'historique déplié.
+      responsive: ["sm" as const] },
   ];
 
   return (

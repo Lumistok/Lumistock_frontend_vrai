@@ -118,6 +118,7 @@ export const variation = (actuel: number, precedent: number): number | null =>
   precedent ? Math.round(((actuel - precedent) / precedent) * 1000) / 10 : null;
 
 export const LIBELLES_PERIODE: Record<number, string> = {
+  1: "Aujourd'hui",
   7: "7 derniers jours",
   30: "30 derniers jours",
   90: "90 derniers jours",

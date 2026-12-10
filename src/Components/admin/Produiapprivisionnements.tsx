@@ -588,6 +588,11 @@ const Produiapprivisionnements: React.FC = () => {
     fileImportInputRef.current?.click();
   };
 
+  // Écran tactile : pas de survol, l'aide de l'import s'ouvre au toucher du bouton
+  // et le fichier se choisit depuis l'aide.
+  const ecranTactile = typeof window !== "undefined" && window.matchMedia?.("(hover: none)").matches;
+  const [aideImportOuverte, setAideImportOuverte] = useState(false);
+
   // Bilan de l'import : articles créés, ignorés (déjà présents) et lignes en erreur.
   const afficherResultatImport = (d: any, echec = false) => {
     const crees: string[] = d?.produits_crees || [];
@@ -1021,19 +1026,32 @@ const Produiapprivisionnements: React.FC = () => {
                       Colonnes du fichier Excel à importer
                     </span>
                   }
-                  content={<ImportExcelAide />}
+                  content={
+                    <ImportExcelAide
+                      onChoisirFichier={
+                        ecranTactile
+                          ? () => {
+                              setAideImportOuverte(false);
+                              handleImportClick();
+                            }
+                          : undefined
+                      }
+                    />
+                  }
                   mouseLeaveDelay={0.3}
-                  placement="bottomRight"
-                  trigger="hover"
+                  placement={ecranTactile ? "bottomLeft" : "bottomRight"}
+                  trigger={ecranTactile ? "click" : "hover"}
+                  {...(ecranTactile ? { open: aideImportOuverte, onOpenChange: setAideImportOuverte } : {})}
                 >
                   <button
-                    onClick={handleImportClick}
-                    className="group flex items-center gap-2 px-4 py-2 text-emerald-700 bg-white hover:bg-emerald-50 rounded-lg transition-all duration-200 shadow-sm border border-emerald-200 font-semibold text-sm"
+                    onClick={ecranTactile ? undefined : handleImportClick}
+                    className="group flex items-center gap-1.5 px-2.5 sm:gap-2 sm:px-4 py-2 text-emerald-700 bg-white hover:bg-emerald-50 rounded-lg transition-all duration-200 shadow-sm border border-emerald-200 font-semibold text-sm"
                   >
                     <div className="p-1 rounded bg-emerald-100/70 group-hover:bg-emerald-100 transition-colors">
                       <FileUp className="w-4 h-4" />
                     </div>
                     <span className="hidden sm:inline">Importer Excel</span>
+                    <span className="sm:hidden">Importer</span>
                   </button>
                 </Popover>
                 )}
@@ -1043,12 +1061,13 @@ const Produiapprivisionnements: React.FC = () => {
                 <Tooltip title="Télécharger la liste actuelle en format Excel">
                   <button
                     onClick={handleExport}
-                    className="group flex items-center gap-2 px-4 py-2 text-[#3b1558] bg-white hover:bg-purple-50 rounded-lg transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm"
+                    className="group flex items-center gap-1.5 px-2.5 sm:gap-2 sm:px-4 py-2 text-[#3b1558] bg-white hover:bg-purple-50 rounded-lg transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm"
                   >
                     <div className="p-1 rounded bg-purple-100/50 group-hover:bg-purple-100 transition-colors">
                       <FileDown className="w-4 h-4" />
                     </div>
                     <span className="hidden sm:inline">Exporter Excel</span>
+                    <span className="sm:hidden">Excel</span>
                   </button>
                 </Tooltip>
 
@@ -1058,12 +1077,13 @@ const Produiapprivisionnements: React.FC = () => {
                   <button
                     onClick={handleExportArticlesPdf}
                     disabled={exportPdfArticles}
-                    className="group flex items-center gap-2 px-4 py-2 text-[#3b1558] bg-white hover:bg-purple-50 rounded-lg transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm disabled:opacity-60 disabled:cursor-wait"
+                    className="group flex items-center gap-1.5 px-2.5 sm:gap-2 sm:px-4 py-2 text-[#3b1558] bg-white hover:bg-purple-50 rounded-lg transition-all duration-200 shadow-sm border border-purple-200 font-semibold text-sm disabled:opacity-60 disabled:cursor-wait"
                   >
                     <div className="p-1 rounded bg-purple-100/50 group-hover:bg-purple-100 transition-colors">
                       {exportPdfArticles ? <Spin size="small" /> : <FileDown className="w-4 h-4" />}
                     </div>
                     <span className="hidden sm:inline">Exporter PDF</span>
+                    <span className="sm:hidden">PDF</span>
                   </button>
                 </Tooltip>
               </div>

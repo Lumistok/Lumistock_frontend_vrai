@@ -5,6 +5,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { BellRing, ChevronRight, Clock, HandCoins, Heart, MapPin, Repeat, Trophy, UserPlus, Users } from "lucide-react";
 import type { OngletClients as Donnees } from "./api";
 import { Barre, Carte, MessageVide } from "../../../dashboard/ui";
+import Camembert from "../../../dashboard/Camembert";
+import type { PartCamembert } from "../../../dashboard/Camembert";
 import { COULEURS, RAMPE_VIOLETTE, formatMontant, formatNombre } from "../../../dashboard/theme";
 import { Bulle, GrilleTuiles, GrosMontant, Legende, Tuile } from "./communs";
 import { libellesIntervalle } from "./dates";
@@ -101,18 +103,28 @@ const ARelancer: React.FC<{ d: Donnees }> = ({ d }) => {
   );
 };
 
+// Villes : les 4 premières dans l'ordre fixe des couleurs de séries, puis
+// « Autres villes » en gris et « Non renseignée » en gris clair (6 parts au plus).
+const COULEURS_VILLES = [COULEURS.serie1, COULEURS.serie2, COULEURS.serie3, COULEURS.serie4];
+const NON_RENSEIGNEE = "Non renseignée";
+
 const Villes: React.FC<{ d: Donnees }> = ({ d }) => {
   const { t } = useTextesOnglets();
-  const max = d.villes[0]?.clients ?? 0;
+  const parts = useMemo<PartCamembert[]>(() => {
+    const connues = d.villes.filter((v) => v.ville !== NON_RENSEIGNEE && v.clients > 0);
+    const inconnues = d.villes.find((v) => v.ville === NON_RENSEIGNEE)?.clients ?? 0;
+    const autres = connues.slice(4).reduce((n, v) => n + v.clients, 0);
+    return [
+      ...connues.slice(0, 4).map((v, i) => ({ cle: v.ville, libelle: v.ville, valeur: v.clients, couleur: COULEURS_VILLES[i], texte: formatNombre(v.clients) })),
+      ...(autres ? [{ cle: "autres", libelle: "Autres villes", valeur: autres, couleur: COULEURS.axe, texte: formatNombre(autres) }] : []),
+      ...(inconnues ? [{ cle: "inconnue", libelle: NON_RENSEIGNEE, valeur: inconnues, couleur: "#cbd5e1", texte: formatNombre(inconnues) }] : []),
+    ];
+  }, [d.villes]);
+  const total = parts.reduce((n, p) => n + p.valeur, 0);
   return (
     <Carte titre={t.clients.villes} sousTitre={t.clients.villesSous} icone={<MapPin size={18} />}>
-      {d.villes.length === 0 ? <MessageVide texte={t.vide} /> : (
-        <div className="space-y-3.5">
-          {d.villes.map((v) => (
-            <Barre key={v.ville} libelle={v.ville} valeur={v.clients} max={max} texteValeur={formatNombre(v.clients)}
-              couleur={v.ville === "Non renseignée" ? "#cbd5e1" : COULEURS.serie1} />
-          ))}
-        </div>
+      {total === 0 ? <MessageVide texte={t.vide} /> : (
+        <Camembert titre={t.clients.villes} parts={parts} eclate pourcentages legendeSous={`${formatNombre(total)} client(s)`} />
       )}
     </Carte>
   );
@@ -153,7 +165,7 @@ const OngletClients: React.FC<{ d: Donnees }> = ({ d }) => {
         <div className="min-w-0 xl:col-span-2"><Evolution d={d} /></div>
         <Creances d={d} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
         <Meilleurs d={d} />
         <ARelancer d={d} />
         <div className="min-w-0 md:col-span-2 xl:col-span-1"><Villes d={d} /></div>

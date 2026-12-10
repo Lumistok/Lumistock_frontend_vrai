@@ -1,7 +1,7 @@
 // Impression d'étiquettes code-barres : planches A4 autocollantes ou rouleau
 // d'imprimante d'étiquettes. Les étiquettes à imprimer sont rendues dans un bloc
 // placé directement dans <body> ; à l'impression, seul ce bloc est affiché.
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { memo, useMemo } from "react";
 import { createPortal } from "react-dom";
 import JsBarcode from "jsbarcode";
 import { montantDevise } from "../../devise";
@@ -42,18 +42,17 @@ export const symbologie = (code: string) => {
   return "CODE128";
 };
 
-export const CodeBarreSvg: React.FC<{ code: string; hauteur?: number; className?: string; style?: React.CSSProperties }> = ({
-  code,
-  hauteur = 40,
-  className,
-  style,
-}) => {
-  const ref = useRef<SVGSVGElement>(null);
-  useEffect(() => {
-    const svg = ref.current;
-    if (!svg) return;
-    try {
-      JsBarcode(svg, code, {
+/** Dessins déjà faits (code + hauteur → SVG) : 1 000 étiquettes d'un même article = 1 seul dessin. */
+const cacheSvg = new Map<string, string>();
+
+const dessinerCode = (code: string, hauteur: number): string => {
+  const cle = `${hauteur}|${code}`;
+  const connu = cacheSvg.get(cle);
+  if (connu !== undefined) return connu;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  let html = "";
+  try {
+    JsBarcode(svg, code, {
         format: symbologie(code),
         height: hauteur,
         width: 2,
@@ -67,26 +66,34 @@ export const CodeBarreSvg: React.FC<{ code: string; hauteur?: number; className?
         displayValue: true,
         background: "#ffffff",
       });
-      // JsBarcode fixe une taille en pixels : le dessin s'adapte plutôt à son cadre, sans être coupé.
-      svg.setAttribute("width", "100%");
-      svg.setAttribute("height", "100%");
-      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-      svg.removeAttribute("style");
-    } catch {
-      svg.innerHTML = "";
-    }
-  }, [code, hauteur]);
-  return (
-    <div className={className} style={{ display: "flex", ...style }}>
-      <svg ref={ref} style={{ display: "block" }} />
-    </div>
-  );
+    // JsBarcode fixe une taille en pixels : le dessin s'adapte plutôt à son cadre, sans être coupé.
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.setAttribute("style", "display:block");
+    html = svg.outerHTML;
+  } catch {
+    html = "";
+  }
+  if (cacheSvg.size > 5000) cacheSvg.clear();
+  cacheSvg.set(cle, html);
+  return html;
 };
+
+export const CodeBarreSvg: React.FC<{ code: string; hauteur?: number; className?: string; style?: React.CSSProperties }> = memo(({
+  code,
+  hauteur = 40,
+  className,
+  style,
+}) => {
+  const html = useMemo(() => dessinerCode(code, hauteur), [code, hauteur]);
+  return <div className={className} style={{ display: "flex", ...style }} dangerouslySetInnerHTML={{ __html: html }} />;
+});
 
 const prixTexte = (prix?: number | null) =>
   prix === null || prix === undefined ? "" : montantDevise(prix);
 
-const UneEtiquette: React.FC<{ e: Etiquette; format: FormatEtiquette; magasin?: string; avecPrix: boolean }> = ({
+const UneEtiquette: React.FC<{ e: Etiquette; format: FormatEtiquette; magasin?: string; avecPrix: boolean }> = memo(({
   e,
   format,
   magasin,
@@ -136,11 +143,13 @@ const UneEtiquette: React.FC<{ e: Etiquette; format: FormatEtiquette; magasin?: 
       <CodeBarreSvg
         code={e.code}
         hauteur={petite ? 28 : 40}
-        style={{ width: "100%", flex: "1 1 0", minHeight: 0, marginTop: "1mm" }}
+        style={STYLE_CODE}
       />
     </div>
   );
-};
+});
+
+const STYLE_CODE: React.CSSProperties = { width: "100%", flex: "1 1 0", minHeight: 0, marginTop: "1mm" };
 
 /** Découpe les étiquettes en pages. */
 const enPages = (etiquettes: Etiquette[], format: FormatEtiquette) => {
@@ -212,8 +221,8 @@ export const ApercuEtiquettes: React.FC<Props> = ({ etiquettes, format, magasin,
   );
 };
 
-/** Bloc réellement imprimé (invisible à l'écran). */
-export const ZoneImpressionEtiquettes: React.FC<Props> = ({ etiquettes, format, magasin, avecPrix }) => {
+/** Bloc réellement imprimé (invisible à l'écran). Mémorisé : redessiné seulement si les étiquettes changent. */
+export const ZoneImpressionEtiquettes: React.FC<Props> = memo(({ etiquettes, format, magasin, avecPrix }) => {
   const pages = useMemo(() => enPages(etiquettes, format), [etiquettes, format]);
   const css = `
     .zone-impression-etiquettes { display: none; }
@@ -233,4 +242,4 @@ export const ZoneImpressionEtiquettes: React.FC<Props> = ({ etiquettes, format, 
     </div>,
     document.body,
   );
-};
+});

@@ -315,7 +315,7 @@ const OngletStock: React.FC<{ d: Donnees }> = ({ d }) => {
         <div className="min-w-0 xl:col-span-2"><Categories d={d} /></div>
         <Couverture d={d} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
         <Dormants d={d} />
         <Gerants d={d} />
       </div>

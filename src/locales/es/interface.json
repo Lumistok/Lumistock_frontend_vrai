@@ -3763,7 +3763,6 @@
   "Aucun article pour cette sélection": "Ningún producto para esta selección",
   "Aucun article vendu": "Ningún producto vendido",
   "Aucun article vendu sur la période.": "Ningún producto vendido en el periodo.",
-  "Chaque point est un article : à droite il se vend beaucoup, en haut il rapporte bien": "Cada punto es un producto: a la derecha se vende mucho, arriba deja buen margen",
   "Chargement des articles...": "Cargando productos...",
   "Choisissez les articles à vendre": "Elige los productos que vender",
   "Créer l'article": "Crear el artículo",
@@ -4298,5 +4297,9 @@
   "Au": "Hasta",
   "Plus de 30 jours": "Más de 30 días",
   "Plus de 90 jours": "Más de 90 días",
-  "Résumé d'hier": "Resumen de ayer"
+  "Résumé d'hier": "Resumen de ayer",
+  "Volume (% du plus vendu)": "Volumen (% del más vendido)",
+  "Chiffre d'affaires (% du meilleur)": "Facturación (% del mejor)",
+  "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "Sus productos más vendidos (10 como máximo): volumen y facturación (100 % = el mejor producto) y tasa de margen",
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "El gráfico aparece en cuanto se venden 2 productos en el período."
 }

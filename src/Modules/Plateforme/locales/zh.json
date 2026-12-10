@@ -154,6 +154,22 @@
       "topup": {
         "completed": "充值已完成",
         "review": "充值待核查"
+      },
+      "auth": {
+        "login": "登录成功",
+        "login_failed": "登录失败",
+        "login_blocked": "登录被阻止",
+        "login_refused": "登录被拒绝",
+        "locked": "账户已锁定（5次失败）",
+        "logout": "退出登录",
+        "logout_all": "已从所有设备退出",
+        "2fa_failed": "双重验证码错误",
+        "2fa_enabled": "已启用双重验证",
+        "2fa_disabled": "已停用双重验证",
+        "2fa_codes_regenerated": "已重新生成备用码",
+        "password_reset_request": "申请重置密码",
+        "password_reset": "密码已重置",
+        "password_change": "密码已修改"
       }
     }
   },

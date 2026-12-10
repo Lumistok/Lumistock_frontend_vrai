@@ -154,6 +154,22 @@
       "topup": {
         "completed": "Recarga de crédito completada",
         "review": "Recarga por revisar"
+      },
+      "auth": {
+        "login": "Inicio de sesión correcto",
+        "login_failed": "Inicio de sesión fallido",
+        "login_blocked": "Inicio de sesión bloqueado",
+        "login_refused": "Inicio de sesión rechazado",
+        "locked": "Cuenta bloqueada (5 fallos)",
+        "logout": "Cierre de sesión",
+        "logout_all": "Cierre de sesión en todos los dispositivos",
+        "2fa_failed": "Código de doble autenticación incorrecto",
+        "2fa_enabled": "Doble autenticación activada",
+        "2fa_disabled": "Doble autenticación desactivada",
+        "2fa_codes_regenerated": "Códigos de respaldo regenerados",
+        "password_reset_request": "Solicitud de restablecimiento de contraseña",
+        "password_reset": "Contraseña restablecida",
+        "password_change": "Contraseña modificada"
       }
     }
   },

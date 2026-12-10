@@ -154,6 +154,22 @@
       "topup": {
         "completed": "Guthabenaufladung abgeschlossen",
         "review": "Aufladung zu prüfen"
+      },
+      "auth": {
+        "login": "Erfolgreiche Anmeldung",
+        "login_failed": "Fehlgeschlagene Anmeldung",
+        "login_blocked": "Anmeldung gesperrt",
+        "login_refused": "Anmeldung abgelehnt",
+        "locked": "Konto gesperrt (5 Fehlversuche)",
+        "logout": "Abmeldung",
+        "logout_all": "Von allen Geräten abgemeldet",
+        "2fa_failed": "Falscher Zwei-Faktor-Code",
+        "2fa_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
+        "2fa_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
+        "2fa_codes_regenerated": "Backup-Codes neu erstellt",
+        "password_reset_request": "Passwort-Zurücksetzung angefordert",
+        "password_reset": "Passwort zurückgesetzt",
+        "password_change": "Passwort geändert"
       }
     }
   },

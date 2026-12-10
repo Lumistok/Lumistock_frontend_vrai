@@ -168,6 +168,37 @@ export const lireJournalAudit = async (filtres: FiltresAudit, page: number): Pro
   };
 };
 
+/** Résumé du journal pour le tableau de bord du staff (sécurité et activité). */
+export interface ResumeAudit {
+  heures: number;
+  connexions: number;
+  comptes_connectes: number;
+  echecs: number;
+  blocages: number;
+  verrouillages: number;
+  mots_de_passe: number;
+  administration: number;
+  adresses_suspectes: { ip: string; echecs: number; dernier: string | null }[];
+  recents: LigneAudit[];
+}
+
+export const lireResumeAudit = async (heures = 24): Promise<ResumeAudit> => {
+  const { data } = await api.get("/staff/audit/resume", { params: { heures } });
+  const o = objet(data);
+  return {
+    heures: nombre(o.heures, heures),
+    connexions: nombre(o.connexions, 0),
+    comptes_connectes: nombre(o.comptes_connectes, 0),
+    echecs: nombre(o.echecs, 0),
+    blocages: nombre(o.blocages, 0),
+    verrouillages: nombre(o.verrouillages, 0),
+    mots_de_passe: nombre(o.mots_de_passe, 0),
+    administration: nombre(o.administration, 0),
+    adresses_suspectes: Array.isArray(o.adresses_suspectes) ? (o.adresses_suspectes as ResumeAudit["adresses_suspectes"]) : [],
+    recents: liste(data, "recents").map(lireLigneAudit),
+  };
+};
+
 /** Export CSV : le jeton part dans l'en-tête, le fichier est reçu en blob puis téléchargé. */
 export const telechargerAuditCsv = async (filtres: FiltresAudit): Promise<void> => {
   const reponse = await api.get("/staff/audit/export", { params: parametresAudit(filtres), responseType: "blob" });

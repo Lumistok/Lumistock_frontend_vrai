@@ -33,7 +33,7 @@ const TuileKpi: React.FC<Tuile> = ({ titre, valeur, icone, evolution, libelleEvo
 
 const KpiTiles: React.FC<{ data: VueEnsemble }> = ({ data }) => {
   const { kpis, periode } = data;
-  const comparaison = `vs ${periode.jours} j précédents`;
+  const comparaison = periode.jours === 1 ? "vs hier" : `vs ${periode.jours} j précédents`;
 
   const tuiles: Tuile[] = [
     {

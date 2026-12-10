@@ -10,8 +10,11 @@ import GrowthCharts from "../../Components/super-admin/Dashboard/GrowthCharts";
 import { PaymentsCard, RolesCard } from "../../Components/super-admin/Dashboard/BreakdownCards";
 import { StoresHealthCard, TopStoresCard } from "../../Components/super-admin/Dashboard/StoresCards";
 import Recentusers from "../../Components/super-admin/Diagramme/Recentusers";
+import SecuriteCard from "../../Components/super-admin/Dashboard/SecuriteCard";
+import AbonnementsCards from "../../Components/super-admin/Dashboard/AbonnementsCards";
 
 const PERIODES: { valeur: Jours; libelle: string }[] = [
+  { valeur: 1, libelle: "Aujourd'hui" },
   { valeur: 7, libelle: "7 j" },
   { valeur: 30, libelle: "30 j" },
   { valeur: 90, libelle: "90 j" },
@@ -34,7 +37,9 @@ const Superadmindashboard = () => {
           <h1 className="text-2xl font-bold text-purple-950">Tableau de bord</h1>
           <p className="mt-1 text-sm text-slate-500">
             {data
-              ? `${LIBELLES_PERIODE[jours]} · du ${formatDate(data.periode.debut, { day: "numeric", month: "short" })} au ${formatDate(data.periode.fin)}`
+              ? jours === 1
+                ? `${LIBELLES_PERIODE[jours]} · ${formatDate(data.periode.fin)}`
+                : `${LIBELLES_PERIODE[jours]} · du ${formatDate(data.periode.debut, { day: "numeric", month: "short" })} au ${formatDate(data.periode.fin)}`
               : "Vue d'ensemble de la plateforme"}
           </p>
         </div>
@@ -60,12 +65,16 @@ const Superadmindashboard = () => {
         </div>
       )}
 
+      {/* Abonnements : les revenus de Lumistok (indépendant de la période choisie ci-dessus). */}
+      <AbonnementsCards />
       <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <UsageChart />
         </div>
         {data ? <PaymentsCard data={data} /> : <Squelette hauteur={380} />}
       </div>
+      {/* Journal d'audit : connexions, échecs, actions d'administration (sa propre fenêtre de temps). */}
+      <SecuriteCard />
 
       {data && (
         <>

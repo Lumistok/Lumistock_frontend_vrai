@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import type { Periode, Plan, VueAbonnement } from "./api";
 import { actionCarte, prixPlan } from "./logique";
 import { useBt } from "./useBt";
+import { nomForfait } from "./nomForfait";
 import { useMontants } from "./useMontants";
 import { Valeur } from "./ui";
 
@@ -56,10 +57,10 @@ export const CartesForfaits: React.FC<Props> = ({ plans, vue, onChoisir }) => {
             <article
               key={plan.code}
               className={`flex flex-col rounded-xl border p-4 ${courant ? "border-purple-950 bg-purple-50/40 ring-1 ring-purple-950" : "border-slate-200 bg-white"}`}
-              aria-label={plan.name}
+              aria-label={nomForfait(plan.code, plan.name, bt)}
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="m-0 text-lg font-bold text-purple-950">{plan.name}</h4>
+                <h4 className="m-0 text-lg font-bold text-purple-950">{nomForfait(plan.code, plan.name, bt)}</h4>
                 {courant && <Tag color="purple" className="!m-0">{bt("billing.plans.current")}</Tag>}
               </div>
               <div className="mb-1">

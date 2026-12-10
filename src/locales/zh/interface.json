@@ -3763,7 +3763,6 @@
   "Aucun article pour cette sélection": "所选范围内无商品",
   "Aucun article vendu": "无商品售出",
   "Aucun article vendu sur la période.": "本期无商品售出。",
-  "Chaque point est un article : à droite il se vend beaucoup, en haut il rapporte bien": "每个点代表一件商品：越靠右卖得越多，越靠上赚得越多",
   "Chargement des articles...": "正在加载商品...",
   "Choisissez les articles à vendre": "选择要销售的商品",
   "Créer l'article": "创建商品",
@@ -4298,5 +4297,9 @@
   "Au": "至",
   "Plus de 30 jours": "超过 30 天",
   "Plus de 90 jours": "超过 90 天",
-  "Résumé d'hier": "昨日总结"
+  "Résumé d'hier": "昨日总结",
+  "Volume (% du plus vendu)": "销量（占最畅销的%）",
+  "Chiffre d'affaires (% du meilleur)": "营业额（占最佳的%）",
+  "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "您最畅销的商品（最多10件）：销量与营业额（100% = 最佳商品）及毛利率",
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "本期售出2件商品后即显示图表。"
 }

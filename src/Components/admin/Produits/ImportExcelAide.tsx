@@ -4,7 +4,7 @@
 // la même que celle qu'il utilise pour lire le fichier : elles ne peuvent pas diverger.
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Download, FileSpreadsheet, FileUp } from "lucide-react";
 import { getUrlServer } from "../../../configServer";
 
 export interface ColonneImport {
@@ -50,7 +50,12 @@ export const telechargerModeleImport = async () => {
 
 const lettre = (i: number) => String.fromCharCode(65 + i);
 
-const ImportExcelAide = () => {
+interface ImportExcelAideProps {
+  /** Sur écran tactile : bouton pour choisir le fichier une fois l'aide lue. */
+  onChoisirFichier?: () => void;
+}
+
+const ImportExcelAide = ({ onChoisirFichier }: ImportExcelAideProps) => {
   const colonnes = useColonnesImport();
   const [envoi, setEnvoi] = useState(false);
 
@@ -58,7 +63,7 @@ const ImportExcelAide = () => {
   if (!colonnes.length) return <p className="m-0 p-2 text-xs text-red-600">Colonnes indisponibles : réessayez.</p>;
 
   return (
-    <div className="w-[min(92vw,620px)] text-sm">
+    <div className="w-[min(calc(100vw-3rem),620px)] text-sm">
       <p className="mb-2 text-xs leading-relaxed text-slate-600">
         Dans la <b>première ligne</b> de votre fichier, écrivez ces en-têtes <b>exactement</b>, dans cet ordre, puis un
         article par ligne. Les colonnes <span className="font-semibold text-purple-950">en violet foncé</span> sont
@@ -99,7 +104,7 @@ const ImportExcelAide = () => {
       </div>
 
       {/* Détail des colonnes */}
-      <ul className="mb-0 mt-3 grid max-h-44 grid-cols-1 gap-x-4 gap-y-1 overflow-y-auto pl-0 sm:grid-cols-2">
+      <ul className="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-1 pl-0 sm:max-h-44 sm:grid-cols-2 sm:overflow-y-auto">
         {colonnes.map((c, i) => (
           <li key={c.cle} className="flex list-none gap-1.5 text-[11px] leading-snug text-slate-600">
             <span className="font-mono text-slate-400">{lettre(i)}</span>
@@ -131,6 +136,16 @@ const ImportExcelAide = () => {
           <Download size={13} /> {envoi ? "Téléchargement…" : "Télécharger le modèle Excel"}
         </button>
       </div>
+
+      {onChoisirFichier && (
+        <button
+          type="button"
+          onClick={onChoisirFichier}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[#3b1558] px-3 py-2.5 text-sm font-semibold text-white active:bg-[#5b2286]"
+        >
+          <FileUp size={16} /> Choisir le fichier Excel
+        </button>
+      )}
     </div>
   );
 };

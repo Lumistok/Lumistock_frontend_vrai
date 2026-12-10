@@ -10,6 +10,7 @@ import {
 import type { VueMagasin } from "./api";
 import { fetchConseilsIA, fetchDerniereAnalyseIA, messageErreurServeur } from "./api";
 import { Barre, Carte, MessageVide } from "../../dashboard/ui";
+import Camembert from "../../dashboard/Camembert";
 import { COULEURS, formatMontant, formatNombre } from "../../dashboard/theme";
 import { useTextes } from "./textes";
 import { espace } from "../../../espaceRole";
@@ -38,27 +39,20 @@ export const PaiementsCard: React.FC<{ data: VueMagasin }> = ({ data }) => {
       ) : (
         <div className="space-y-5">
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{t.statutVentes(total)}</p>
-            <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full" role="img"
-              aria-label={statuts.map((s) => `${styles[s.statut].libelle} : ${s.nombre}`).join(", ")}>
-              {statuts.filter((s) => s.nombre > 0).map((s) => (
-                <div key={s.statut} style={{ width: `${(s.nombre / total) * 100}%`, background: styles[s.statut].couleur }} />
-              ))}
-            </div>
-            <ul className="mt-3 space-y-2">
-              {statuts.map((s) => (
-                <li key={s.statut} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="flex min-w-0 items-center gap-2 text-slate-700">
-                    <span style={{ color: styles[s.statut].couleur }}>{styles[s.statut].icone}</span>
-                    <span className="truncate">{styles[s.statut].libelle}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="font-semibold text-slate-900">{s.nombre}</span>
-                    <span className="ml-1.5 text-xs text-slate-400">{Math.round((s.nombre / total) * 100)} %</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-500">{t.statutVentes(total)}</p>
+            {/* Statuts : couleurs réservées (vert, jaune, rouge), toujours avec icône et libellé. */}
+            <Camembert
+              titre={t.statutVentes(total)}
+              pourcentages
+              parts={statuts.map((s) => ({
+                cle: s.statut,
+                libelle: styles[s.statut].libelle,
+                valeur: s.nombre,
+                couleur: styles[s.statut].couleur,
+                icone: styles[s.statut].icone,
+                texte: formatNombre(s.nombre),
+              }))}
+            />
           </div>
           <div>
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{t.moyens}</p>

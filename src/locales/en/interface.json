@@ -3763,7 +3763,6 @@
   "Aucun article pour cette sélection": "No product for this selection",
   "Aucun article vendu": "No products sold",
   "Aucun article vendu sur la période.": "No products sold over the period.",
-  "Chaque point est un article : à droite il se vend beaucoup, en haut il rapporte bien": "Each dot is a product: on the right it sells a lot, at the top it earns well",
   "Chargement des articles...": "Loading products...",
   "Choisissez les articles à vendre": "Choose the products to sell",
   "Créer l'article": "Create the item",
@@ -4298,5 +4297,9 @@
   "Au": "To",
   "Plus de 30 jours": "Over 30 days",
   "Plus de 90 jours": "Over 90 days",
-  "Résumé d'hier": "Yesterday's summary"
+  "Résumé d'hier": "Yesterday's summary",
+  "Volume (% du plus vendu)": "Volume (% of best seller)",
+  "Chiffre d'affaires (% du meilleur)": "Revenue (% of the best)",
+  "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "Your best-selling products (up to 10): volume and revenue (100% = the best product), and margin rate",
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "The chart appears as soon as 2 products are sold in the period."
 }

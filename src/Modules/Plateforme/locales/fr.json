@@ -154,6 +154,22 @@
       "topup": {
         "completed": "Recharge de crédit terminée",
         "review": "Recharge à vérifier"
+      },
+      "auth": {
+        "login": "Connexion réussie",
+        "login_failed": "Échec de connexion",
+        "login_blocked": "Connexion bloquée",
+        "login_refused": "Connexion refusée",
+        "locked": "Compte verrouillé (5 échecs)",
+        "logout": "Déconnexion",
+        "logout_all": "Déconnexion de tous les appareils",
+        "2fa_failed": "Code de double authentification incorrect",
+        "2fa_enabled": "Double authentification activée",
+        "2fa_disabled": "Double authentification désactivée",
+        "2fa_codes_regenerated": "Codes de secours régénérés",
+        "password_reset_request": "Demande de réinitialisation du mot de passe",
+        "password_reset": "Mot de passe réinitialisé",
+        "password_change": "Mot de passe modifié"
       }
     }
   },

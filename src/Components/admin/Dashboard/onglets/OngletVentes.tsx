@@ -1,15 +1,16 @@
 // Onglet « Ventes » : moments forts, rythme, catégories, volume/marge des produits, retours.
 import React, { useMemo } from "react";
 import {
-  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
+  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { CalendarClock, Crosshair, Flame, Layers, Percent, RotateCcw, ShoppingBasket, Tags, TrendingUp } from "lucide-react";
 import type { OngletVentes as Donnees } from "./api";
 import { Barre, Carte, MessageVide } from "../../../dashboard/ui";
 import { COULEURS, couleurChaleur, formatCompact, formatMontant, formatNombre } from "../../../dashboard/theme";
-import { Bulle, GrilleTuiles, GrosMontant, Tuile } from "./communs";
+import { Bulle, GrilleTuiles, GrosMontant, Legende, Tuile } from "./communs";
 import { libellesIntervalle } from "./dates";
 import { useTextesOnglets } from "./textes";
+import useLargeur from "../../../../hooks/useLargeur";
 
 /* ---------------- Carte de chaleur jour × heure ---------------- */
 const Chaleur: React.FC<{ d: Donnees }> = ({ d }) => {
@@ -132,35 +133,100 @@ const Categories: React.FC<{ d: Donnees }> = ({ d }) => {
   );
 };
 
-/* ---------------- Nuage volume × marge ---------------- */
+/* ---------------- Volume, chiffre d'affaires et marge des articles ---------------- */
+// Lignes à points : un point par article (les 10 plus vendus, du plus vendu au moins
+// vendu). Un seul axe de 0 à 100 % : volume et chiffre d'affaires sont rapportés au
+// meilleur article (100 %), la marge est déjà un pourcentage. Les vraies valeurs
+// sont dans l'infobulle.
+const SERIES_ARTICLES = { volume: COULEURS.serie1, ca: COULEURS.serie2, marge: COULEURS.serie3 } as const;
+// 10 articles ; 6 quand la carte est étroite (téléphone), sinon les noms se chevauchent.
+const NB_ARTICLES = 10;
+const NB_ARTICLES_ETROIT = 6;
+const LARGEUR_ETROITE = 560;
+const court = (nom: string, n: number) => (nom.length > n ? `${nom.slice(0, n - 1).trimEnd()}…` : nom);
+
 const Nuage: React.FC<{ d: Donnees }> = ({ d }) => {
   const { t } = useTextesOnglets();
-  const points = d.produits.filter((p) => p.taux_marge !== null).map((p) => ({ ...p, x: p.quantite, y: p.taux_marge as number, z: p.ca }));
+  const { ref, largeur } = useLargeur();
+  const etroit = largeur > 0 && largeur < LARGEUR_ETROITE;
+  const points = useMemo(() => {
+    const top = [...d.produits].filter((p) => p.quantite > 0).sort((a, b) => b.quantite - a.quantite)
+      .slice(0, etroit ? NB_ARTICLES_ETROIT : NB_ARTICLES);
+    const maxQ = Math.max(...top.map((p) => p.quantite), 0);
+    const maxCa = Math.max(...top.map((p) => p.ca), 0);
+    return top.map((p) => ({
+      ...p,
+      volume: maxQ ? Math.round((p.quantite / maxQ) * 1000) / 10 : 0,
+      ca_indice: maxCa ? Math.round((p.ca / maxCa) * 1000) / 10 : 0,
+      marge_pct: p.taux_marge,
+    }));
+  }, [d.produits, etroit]);
+  // L'axe va jusqu'à 100 %, plus haut seulement si une marge dépasse 100 %.
+  const haut = Math.max(100, ...points.map((p) => Math.ceil((p.marge_pct ?? 0) / 25) * 25));
+  const nombreux = points.length > 4 || (etroit && points.length > 2);
+  const point = (couleur: string) => ({ r: 4, fill: couleur, stroke: "#ffffff", strokeWidth: 2 });
+  const actif = (couleur: string) => ({ r: 6, fill: couleur, stroke: "#ffffff", strokeWidth: 2 });
+
   return (
     <Carte titre={t.ventes.nuage} sousTitre={t.ventes.nuageSous} icone={<Crosshair size={18} />}>
-      {points.length === 0 ? <MessageVide texte={t.vide} /> : (
-        <div className="h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 10, right: 12, left: 0, bottom: 14 }}>
-              <CartesianGrid stroke={COULEURS.grille} />
-              <XAxis type="number" dataKey="x" name={t.ventes.quantite} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: COULEURS.axe }}
-                label={{ value: t.ventes.quantite, position: "insideBottom", offset: -8, fontSize: 11, fill: COULEURS.texteSecondaire }} />
-              <YAxis type="number" dataKey="y" name={t.ventes.tauxMarge} unit=" %" axisLine={false} tickLine={false} width={46} tick={{ fontSize: 11, fill: COULEURS.axe }} />
-              <ZAxis type="number" dataKey="z" range={[50, 400]} />
-              <Tooltip cursor={{ strokeDasharray: "0", stroke: "#cbd5e1" }} content={({ active, payload }) => {
-                if (!active || !payload?.length) return null;
-                const p = payload[0].payload as (typeof points)[number];
-                return <Bulle titre={p.nom} lignes={[
-                  { libelle: t.ventes.quantite, valeur: formatNombre(p.quantite) },
-                  { libelle: t.ventes.tauxMarge, valeur: `${p.y.toLocaleString("fr-FR")} %` },
-                  { libelle: "CA", valeur: formatMontant(p.ca, d.devise) },
-                ]} />;
-              }} />
-              <Scatter data={points} fill={COULEURS.serie1} fillOpacity={0.65} stroke="#fff" strokeWidth={2} />
-            </ScatterChart>
-          </ResponsiveContainer>
+      <div ref={ref} className="flex h-full flex-col">
+      {points.length === 0 ? <MessageVide texte={t.vide} /> : points.length === 1 ? (
+        // Un seul article : volume et CA vaudraient 100 % par définition, un graphique
+        // n'apprendrait rien. On montre ses chiffres.
+        <div className="rounded-xl border border-purple-100 bg-purple-50/40 p-4">
+          <p className="mb-3 font-semibold text-slate-900">{points[0].nom}</p>
+          <dl className="m-0 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            {[
+              [t.ventes.quantite, formatNombre(points[0].quantite)],
+              [t.ventes.chiffreAffaires, formatMontant(points[0].ca, d.devise)],
+              [t.ventes.tauxMarge, points[0].marge_pct !== null ? `${points[0].marge_pct.toLocaleString("fr-FR")} %` : "—"],
+            ].map(([l, v]) => (
+              <div key={l} className="rounded-lg bg-white px-3 py-2">
+                <dt className="text-xs text-slate-500">{l}</dt>
+                <dd className="m-0 font-semibold tabular-nums text-slate-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mb-0 mt-3 text-xs text-slate-500">{t.ventes.unSeulArticle}</p>
         </div>
+      ) : (
+        <>
+          <Legende items={[
+            { couleur: SERIES_ARTICLES.volume, libelle: t.ventes.volumeIndice, trait: true },
+            { couleur: SERIES_ARTICLES.ca, libelle: t.ventes.caIndice, trait: true },
+            { couleur: SERIES_ARTICLES.marge, libelle: t.ventes.tauxMarge, trait: true },
+          ]} />
+          <div className="min-h-[300px] w-full flex-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={points} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke={COULEURS.grille} />
+                <XAxis dataKey="nom" axisLine={false} tickLine={false} interval={0} padding={{ left: 18, right: 18 }}
+                  height={nombreux ? (etroit ? 72 : 64) : 32} angle={nombreux ? (etroit ? -45 : -35) : 0} textAnchor={nombreux ? "end" : "middle"}
+                  tick={{ fontSize: 11, fill: COULEURS.axe }} tickFormatter={(n: string) => court(n, etroit ? 11 : nombreux ? 12 : 18)} />
+                <YAxis type="number" domain={[0, haut]} ticks={Array.from({ length: haut / 25 + 1 }, (_, i) => i * 25)}
+                  unit=" %" axisLine={false} tickLine={false} width={48} tick={{ fontSize: 11, fill: COULEURS.axe }} />
+                <Tooltip cursor={{ stroke: "#cbd5e1", strokeWidth: 1 }} content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const p = payload[0].payload as (typeof points)[number];
+                  return <Bulle titre={p.nom} lignes={[
+                    { couleur: SERIES_ARTICLES.volume, trait: true, libelle: t.ventes.quantite, valeur: formatNombre(p.quantite) },
+                    { couleur: SERIES_ARTICLES.ca, trait: true, libelle: t.ventes.chiffreAffaires, valeur: formatMontant(p.ca, d.devise) },
+                    { couleur: SERIES_ARTICLES.marge, trait: true, libelle: t.ventes.tauxMarge,
+                      valeur: p.marge_pct !== null ? `${p.marge_pct.toLocaleString("fr-FR")} %` : "—" },
+                  ]} />;
+                }} />
+                <Line type="linear" dataKey="volume" name={t.ventes.volumeIndice} stroke={SERIES_ARTICLES.volume} strokeWidth={2}
+                  dot={point(SERIES_ARTICLES.volume)} activeDot={actif(SERIES_ARTICLES.volume)} isAnimationActive={false} />
+                <Line type="linear" dataKey="ca_indice" name={t.ventes.caIndice} stroke={SERIES_ARTICLES.ca} strokeWidth={2}
+                  dot={point(SERIES_ARTICLES.ca)} activeDot={actif(SERIES_ARTICLES.ca)} isAnimationActive={false} />
+                <Line type="linear" dataKey="marge_pct" name={t.ventes.tauxMarge} stroke={SERIES_ARTICLES.marge} strokeWidth={2} connectNulls
+                  dot={point(SERIES_ARTICLES.marge)} activeDot={actif(SERIES_ARTICLES.marge)} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </>
       )}
+      </div>
     </Carte>
   );
 };

@@ -12,9 +12,11 @@ interface CarteProps {
   className?: string;
 }
 
-/** Carte blanche avec en-tête (icône, titre, sous-titre, action à droite). */
+/** Carte blanche avec en-tête (icône, titre, sous-titre, action à droite).
+ *  Elle remplit toute la hauteur de sa case : les cartes d'une même rangée ont la
+ *  même hauteur, même quand la carte est emballée dans une <div> de la grille. */
 export const Carte: React.FC<CarteProps> = ({ titre, sousTitre, icone, action, children, className = "" }) => (
-  <section className={`min-w-0 rounded-2xl border border-purple-100/70 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
+  <section className={`flex h-full min-w-0 flex-col rounded-2xl border border-purple-100/70 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
     <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         {icone && (
@@ -29,7 +31,8 @@ export const Carte: React.FC<CarteProps> = ({ titre, sousTitre, icone, action, c
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
-    {children}
+    {/* Zone de contenu : prend la hauteur restante (un graphique peut s'y étendre). */}
+    <div className="min-h-0 flex-1">{children}</div>
   </section>
 );
 
@@ -118,7 +121,7 @@ export function Segment<T extends string | number>({ options, valeur, onChange, 
             aria-checked={actif}
             onClick={() => onChange(option.valeur)}
             className={`shrink-0 whitespace-nowrap rounded-lg font-medium transition-colors ${
-              taille === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm"
+              taille === "sm" ? "px-2.5 py-1 text-xs" : "px-2 py-1.5 text-[13px] min-[360px]:px-2.5 sm:px-3.5 sm:text-sm"
             } ${actif ? "bg-purple-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-purple-950"}`}
           >
             {option.libelle}

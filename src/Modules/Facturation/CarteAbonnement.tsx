@@ -8,6 +8,7 @@ import { messageApi } from "./erreurs";
 import { aForfaitPayant, finDeGrace, joursRestants } from "./logique";
 import { InterrupteurRenouvellement } from "./InterrupteurRenouvellement";
 import { useBt } from "./useBt";
+import { nomForfait } from "./nomForfait";
 import { useMontants } from "./useMontants";
 import { Cadre, Valeur } from "./ui";
 
@@ -28,7 +29,8 @@ export const CarteAbonnement: React.FC<Props> = ({ vue, onRecharger }) => {
   const sub = vue.subscription;
   const statut = sub?.status ?? null;
   const taux = vue.fx?.usd_to_xaf ?? null;
-  const nomForfait = vue.plan?.name ?? (sub?.plan_code === "trial" || statut === "trial" ? bt("billing.sub.trial_name") : sub?.plan_code ?? bt("billing.sub.no_plan"));
+  const codeForfait = vue.plan?.code ?? sub?.plan_code ?? (statut === "trial" ? "trial" : null);
+  const nomAffiche = codeForfait || vue.plan?.name ? nomForfait(codeForfait, vue.plan?.name, bt) : bt("billing.sub.no_plan");
   const fin = sub?.current_period_end ?? null;
   const renouv = vue.next_renewal;
   const paye = aForfaitPayant(sub);
@@ -67,7 +69,7 @@ export const CarteAbonnement: React.FC<Props> = ({ vue, onRecharger }) => {
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-col gap-3">
           <div>
-            <p className="m-0 text-xl font-bold text-purple-950">{nomForfait}</p>
+            <p className="m-0 text-xl font-bold text-purple-950">{nomAffiche}</p>
             {paye && sub?.period && <p className="m-0 text-sm text-slate-500">{bt(sub.period === "yearly" ? "billing.sub.billed_yearly" : "billing.sub.billed_monthly")}</p>}
           </div>
 
@@ -167,7 +169,7 @@ export const CarteAbonnement: React.FC<Props> = ({ vue, onRecharger }) => {
         width={480}
       >
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-sm text-slate-700">{bt("billing.sub.cancel_text", { plan: nomForfait, date: m.dateLongue(fin) })}</p>
+          <p className="m-0 text-sm text-slate-700">{bt("billing.sub.cancel_text", { plan: nomAffiche, date: m.dateLongue(fin) })}</p>
           <ul className="m-0 list-disc ps-5 text-sm text-slate-600">
             <li>{bt("billing.sub.cancel_point_active", { date: m.dateLongue(fin) })}</li>
             <li>{bt("billing.sub.cancel_point_no_refund")}</li>

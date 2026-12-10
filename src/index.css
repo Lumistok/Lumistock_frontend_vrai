@@ -196,3 +196,35 @@ body,
     height: calc(100vh - var(--hauteur-bandeaux, 0px));
   }
 }
+
+/* Champs numériques (InputNumber) sur écran tactile : Ant Design n'affiche les
+   flèches + / − qu'au survol de la souris, donc jamais sur téléphone. On les
+   garde visibles, plus larges, + en vert et − en rouge. */
+@media (hover: none) {
+  .ant-input-number .ant-input-number-handler-wrap {
+    opacity: 1 !important;
+    width: 30px !important;
+  }
+  .ant-input-number .ant-input-number-input {
+    padding-inline-end: 36px !important;
+  }
+  .ant-input-number .ant-input-number-handler {
+    height: 50% !important;
+  }
+  .ant-input-number .ant-input-number-handler-up {
+    color: #16a34a !important;
+    background: #f0fdf4;
+  }
+  .ant-input-number .ant-input-number-handler-down {
+    color: #dc2626 !important;
+    background: #fef2f2;
+  }
+  .ant-input-number .ant-input-number-handler-up-disabled,
+  .ant-input-number .ant-input-number-handler-down-disabled {
+    color: #d1d5db !important;
+    background: transparent;
+  }
+  .ant-input-number .ant-input-number-handler .anticon {
+    font-size: 11px !important;
+  }
+}

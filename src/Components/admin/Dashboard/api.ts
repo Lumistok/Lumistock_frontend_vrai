@@ -4,7 +4,8 @@ import axios from "axios";
 import { getUrlServer } from "../../../configServer";
 import { estGerantConnecte } from "../../../espaceRole";
 
-export type Jours = 7 | 30 | 90 | 365;
+/** 1 = aujourd'hui (courbe par heure, comparée à hier). */
+export type Jours = 1 | 7 | 30 | 90 | 365;
 
 interface Kpi {
   valeur: number;
@@ -23,7 +24,7 @@ export interface ProduitAlerte {
 export interface VueMagasin {
   /** Vue d'un gérant : ses ventes, ses clients, son stock, sans coûts d'achat. */
   gerant?: boolean;
-  periode: { jours: Jours; debut: string; fin: string; granularite: "jour" | "semaine" | "mois" };
+  periode: { jours: Jours; debut: string; fin: string; granularite: "heure" | "jour" | "semaine" | "mois" };
   magasin: { id: string; denomination: string; devise: string };
   kpis: {
     chiffre_affaires: Kpi;
