@@ -24,7 +24,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb"],
+    "targets": [
+      "nsis",
+      "deb"
+    ],
     "publisher": "Lumistok",
     "category": "Business",
     "shortDescription": "Gestion de stock et de ventes, en ligne et hors ligne",
@@ -36,17 +39,27 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/lumistok-backend"],
+    "externalBin": [
+      "binaries/lumistok-backend"
+    ],
     "windows": {
-      "webviewInstallMode": { "type": "offlineInstaller" },
+      "webviewInstallMode": {
+        "type": "offlineInstaller"
+      },
       "nsis": {
-        "languages": ["French"]
+        "languages": [
+          "French"
+        ]
       }
     },
     "linux": {
       "deb": {
-        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0"]
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0"
+        ]
       }
     }
-  }
+  },
+  "mainBinaryName": "lumistok"
 }
