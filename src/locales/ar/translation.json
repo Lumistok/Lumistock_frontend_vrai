@@ -2584,5 +2584,15 @@
     "table": "جدول",
     "cards": "بطاقات",
     "range": "{{start}}–{{end}} من {{total}}"
+  },
+  "desktop": {
+    "online": "متصل",
+    "offline": "غير متصل",
+    "syncing": "جارٍ المزامنة…",
+    "error": "خطأ في المزامنة",
+    "lastSync": "آخر مزامنة: {{date}}",
+    "neverSynced": "لم تتم المزامنة بعد",
+    "pending": "تغييرات في الانتظار: {{count}}",
+    "onlineOnly": "متاح عبر الإنترنت فقط"
   }
 }

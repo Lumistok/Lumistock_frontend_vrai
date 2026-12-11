@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { demanderDeconnexion } from '../../../Modules/Authentification/ConfirmationDeconnexion';
 import EtatCaisse from '../../../Modules/Caisse/EtatCaisse';
 import { espace } from '../../../espaceRole';
+import EtatSynchro from '../../../Modules/Bureau/EtatSynchro';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -78,6 +79,8 @@ const Header: React.FC<HeaderProps> = ({ toggleSidebar, sidebarMasque, afficherS
       </div>
 
       <div className="flex shrink-0 items-center space-x-2 md:space-x-4">
+        {/* Application de bureau : état de la synchronisation avec Lumistok en ligne. */}
+        {import.meta.env.VITE_DESKTOP && <EtatSynchro />}
         {!caissier && <Notification />}
         <Profile />
 

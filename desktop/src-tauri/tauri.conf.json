@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lumistok",
+  "version": "1.0.0",
+  "identifier": "com.lumistok.desktop",
+  "build": {
+    "frontendDist": "../../dist-desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lumistok",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "deb"
+    ],
+    "publisher": "Lumistok",
+    "category": "Business",
+    "shortDescription": "Gestion de stock et de ventes, en ligne et hors ligne",
+    "longDescription": "Lumistok pour ordinateur : vos ventes, votre stock et votre caisse fonctionnent sans internet, puis se synchronisent avec votre compte Lumistok dès que la connexion revient.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/lumistok-backend"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller"
+      },
+      "nsis": {
+        "languages": [
+          "French"
+        ]
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0"
+        ]
+      }
+    }
+  },
+  "mainBinaryName": "lumistok"
+}

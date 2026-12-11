@@ -2572,5 +2572,15 @@
     "table": "Tabelle",
     "cards": "Karten",
     "range": "{{start}}–{{end}} von {{total}}"
+  },
+  "desktop": {
+    "online": "Online",
+    "offline": "Offline",
+    "syncing": "Synchronisierung…",
+    "error": "Synchronisierungsfehler",
+    "lastSync": "Letzte Synchronisierung: {{date}}",
+    "neverSynced": "Noch nicht synchronisiert",
+    "pending": "Ausstehende Änderungen: {{count}}",
+    "onlineOnly": "Nur online verfügbar"
   }
 }

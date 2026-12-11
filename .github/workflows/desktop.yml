@@ -1,0 +1,163 @@
+name: Desktop
+
+# Builds Lumistok Desktop (Tauri 2) for Windows (.exe, NSIS) and Linux (.deb)
+# and publishes both files on the GitHub Release "desktop-v<version>".
+# Start it by pushing a tag "desktop-v1.2.3", or by hand from the Actions tab.
+
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: 'Backend tag or branch to bundle (empty = latest v* tag)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: .exe
+            bundles: nsis
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            ext: ''
+            bundles: deb
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # ---------- Local backend sidecar (Flask app frozen with PyInstaller) ----------
+      - name: Pick the backend version
+        id: backend
+        env:
+          REF_INPUT: ${{ github.event.inputs.backend_ref }}
+        run: |
+          ref="$REF_INPUT"
+          if [ -z "$ref" ]; then
+            ref=$(git ls-remote --tags --refs --sort=-v:refname \
+              https://github.com/Lumistok/Lumistock_Backend_vrai 'v*' \
+              | head -n1 | sed 's#.*refs/tags/##')
+          fi
+          if [ -z "$ref" ]; then echo "No backend v* tag found"; exit 1; fi
+          echo "Backend ref: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Lumistok/Lumistock_Backend_vrai
+          ref: ${{ steps.backend.outputs.ref }}
+          path: backend-src
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend-src/requirements.txt
+
+      - name: Build the backend sidecar
+        working-directory: backend-src
+        run: |
+          if [ ! -f desktop_entry.py ]; then
+            echo "desktop_entry.py is missing in backend ${{ steps.backend.outputs.ref }}: release a backend version with desktop support first."
+            exit 1
+          fi
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt waitress pyinstaller
+          if [ -f lumistok-backend.spec ]; then
+            pyinstaller --noconfirm --clean lumistok-backend.spec
+          else
+            pyinstaller --noconfirm --clean --onefile --name lumistok-backend \
+              --add-data "templates:templates" \
+              --add-data "static:static" \
+              --collect-submodules routes \
+              --collect-submodules services \
+              --collect-submodules database \
+              --collect-submodules models \
+              --collect-submodules schemas \
+              --collect-submodules utils \
+              --collect-data flasgger \
+              --hidden-import waitress \
+              --hidden-import pymysql \
+              desktop_entry.py
+          fi
+          ls -la dist
+
+      - name: Put the sidecar where Tauri expects it
+        run: |
+          mkdir -p desktop/src-tauri/binaries
+          cp "backend-src/dist/lumistok-backend${{ matrix.ext }}" \
+             "desktop/src-tauri/binaries/lumistok-backend-${{ matrix.target }}${{ matrix.ext }}"
+          ls -la desktop/src-tauri/binaries
+
+      # ---------- Frontend (desktop build) ----------
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the frontend for desktop
+        run: pnpm build --mode desktop
+
+      # ---------- Rust / Tauri ----------
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Linux packages for Tauri 2
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Build and publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop/src-tauri
+          tauriScript: npx --yes @tauri-apps/cli@2
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+          tagName: ${{ startsWith(github.ref, 'refs/tags/desktop-v') && github.ref_name || 'desktop-v__VERSION__' }}
+          releaseName: Lumistok Desktop __VERSION__
+          releaseDraft: false
+          prerelease: false
+          releaseBody: |
+            ## Lumistok Desktop __VERSION__
+
+            **Téléchargement**
+            - **Windows 10 / 11** : téléchargez le fichier `.exe` (Lumistok_…_x64-setup.exe), puis ouvrez-le.
+            - **Ubuntu / Debian** : téléchargez le fichier `.deb`, puis ouvrez-le avec la Logithèque (ou `sudo apt install ./lumistok_…_amd64.deb`).
+
+            **Rien à installer avant** : tout est inclus (moteur de l'application, base de données locale, WebView2 sous Windows).
+
+            **Utilisation**
+            - Connectez-vous une première fois avec Internet. Ensuite, Lumistok fonctionne aussi hors ligne.
+            - Vos ventes et votre stock restent sur l'ordinateur et se synchronisent avec votre compte dès que la connexion revient.
+
+            **Seulement en ligne** : abonnement et paiements, envoi de SMS et d'e-mails, assistant IA, support.
+
+            **Windows SmartScreen** : l'application n'est pas encore signée. Si Windows affiche « Éditeur inconnu », cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
