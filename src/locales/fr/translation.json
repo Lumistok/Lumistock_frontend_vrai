@@ -2475,5 +2475,15 @@
     "table": "Tableau",
     "cards": "Cartes",
     "range": "{{start}}–{{end}} sur {{total}}"
+  },
+  "desktop": {
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "syncing": "Synchronisation…",
+    "error": "Erreur de synchronisation",
+    "lastSync": "Dernière synchronisation : {{date}}",
+    "neverSynced": "Pas encore synchronisé",
+    "pending": "Modifications en attente : {{count}}",
+    "onlineOnly": "Disponible seulement en ligne"
   }
 }

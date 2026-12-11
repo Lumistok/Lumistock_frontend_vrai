@@ -2572,5 +2572,15 @@
     "table": "Tabla",
     "cards": "Tarjetas",
     "range": "{{start}}–{{end}} de {{total}}"
+  },
+  "desktop": {
+    "online": "En línea",
+    "offline": "Sin conexión",
+    "syncing": "Sincronizando…",
+    "error": "Error de sincronización",
+    "lastSync": "Última sincronización: {{date}}",
+    "neverSynced": "Aún no sincronizado",
+    "pending": "Cambios pendientes: {{count}}",
+    "onlineOnly": "Disponible solo en línea"
   }
 }
