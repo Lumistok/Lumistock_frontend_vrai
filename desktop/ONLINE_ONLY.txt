@@ -1,0 +1,11 @@
+# Préfixes de chemins servis uniquement en ligne (un par ligne).
+# Liste provisoire du contrat ; l'agent backend fournit la liste finale.
+/billing
+/abonnement
+/messagerie/envoyer
+/messagerie/campagnes
+/ai
+/assistant
+/support
+/contact
+/auth/2fa

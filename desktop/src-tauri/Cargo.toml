@@ -1,0 +1,48 @@
+[package]
+name = "lumistok-desktop"
+version = "1.0.0"
+description = "Lumistok pour ordinateur : fonctionne hors ligne et se synchronise avec api.lumistok.com"
+authors = ["Lumistok"]
+edition = "2021"
+
+[[bin]]
+name = "lumistok-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "http2", "charset"] }
+rusqlite = { version = "0.37", features = ["bundled", "serde_json", "chrono"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+rand = "0.8"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+futures-util = "0.3"
+bytes = "1"
+
+# Coffre de mots de passe de Windows pour les jetons distants ; ailleurs, ou en
+# cas d'échec, session.json (mode 600) dans le dossier de données.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"], optional = true }
+
+[features]
+default = ["keyring"]
+keyring = ["dep:keyring"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
