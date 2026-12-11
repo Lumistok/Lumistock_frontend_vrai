@@ -106,6 +106,9 @@ struct PullResp {
 struct TableRow {
     table: String,
     row: Value,
+    /// Hard delete sent by `/sync/pull`: remove the row locally, never upsert it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    deleted: bool,
 }
 
 #[derive(Deserialize)]
@@ -922,6 +925,20 @@ fn apply_pull_page(
             let Some(id) = row_id(&row, &meta.pk) else { continue };
             if item.table == "magasin" && row.get("deleted_at").map_or(true, Value::is_null) {
                 magasin_id = Some(id.clone());
+            }
+            if item.deleted {
+                if let Some(local) = local_updated_at(&tx, &item.table, &meta.pk, &id)? {
+                    let synced = synced_updated_at(&tx, &item.table, &id)?;
+                    // Unsent local edits win: the next push sends the row again.
+                    if local.as_str() > last_push && synced.as_deref() != Some(local.as_str()) {
+                        continue;
+                    }
+                }
+                let sql = format!("DELETE FROM {} WHERE {} = ?1", quote(&item.table), quote(&meta.pk));
+                tx.execute(&sql, [id.as_str()]).map_err(|e| e.to_string())?;
+                tx.execute("DELETE FROM _sync_rows WHERE \"table\" = ?1 AND id = ?2", [item.table.as_str(), id.as_str()]).map_err(|e| e.to_string())?;
+                tx.execute("DELETE FROM _sync_base WHERE \"table\" = ?1 AND id = ?2", [item.table.as_str(), id.as_str()]).map_err(|e| e.to_string())?;
+                continue;
             }
             let incoming = row.get("updated_at").and_then(norm_dt).unwrap_or_default();
             if let Some(local) = local_updated_at(&tx, &item.table, &meta.pk, &id)? {

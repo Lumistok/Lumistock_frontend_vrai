@@ -102,7 +102,9 @@ async fn route(ctx: Arc<Ctx>, req: Request) -> Response {
     if req.method() == Method::POST && path == "/auth/login/2fa" {
         return login_2fa(&ctx, &sync, req).await;
     }
-    if en_ligne_seulement(&ctx.online_only, &path) {
+    // Users are pull-only on the device: every change to them goes to the server.
+    let modifie_utilisateur = req.method() != Method::GET && path.starts_with("/users/");
+    if modifie_utilisateur || en_ligne_seulement(&ctx.online_only, &path) {
         return en_ligne(&ctx, &sync, req).await;
     }
     vers_local(&ctx, req).await
@@ -117,6 +119,11 @@ async fn pret(ctx: &Ctx) -> Option<SyncHandle> {
 
 fn en_ligne_seulement(prefixes: &[String], path: &str) -> bool {
     prefixes.iter().any(|p| {
+        // A prefix ending with '/', '_' or '-' matches anything that starts with it
+        // (e.g. `/users/create_` covers `/users/create_staff`).
+        if p.ends_with('/') || p.ends_with('_') || p.ends_with('-') {
+            return path.starts_with(p.as_str());
+        }
         path == p || (path.starts_with(p.as_str()) && path.as_bytes().get(p.len()) == Some(&b'/'))
     })
 }
