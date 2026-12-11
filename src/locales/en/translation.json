@@ -2551,5 +2551,15 @@
     "table": "Table",
     "cards": "Cards",
     "range": "{{start}}–{{end}} of {{total}}"
+  },
+  "desktop": {
+    "online": "Online",
+    "offline": "Offline",
+    "syncing": "Syncing…",
+    "error": "Sync error",
+    "lastSync": "Last sync: {{date}}",
+    "neverSynced": "Not synced yet",
+    "pending": "Pending changes: {{count}}",
+    "onlineOnly": "Only available online"
   }
 }

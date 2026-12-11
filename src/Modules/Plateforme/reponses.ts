@@ -1,6 +1,10 @@
 // Ce que l'application retient des réponses de l'API, pour tous les appels
 // (axios et fetch) : maintenance (503), session de support en lecture seule
-// (403) ou terminée (401). Appelé depuis Authentification/services/session.ts.
+// (403) ou terminée (401), et dans l'application de bureau les fonctions
+// disponibles seulement en ligne (503 hors_ligne). Appelé depuis
+// Authentification/services/session.ts.
+import { message as messageAntd } from "antd";
+import i18n from "../../i18n";
 import { estImpersonation, estStaffConnecte } from "./jetonSupport";
 import { useEtatPlateforme } from "./etatPlateforme";
 
@@ -13,6 +17,9 @@ const IGNORES = ["/auth/login", "/auth/refresh", "/auth/logout", "/auth/imperson
 const code = (donnees: unknown): string | undefined =>
   donnees && typeof donnees === "object" ? ((donnees as { code?: unknown }).code as string | undefined) : undefined;
 
+const erreur = (donnees: unknown): string | undefined =>
+  donnees && typeof donnees === "object" ? ((donnees as { erreur?: unknown }).erreur as string | undefined) : undefined;
+
 const message = (donnees: unknown): string | undefined =>
   donnees && typeof donnees === "object" ? ((donnees as { message?: unknown }).message as string | undefined) : undefined;
 
@@ -20,7 +27,15 @@ export const examinerReponse = (statut: number, donnees: unknown, url: string) =
   if (statut !== 503 && statut !== 403 && statut !== 401) return;
   if (IGNORES.some((chemin) => url.includes(chemin))) return;
 
-  if (statut === 503 && code(donnees) === "maintenance") {
+  if (statut === 503 && erreur(donnees) === "hors_ligne") {
+    // Application de bureau hors connexion : la passerelle locale refuse les
+    // fonctions disponibles seulement en ligne. Un seul message à la fois (clé) ;
+    // la requête est ensuite rejetée normalement pour l'écran qui l'a lancée.
+    messageAntd.warning({
+      key: "lumistok-hors-ligne",
+      content: i18n.t("desktop.onlineOnly", { defaultValue: "Disponible seulement en ligne" }),
+    });
+  } else if (statut === 503 && code(donnees) === "maintenance") {
     // Le staff n'est jamais bloqué par la maintenance.
     if (!estStaffConnecte()) useEtatPlateforme.getState().signalerMaintenance(message(donnees));
   } else if (statut === 403 && code(donnees) === "impersonation_read_only") {

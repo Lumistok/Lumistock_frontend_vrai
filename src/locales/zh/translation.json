@@ -2569,5 +2569,15 @@
     "table": "表格",
     "cards": "卡片",
     "range": "第 {{start}}–{{end}} 条，共 {{total}} 条"
+  },
+  "desktop": {
+    "online": "在线",
+    "offline": "离线",
+    "syncing": "正在同步…",
+    "error": "同步出错",
+    "lastSync": "上次同步：{{date}}",
+    "neverSynced": "尚未同步",
+    "pending": "待同步的更改：{{count}}",
+    "onlineOnly": "仅在线可用"
   }
 }
