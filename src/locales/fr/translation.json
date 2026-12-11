@@ -54,7 +54,7 @@
       "unknownError": "Une erreur inconnue est survenue"
     },
     "sidebar": {
-      "welcome": "Bienvenue sur LUMISTOCK",
+      "welcome": "Bienvenue sur LUMISTOK",
       "description": "Votre application de gestion de stock.",
       "logoAlt": "Logo",
       "logoMobileAlt": "Logo mobile",
@@ -325,7 +325,7 @@
       "printRemaining": "Reste à payer",
       "printPaid": "PAYÉ",
       "printFooter1": "Merci de votre confiance !",
-      "printFooter2": "Logiciel de gestion Lumistock"
+      "printFooter2": "Logiciel de gestion Lumistok"
     },
     "corbeilleModal": {
       "title": "Ventes Annulées",
@@ -627,7 +627,7 @@
     "charges": "Dépenses",
     "messages": "Messages clients",
     "settings": "Paramètres",
-    "support": "Support Lumistock",
+    "support": "Support Lumistok",
     "logout": "Déconnexion",
     "caisses": "Caisses",
     "sections": {
@@ -714,7 +714,7 @@
         "language": "Langue du Système",
         "languageDesc": "Choisissez la langue d'affichage de votre interface",
         "showOldDebt": "Afficher la dette du client dans l'écran de vente",
-        "showOldDebtDesc": "Affiche ce que le client doit déjà (dette d'avant Lumistock et ventes impayées) et permet d'encaisser un règlement"
+        "showOldDebtDesc": "Affiche ce que le client doit déjà (dette d'avant Lumistok et ventes impayées) et permet d'encaisser un règlement"
       },
       "passwordModal": {
         "title": "Changer votre mot de passe",
@@ -1018,7 +1018,7 @@
         "remaining": "RESTE À PAYER",
         "paidStamp": "PAYÉ",
         "footer": "Merci de votre confiance ! Articles vendus non repris ni échangés au-delà de 24h.",
-        "platform": "Plateforme Lumistock"
+        "platform": "Plateforme Lumistok"
       },
       "messages": {
         "deleteSuccess": "Vente supprimée avec succès",
@@ -1126,7 +1126,7 @@
       },
       "chat": {
         "you": "Vous",
-        "aiName": "Assistant Lumistock",
+        "aiName": "Assistant Lumistok",
         "typing": "L'assistant analyse vos données…",
         "placeholder": "Posez votre question sur vos ventes, votre stock, vos clients…",
         "hint": "Entrée pour envoyer · Maj + Entrée pour aller à la ligne",
@@ -1972,7 +1972,7 @@
         "cta": "Poser une question"
       },
       "footer": {
-        "system": "Lumistock Enterprise System"
+        "system": "Lumistok Enterprise System"
       }
     }
   },
@@ -2385,7 +2385,7 @@
       "titlePart1": "Pilotez votre",
       "titlePart2": "Magasin",
       "titlePart3": "avec Précision.",
-      "subtitle": "Lumistock centralise votre stock, vos ventes et votre comptabilité dans une interface unique et ultra-rapide. Maximisez vos profits grâce à l'intelligence artificielle.",
+      "subtitle": "Lumistok centralise votre stock, vos ventes et votre comptabilité dans une interface unique et ultra-rapide. Maximisez vos profits grâce à l'intelligence artificielle.",
       "cta": "Démarrer Gratuitement",
       "demo": "Démo Dashboard",
       "stats": {
@@ -2432,7 +2432,7 @@
         "Analyse de rentabilité par article",
         "Détection d'anomalies financières"
       ],
-      "assistant": "Assistant Lumistock",
+      "assistant": "Assistant Lumistok",
       "status": "Online & Analyzing",
       "chat": {
         "question": "\"Quels sont mes articles les plus rentables ce mois-ci ?\"",
@@ -2458,7 +2458,7 @@
         "legal": "Mentions Légales",
         "privacy": "Confidentialité"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — CONÇU POUR L'EXCELLENCE"
+      "tagline": "LUMISTOK ENTERPRISE — CONÇU POUR L'EXCELLENCE"
     }
   },
   "logout_confirm": {

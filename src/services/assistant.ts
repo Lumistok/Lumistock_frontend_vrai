@@ -1,4 +1,4 @@
-// Chat du site public avec Nansé, l'assistante Lumistock : côté visiteur
+// Chat du site public avec Nansé, l'assistante Lumistok : côté visiteur
 // (jeton secret gardé dans le navigateur) et côté staff (boîte de réception).
 import axios from "axios";
 import { getUrlServer } from "../configServer";
@@ -52,7 +52,7 @@ export interface ListeConversations {
 const base = (chemin: string) => `${getUrlServer()}/assistant${chemin}`;
 
 // ----------------------------------------------------------------- visiteur
-const CLE_SESSION = "lumistock-assistant";
+const CLE_SESSION = "lumistok-assistant";
 
 export interface SessionVisiteur {
   id: string;
@@ -113,4 +113,4 @@ export const erreurAssistant = (e: unknown, defaut = "Une erreur est survenue.")
 export const statutHttp = (e: unknown) => (axios.isAxiosError(e) ? e.response?.status : undefined);
 
 /** Événement envoyé quand une conversation est lue : le menu met sa pastille à jour. */
-export const EVENEMENT_ASSISTANT = "lumistock:assistant";
+export const EVENEMENT_ASSISTANT = "lumistok:assistant";

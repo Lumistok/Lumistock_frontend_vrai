@@ -13,7 +13,7 @@
 // Connexion : un lecteur se présente comme un clavier, une page web ne voit donc pas
 // son branchement. Le message « Lecteur connecté » s'affiche au premier scan reconnu.
 // Dans l'application de bureau (Electron), le branchement USB est signalé par le pont
-// window.lumistockBureau (ou l'évènement window « lumistock:lecteur ») : voir electron/lecteur-usb.cjs.
+// window.lumistokBureau (ou l'évènement window « lumistok:lecteur ») : voir electron/lecteur-usb.cjs.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App } from "antd";
 import { caractereDeLaTouche, DetecteurScan, estToucheDeCode, remettreChiffres, type ScanDetecte } from "./detecteur";
@@ -33,7 +33,7 @@ const CLE_SESSION = "lecteur_code_barre_connecte";
 const ATTENTE_MAX_MS = 2500;
 // Laisse à la méthode de saisie (IBus) le temps de livrer ses derniers caractères.
 const DELAI_SAISIE_MS = 300;
-export const EVENEMENT_LECTEUR = "lumistock:lecteur";
+export const EVENEMENT_LECTEUR = "lumistok:lecteur";
 
 interface DetailLecteur {
   connecte: boolean;
@@ -125,7 +125,7 @@ export const LecteurCodeBarreProvider: React.FC<{ children: React.ReactNode }> =
     const surEvenement = (e: Event) => traiter((e as CustomEvent<DetailLecteur>).detail);
     window.addEventListener(EVENEMENT_LECTEUR, surEvenement);
     // Pont exposé par le preload Electron (electron/lecteur-usb.cjs).
-    const pont = (window as unknown as { lumistockBureau?: PontBureau }).lumistockBureau;
+    const pont = (window as unknown as { lumistokBureau?: PontBureau }).lumistokBureau;
     let actif = true;
     pont?.etatLecteur?.().then((d) => actif && d?.connecte && traiter(d)).catch(() => undefined);
     const arreter = pont?.surLecteur?.((d) => actif && traiter(d));

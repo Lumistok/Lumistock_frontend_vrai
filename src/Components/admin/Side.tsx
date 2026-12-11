@@ -35,7 +35,7 @@ import {
   Factory,
   CreditCard,
 } from "lucide-react";
-import logoLumistock from "@/assets/logo-lumistock.png";
+import logoLumistok from "@/assets/logo-lumistok.png";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { demanderDeconnexion } from "../../Modules/Authentification/ConfirmationDeconnexion";
@@ -262,7 +262,7 @@ const Side: React.FC<{
   // L'admin a tous les droits : pas besoin d'attendre le chargement du compte.
   const peut: typeof peutCompte = (permission) => role === "admin" || peutCompte(permission);
 
-  // Support Lumistock (administrateur seulement) : réponses non lues de l'équipe Lumistock.
+  // Support Lumistok (administrateur seulement) : réponses non lues de l'équipe Lumistok.
   const [supportNonLus, setSupportNonLus] = useState(0);
   useEffect(() => {
     if (role !== "admin") return;
@@ -424,7 +424,7 @@ const Side: React.FC<{
               }),
               lien({
                 id: "support",
-                label: t("sidebar.support", { defaultValue: "Support Lumistock" }),
+                label: t("sidebar.support", { defaultValue: "Support Lumistok" }),
                 icon: <LifeBuoy size={20} />,
                 path: `${B}/support`,
                 badge: supportNonLus,
@@ -570,11 +570,11 @@ const Side: React.FC<{
           </div>
           {/* Logo officiel sur fond blanc (logo bleu, illisible sur le violet) */}
           <div className={`rounded-xl bg-white px-3 py-2.5 shadow-sm ${reduit ? "lg:hidden" : ""}`}>
-            <img src={logoLumistock} alt="Lumistock" className="mx-auto h-8 w-auto object-contain" />
+            <img src={logoLumistok} alt="Lumistok" className="mx-auto h-8 w-auto object-contain" />
           </div>
           {/* Mode réduit : initiale du magasin à la place du logo */}
           {reduit && (
-            <Tooltip title={companyName || "Lumistock"} placement="right">
+            <Tooltip title={companyName || "Lumistok"} placement="right">
               <div className="hidden lg:flex mx-auto h-10 w-10 items-center justify-center rounded-xl bg-white text-lg font-bold text-[#3b1558] shadow-sm">
                 {(companyName || "L").charAt(0).toUpperCase()}
               </div>

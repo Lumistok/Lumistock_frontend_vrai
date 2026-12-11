@@ -54,7 +54,7 @@
       "unknownError": "Ein unbekannter Fehler ist aufgetreten"
     },
     "sidebar": {
-      "welcome": "Willkommen bei LUMISTOCK",
+      "welcome": "Willkommen bei LUMISTOK",
       "description": "Ihre Anwendung zur Lagerverwaltung.",
       "logoAlt": "Logo",
       "logoMobileAlt": "Mobiles Logo",
@@ -325,7 +325,7 @@
       "printRemaining": "Noch zu zahlen",
       "printPaid": "BEZAHLT",
       "printFooter1": "Vielen Dank für Ihren Einkauf!",
-      "printFooter2": "Lumistock Verwaltungssoftware"
+      "printFooter2": "Lumistok Verwaltungssoftware"
     },
     "corbeilleModal": {
       "title": "Stornierte Verkäufe",
@@ -429,7 +429,7 @@
     "charges": "Ausgaben",
     "messages": "Kundennachrichten",
     "settings": "Einstellungen",
-    "support": "Lumistock-Support",
+    "support": "Lumistok-Support",
     "logout": "Abmelden",
     "caisses": "Kassen",
     "sections": {
@@ -526,7 +526,7 @@
         "cta": "Eine Frage stellen"
       },
       "footer": {
-        "system": "Lumistock Enterprise System"
+        "system": "Lumistok Enterprise System"
       }
     },
     "dashboard": {
@@ -1112,7 +1112,7 @@
       },
       "chat": {
         "you": "Sie",
-        "aiName": "Lumistock-Assistent",
+        "aiName": "Lumistok-Assistent",
         "typing": "Der Assistent analysiert Ihre Daten…",
         "placeholder": "Fragen Sie zu Verkäufen, Bestand, Kunden…",
         "hint": "Eingabe zum Senden · Umschalt + Eingabe für neue Zeile",
@@ -1466,7 +1466,7 @@
         "remaining": "OFFENER BETRAG",
         "paidStamp": "BEZAHLT",
         "footer": "Vielen Dank für Ihren Einkauf! Verkaufte Artikel werden nach 24 Std. weder zurückgenommen noch umgetauscht.",
-        "platform": "Lumistock-Plattform"
+        "platform": "Lumistok-Plattform"
       },
       "messages": {
         "deleteSuccess": "Verkauf erfolgreich gelöscht",
@@ -1832,7 +1832,7 @@
         "language": "Systemsprache",
         "languageDesc": "Wählen Sie die Anzeigesprache Ihrer Oberfläche",
         "showOldDebt": "Die Schulden des Kunden im Verkaufsbildschirm anzeigen",
-        "showOldDebtDesc": "Zeigt, was der Kunde bereits schuldet (Schulden aus der Zeit vor Lumistock und unbezahlte Verkäufe), und ermöglicht die Erfassung einer Zahlung"
+        "showOldDebtDesc": "Zeigt, was der Kunde bereits schuldet (Schulden aus der Zeit vor Lumistok und unbezahlte Verkäufe), und ermöglicht die Erfassung einer Zahlung"
       },
       "passwordModal": {
         "title": "Passwort ändern",
@@ -2482,7 +2482,7 @@
       "titlePart1": "Steuern Sie Ihr",
       "titlePart2": "Geschäft",
       "titlePart3": "mit Präzision.",
-      "subtitle": "Lumistock bündelt Ihren Bestand, Ihre Verkäufe und Ihre Buchhaltung in einer einzigen, sehr schnellen Oberfläche. Steigern Sie Ihre Gewinne mit künstlicher Intelligenz.",
+      "subtitle": "Lumistok bündelt Ihren Bestand, Ihre Verkäufe und Ihre Buchhaltung in einer einzigen, sehr schnellen Oberfläche. Steigern Sie Ihre Gewinne mit künstlicher Intelligenz.",
       "cta": "Kostenlos starten",
       "demo": "Dashboard-Demo",
       "stats": {
@@ -2529,7 +2529,7 @@
         "Rentabilitätsanalyse je Produkt",
         "Erkennung finanzieller Auffälligkeiten"
       ],
-      "assistant": "Lumistock-Assistent",
+      "assistant": "Lumistok-Assistent",
       "status": "Online & analysiert",
       "chat": {
         "question": "\"Welche Produkte sind diesen Monat am rentabelsten?\"",
@@ -2555,7 +2555,7 @@
         "legal": "Impressum",
         "privacy": "Datenschutz"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — FÜR EXZELLENZ ENTWICKELT"
+      "tagline": "LUMISTOK ENTERPRISE — FÜR EXZELLENZ ENTWICKELT"
     }
   },
   "logout_confirm": {

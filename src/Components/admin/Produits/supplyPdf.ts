@@ -444,7 +444,7 @@ export const drawFooters = (pdf: JsPDF, store: SupplyPdfStore) => {
     setPdfText(pdf, 7.5, TEXT, "bold");
     pdf.text(footerInfo, MARGIN, PAGE_H - 10.5, { maxWidth: CONTENT_W - 22 });
     setPdfText(pdf, 7, MUTED);
-    pdf.text(`Généré avec Lumistock le ${generatedAt}`, MARGIN, PAGE_H - 6.5);
+    pdf.text(`Généré avec Lumistok le ${generatedAt}`, MARGIN, PAGE_H - 6.5);
     setPdfText(pdf, 7.5, PRIMARY, "bold");
     pdf.text(`${page} / ${pages}`, PDF_RIGHT, PAGE_H - 8.5, { align: "right" });
     pdf.setFillColor(...PRIMARY);

@@ -464,7 +464,7 @@ const ProductDetailAdmin: React.FC = () => {
                 {/* Onglets en pastilles qui passent à la ligne : aucun n'est caché derrière « … ». */}
                 <Tabs
                   defaultActiveKey="1"
-                  className="onglets-lumistock"
+                  className="onglets-lumistok"
                   items={[
                     {
                       key: "1",

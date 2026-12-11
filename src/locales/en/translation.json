@@ -54,7 +54,7 @@
       "unknownError": "An unknown error occurred"
     },
     "sidebar": {
-      "welcome": "Welcome to LUMISTOCK",
+      "welcome": "Welcome to LUMISTOK",
       "description": "Your stock management application.",
       "logoAlt": "Logo",
       "logoMobileAlt": "Mobile logo",
@@ -321,7 +321,7 @@
       "printRemaining": "Remaining to pay",
       "printPaid": "PAID",
       "printFooter1": "Thank you for your business!",
-      "printFooter2": "Lumistock Management Software"
+      "printFooter2": "Lumistok Management Software"
     },
     "corbeilleModal": {
       "title": "Cancelled Sales",
@@ -425,7 +425,7 @@
     "charges": "Expenses",
     "messages": "Customer messages",
     "settings": "Settings",
-    "support": "Lumistock support",
+    "support": "Lumistok support",
     "logout": "Logout",
     "caisses": "Cash registers",
     "sections": {
@@ -522,7 +522,7 @@
         "cta": "Ask a question"
       },
       "footer": {
-        "system": "Lumistock Enterprise System"
+        "system": "Lumistok Enterprise System"
       }
     },
     "dashboard": {
@@ -1094,7 +1094,7 @@
       },
       "chat": {
         "you": "You",
-        "aiName": "Lumistock Assistant",
+        "aiName": "Lumistok Assistant",
         "typing": "The assistant is analysing your data…",
         "placeholder": "Ask about your sales, stock, customers…",
         "hint": "Enter to send · Shift + Enter for a new line",
@@ -1448,7 +1448,7 @@
         "remaining": "BALANCE DUE",
         "paidStamp": "PAID",
         "footer": "Thank you for your business! Items sold are not returnable or exchangeable after 24h.",
-        "platform": "Lumistock Platform"
+        "platform": "Lumistok Platform"
       },
       "messages": {
         "deleteSuccess": "Sale deleted successfully",
@@ -1811,7 +1811,7 @@
         "language": "System Language",
         "languageDesc": "Choose the display language for your interface",
         "showOldDebt": "Show the customer's debt on the sale screen",
-        "showOldDebtDesc": "Shows what the customer already owes (debt from before Lumistock and unpaid sales) and lets you record a payment"
+        "showOldDebtDesc": "Shows what the customer already owes (debt from before Lumistok and unpaid sales) and lets you record a payment"
       },
       "passwordModal": {
         "title": "Change your password",
@@ -2461,7 +2461,7 @@
       "titlePart1": "Pilot your",
       "titlePart2": "Store",
       "titlePart3": "with Precision.",
-      "subtitle": "Lumistock centralizes your stock, sales and accounting in a unique and ultra-fast interface. Maximize your profits with artificial intelligence.",
+      "subtitle": "Lumistok centralizes your stock, sales and accounting in a unique and ultra-fast interface. Maximize your profits with artificial intelligence.",
       "cta": "Start for Free",
       "demo": "Dashboard Demo",
       "stats": {
@@ -2508,7 +2508,7 @@
         "Profitability analysis per product",
         "Financial anomaly detection"
       ],
-      "assistant": "Lumistock Assistant",
+      "assistant": "Lumistok Assistant",
       "status": "Online & Analyzing",
       "chat": {
         "question": "\"What are my most profitable products this month?\"",
@@ -2534,7 +2534,7 @@
         "legal": "Legal Notice",
         "privacy": "Privacy"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — DESIGNED FOR EXCELLENCE"
+      "tagline": "LUMISTOK ENTERPRISE — DESIGNED FOR EXCELLENCE"
     }
   },
   "logout_confirm": {

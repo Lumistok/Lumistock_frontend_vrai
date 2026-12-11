@@ -93,7 +93,7 @@ const CompanyProfiles: React.FC = () => {
   const [savingSuiviSerie, setSavingSuiviSerie] = useState(false);
 
   useEffect(() => {
-    document.title = `${t("admin.parameters.title")} · Lumistock`;
+    document.title = `${t("admin.parameters.title")} · Lumistok`;
   }, [t]);
 
   useEffect(() => {
@@ -574,7 +574,7 @@ const CompanyProfiles: React.FC = () => {
         </div>
       </section>
 
-      <Tabs activeKey={onglet} onChange={changerOnglet} items={tabItems} className="onglets-lumistock" />
+      <Tabs activeKey={onglet} onChange={changerOnglet} items={tabItems} className="onglets-lumistok" />
     </>,
   );
 };

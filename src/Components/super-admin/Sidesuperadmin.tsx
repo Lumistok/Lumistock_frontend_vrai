@@ -13,7 +13,7 @@ import {
   Store,
   UsersRound,
 } from "lucide-react";
-import logoLumistock from "@/assets/logo-lumistock.png";
+import logoLumistok from "@/assets/logo-lumistok.png";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "../../Modules/Plateforme/i18n";
@@ -219,8 +219,8 @@ const Sidesuperadmin: React.FC<{
           {/* Logo officiel sur fond blanc (logo bleu, illisible sur le violet) */}
           <div className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
             <img
-              src={logoLumistock}
-              alt="Lumistock"
+              src={logoLumistok}
+              alt="Lumistok"
               className="mx-auto h-8 w-auto object-contain"
             />
           </div>

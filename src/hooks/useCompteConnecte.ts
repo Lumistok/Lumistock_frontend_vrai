@@ -79,10 +79,10 @@ export type Permission =
   | "equipe.gerer" | "magasin.modifier" | "stock.methode" | "messagerie.parametres";
 
 /** Événement envoyé quand l'admin change les droits, pour recharger les écrans ouverts. */
-export const EVENEMENT_DROITS = "lumistock:droits";
+export const EVENEMENT_DROITS = "lumistok:droits";
 
 export const LIBELLES_ROLE: Record<string, string> = {
-  staff: "Staff Lumistock",
+  staff: "Staff Lumistok",
   admin: "Administrateur",
   manager: "Manager",
   gerant: "Gérant",

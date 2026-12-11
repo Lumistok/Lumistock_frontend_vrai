@@ -1,4 +1,4 @@
-// Avatar de Nansé, l'assistante Lumistock : un « N » sur un disque purple-950,
+// Avatar de Nansé, l'assistante Lumistok : un « N » sur un disque purple-950,
 // avec une petite étincelle (l'IA). Utilisé dans le chat public et chez le staff.
 import React from "react";
 

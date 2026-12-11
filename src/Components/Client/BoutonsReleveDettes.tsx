@@ -1,5 +1,5 @@
 // Relevé des dettes d'un client (PDF, Excel, impression), depuis sa fiche :
-// pour lui montrer chacune de ses dettes (d'avant Lumistock et ventes impayées),
+// pour lui montrer chacune de ses dettes (d'avant Lumistok et ventes impayées),
 // avec l'en-tête de l'entreprise.
 import { useState } from "react";
 import { App } from "antd";

@@ -18,7 +18,7 @@ export interface Client {
 /** Client par défaut « Client divers » du magasin (ancien nom « Autres ») : le client de passage, inconnu. */
 export const NOMS_CLIENT_DIVERS = ["Client divers", "Autres"];
 export const estClientDePassage = (client?: Pick<Client, "nom" | "telephone" | "email"> | null) =>
-  !!client && NOMS_CLIENT_DIVERS.includes((client.nom || "").trim()) && (client.telephone === "00000000" || client.email === "autres@lumistock.com");
+  !!client && NOMS_CLIENT_DIVERS.includes((client.nom || "").trim()) && (client.telephone === "00000000" || client.email === "autres@lumistok.com");
 
 export const useGetClients = () => {
   return useQuery({

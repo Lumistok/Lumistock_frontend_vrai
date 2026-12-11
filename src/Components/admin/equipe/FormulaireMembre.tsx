@@ -1,5 +1,5 @@
 // Formulaire d'un membre de l'équipe (création et modification), dans le style des formulaires
-// Lumistock : cartes de section, libellés en petites capitales, violet de la marque.
+// Lumistok : cartes de section, libellés en petites capitales, violet de la marque.
 import React from "react";
 import { AutoComplete, DatePicker, Input, Segmented, Select } from "antd";
 import dayjs from "dayjs";

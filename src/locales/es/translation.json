@@ -54,7 +54,7 @@
       "unknownError": "Se produjo un error desconocido"
     },
     "sidebar": {
-      "welcome": "Bienvenido a LUMISTOCK",
+      "welcome": "Bienvenido a LUMISTOK",
       "description": "Tu aplicación de gestión de inventario.",
       "logoAlt": "Logotipo",
       "logoMobileAlt": "Logotipo móvil",
@@ -325,7 +325,7 @@
       "printRemaining": "Pendiente de pago",
       "printPaid": "PAGADO",
       "printFooter1": "¡Gracias por su compra!",
-      "printFooter2": "Software de gestión Lumistock"
+      "printFooter2": "Software de gestión Lumistok"
     },
     "corbeilleModal": {
       "title": "Ventas anuladas",
@@ -429,7 +429,7 @@
     "charges": "Gastos",
     "messages": "Mensajes a clientes",
     "settings": "Ajustes",
-    "support": "Soporte Lumistock",
+    "support": "Soporte Lumistok",
     "logout": "Cerrar sesión",
     "caisses": "Cajas",
     "sections": {
@@ -526,7 +526,7 @@
         "cta": "Hacer una pregunta"
       },
       "footer": {
-        "system": "Lumistock Enterprise System"
+        "system": "Lumistok Enterprise System"
       }
     },
     "dashboard": {
@@ -1112,7 +1112,7 @@
       },
       "chat": {
         "you": "Tú",
-        "aiName": "Asistente Lumistock",
+        "aiName": "Asistente Lumistok",
         "typing": "El asistente está analizando tus datos…",
         "placeholder": "Pregunta sobre ventas, stock, clientes…",
         "hint": "Intro para enviar · Mayús + Intro para nueva línea",
@@ -1466,7 +1466,7 @@
         "remaining": "SALDO PENDIENTE",
         "paidStamp": "PAGADO",
         "footer": "¡Gracias por su compra! Los artículos vendidos no se devuelven ni se cambian pasadas 24 h.",
-        "platform": "Plataforma Lumistock"
+        "platform": "Plataforma Lumistok"
       },
       "messages": {
         "deleteSuccess": "Venta eliminada correctamente",
@@ -1832,7 +1832,7 @@
         "language": "Idioma del sistema",
         "languageDesc": "Elige el idioma de visualización de tu interfaz",
         "showOldDebt": "Mostrar la deuda del cliente en la pantalla de venta",
-        "showOldDebtDesc": "Muestra lo que el cliente ya debe (deuda anterior a Lumistock y ventas impagadas) y permite registrar un pago"
+        "showOldDebtDesc": "Muestra lo que el cliente ya debe (deuda anterior a Lumistok y ventas impagadas) y permite registrar un pago"
       },
       "passwordModal": {
         "title": "Cambiar tu contraseña",
@@ -2482,7 +2482,7 @@
       "titlePart1": "Dirige tu",
       "titlePart2": "tienda",
       "titlePart3": "con precisión.",
-      "subtitle": "Lumistock centraliza tu stock, tus ventas y tu contabilidad en una interfaz única y ultrarrápida. Maximiza tus beneficios con inteligencia artificial.",
+      "subtitle": "Lumistok centraliza tu stock, tus ventas y tu contabilidad en una interfaz única y ultrarrápida. Maximiza tus beneficios con inteligencia artificial.",
       "cta": "Empezar gratis",
       "demo": "Demo del panel",
       "stats": {
@@ -2529,7 +2529,7 @@
         "Análisis de rentabilidad por producto",
         "Detección de anomalías financieras"
       ],
-      "assistant": "Asistente Lumistock",
+      "assistant": "Asistente Lumistok",
       "status": "En línea y analizando",
       "chat": {
         "question": "\"¿Cuáles son mis productos más rentables este mes?\"",
@@ -2555,7 +2555,7 @@
         "legal": "Aviso legal",
         "privacy": "Privacidad"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — DISEÑADO PARA LA EXCELENCIA"
+      "tagline": "LUMISTOK ENTERPRISE — DISEÑADO PARA LA EXCELENCIA"
     }
   },
   "logout_confirm": {

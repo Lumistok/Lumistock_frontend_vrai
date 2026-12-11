@@ -1,4 +1,4 @@
-// Affichage des réponses de l'IA (Markdown) aux couleurs de Lumistock.
+// Affichage des réponses de l'IA (Markdown) aux couleurs de Lumistok.
 // remark-gfm ajoute les tableaux, listes de tâches et texte barré.
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
