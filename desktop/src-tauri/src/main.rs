@@ -4,6 +4,7 @@
 mod gateway;
 mod session;
 mod sync;
+mod updater;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -55,6 +56,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             demarrer(app.handle().clone(), data_dir, secrets, remote, session)?;
             Ok(())
@@ -138,6 +140,7 @@ fn demarrer(
             let sync = sync::SyncHandle::spawn(app.clone(), data_dir, remote, session);
             app.manage(sync.clone());
             let _ = pret_tx.send(Some(sync));
+            updater::spawn(app.clone());
         } else {
             erreur_fatale(
                 &app,
