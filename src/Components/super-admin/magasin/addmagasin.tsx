@@ -446,7 +446,7 @@ const NouveauMagasin: React.FC = () => {
                             rules={[{ type: "url", message: "URL invalide" }]}
                           >
                             <Input
-                              placeholder="https://lumistock.com"
+                              placeholder="https://lumistok.com"
                               className="h-10"
                             />
                           </Form.Item>

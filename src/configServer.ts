@@ -4,7 +4,7 @@ export const getUrlServer = () => {
     return import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, '') || 'http://localhost:3006';
 };
 
-/** Adresse du site grand public de Lumistock (projet séparé ../site). */
+/** Adresse du site grand public de Lumistok (projet séparé ../site). */
 export const URL_SITE = (import.meta.env.VITE_SITE_URL || 'http://localhost:5180').replace(/\/$/, '');
 
 /** Pages qui appartiennent au site public (anciens liens, favoris). */

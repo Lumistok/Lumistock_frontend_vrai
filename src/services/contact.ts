@@ -56,4 +56,4 @@ export const erreurContact = (e: unknown, defaut = "Une erreur est survenue.") =
   (axios.isAxiosError(e) && (e.response?.data?.message || e.response?.data?.error)) || defaut;
 
 /** Événement envoyé quand un message est lu ou traité : le menu met son compteur à jour. */
-export const EVENEMENT_CONTACT = "lumistock:contact";
+export const EVENEMENT_CONTACT = "lumistok:contact";

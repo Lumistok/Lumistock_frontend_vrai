@@ -26,7 +26,7 @@ interface ClientTableProps {
   onSendMessage?: (client: Client) => void;
   /** Encaisser un règlement (réparti sur ses dettes, la plus ancienne d'abord). */
   onRegler?: (client: Client) => void;
-  /** Dette d'avant Lumistock (cahier de crédit). */
+  /** Dette d'avant Lumistok (cahier de crédit). */
   onDetteOuverture?: (client: Client) => void;
   hiddenColumns?: string[];
 }
@@ -190,7 +190,7 @@ const ClientTable: React.FC<ClientTableProps> = ({
           ...(onDetteOuverture && !record.par_defaut
             ? [{
                 key: 'dette_ouverture',
-                label: <span className="font-medium text-orange-700">Dette d'avant Lumistock</span>,
+                label: <span className="font-medium text-orange-700">Dette d'avant Lumistok</span>,
                 icon: <NotebookPen size={16} className="text-orange-600" />,
                 onClick: () => onDetteOuverture(record),
               }]

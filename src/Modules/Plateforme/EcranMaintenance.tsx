@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import logoLumistock from "@/assets/logo-lumistock.png";
+import logoLumistok from "@/assets/logo-lumistok.png";
 import { lireStatutPlateforme } from "./api";
 import { useEtatPlateforme } from "./etatPlateforme";
 
@@ -52,7 +52,7 @@ export default function EcranMaintenance() {
       aria-labelledby="maintenance-titre"
     >
       <main className="my-auto w-full max-w-lg rounded-2xl border border-purple-100 bg-white p-6 text-center shadow-sm sm:p-10">
-        <img src={logoLumistock} alt="Lumistok" className="mx-auto h-9 w-auto object-contain" />
+        <img src={logoLumistok} alt="Lumistok" className="mx-auto h-9 w-auto object-contain" />
         <span className="mx-auto mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-purple-50 text-purple-900">
           <Wrench size={26} aria-hidden="true" />
         </span>

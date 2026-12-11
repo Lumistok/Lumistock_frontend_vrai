@@ -274,7 +274,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
                   </div>
                   {(Number(debtDetails.total_dette) || 0) > somme((l) => l.relicat_dette) + 0.5 && (
                     <p className="mt-2 text-xs text-orange-800">
-                      dont {(Number(debtDetails.total_dette) - somme((l) => l.relicat_dette)).toLocaleString("fr-FR")} {symboleDevise()} de dette d'avant Lumistock
+                      dont {(Number(debtDetails.total_dette) - somme((l) => l.relicat_dette)).toLocaleString("fr-FR")} {symboleDevise()} de dette d'avant Lumistok
                     </p>
                   )}
                 </div>

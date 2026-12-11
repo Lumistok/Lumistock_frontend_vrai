@@ -49,7 +49,7 @@ body,
 
 /* Site public (accueil, inscription, connexion) — système de design issu de
    UI/UX Pro Max : « Inventory & Stock Management » = Flat Design + Minimalism,
-   neutres fonctionnels + couleurs d'état ; couleur d'action = violet Lumistock. */
+   neutres fonctionnels + couleurs d'état ; couleur d'action = violet Lumistok. */
 @theme {
   --color-marque: #3b1558;
   --color-marque-fonce: #2a0f40;
@@ -96,35 +96,35 @@ body,
   unicode-bidi: plaintext;
 }
 
-/* Onglets « Lumistock » : des pastilles à bordure complète, rangées sur une ou
+/* Onglets « Lumistok » : des pastilles à bordure complète, rangées sur une ou
    plusieurs lignes selon la place (pas de bande qui défile à la molette, pas
    d'onglet caché derrière « … »). L'onglet ouvert est plein en violet foncé, les
    autres en blanc, violet très clair au survol. Téléphone : plus compactes.
    Utilisé par Clients, Messages clients, Rapports, Comptabilité et Paramètres. */
-.onglets-lumistock > .ant-tabs-nav {
+.onglets-lumistok > .ant-tabs-nav {
   margin: 0 0 20px !important;
   padding-bottom: 12px;
 }
-.onglets-lumistock > .ant-tabs-nav::before {
+.onglets-lumistok > .ant-tabs-nav::before {
   border-bottom: 1px solid #ede9fe !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-ink-bar {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-ink-bar {
   display: none !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-wrap {
   overflow: visible !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap::before,
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-wrap::after,
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-operations {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-wrap::before,
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-wrap::after,
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-operations {
   display: none !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-list {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-list {
   flex-wrap: wrap;
   gap: 8px;
   transform: none !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-tab {
   margin: 0 !important;
   padding: 9px 16px !important;
   background-color: #ffffff !important;
@@ -133,56 +133,56 @@ body,
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
   font-weight: 600;
   font-size: 14px;
   line-height: 1.3;
   color: #6b21a8 !important;
   white-space: nowrap;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab:not(.ant-tabs-tab-active):hover {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-tab:not(.ant-tabs-tab-active):hover {
   background-color: #faf5ff !important;
   border-color: #d8b4fe !important;
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active {
   background-color: #3b0764 !important;
   border-color: #3b0764 !important;
   box-shadow: 0 4px 12px -4px rgba(59, 7, 100, 0.5);
 }
-.onglets-lumistock > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+.onglets-lumistok > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   color: #ffffff !important;
 }
 /* Tablette */
 @media (max-width: 1024px) {
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab {
     padding: 8px 13px !important;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
     font-size: 13.5px;
   }
 }
 /* Téléphone : pastilles serrées pour en mettre plusieurs par ligne. */
 @media (max-width: 640px) {
-  .onglets-lumistock > .ant-tabs-nav {
+  .onglets-lumistok > .ant-tabs-nav {
     margin-bottom: 14px !important;
     padding-bottom: 10px;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-nav-list {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-nav-list {
     gap: 6px;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab {
     padding: 6px 10px !important;
     border-radius: 10px !important;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
     font-size: 12.5px;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn svg {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn svg {
     width: 14px;
     height: 14px;
   }
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > span,
-  .onglets-lumistock > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > div {
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > span,
+  .onglets-lumistok > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn > div {
     gap: 5px !important;
   }
 }

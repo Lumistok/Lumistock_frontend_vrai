@@ -54,7 +54,7 @@
       "unknownError": "حدث خطأ غير معروف"
     },
     "sidebar": {
-      "welcome": "مرحبًا بك في LUMISTOCK",
+      "welcome": "مرحبًا بك في LUMISTOK",
       "description": "تطبيقك لإدارة المخزون.",
       "logoAlt": "الشعار",
       "logoMobileAlt": "شعار الهاتف",
@@ -325,7 +325,7 @@
       "printRemaining": "المتبقي للدفع",
       "printPaid": "مدفوع",
       "printFooter1": "شكرًا لتعاملكم معنا!",
-      "printFooter2": "برنامج الإدارة Lumistock"
+      "printFooter2": "برنامج الإدارة Lumistok"
     },
     "corbeilleModal": {
       "title": "المبيعات الملغاة",
@@ -429,7 +429,7 @@
     "charges": "المصروفات",
     "messages": "رسائل العملاء",
     "settings": "الإعدادات",
-    "support": "دعم Lumistock",
+    "support": "دعم Lumistok",
     "logout": "تسجيل الخروج",
     "caisses": "الصناديق",
     "sections": {
@@ -526,7 +526,7 @@
         "cta": "اطرح سؤالًا"
       },
       "footer": {
-        "system": "نظام Lumistock للمؤسسات"
+        "system": "نظام Lumistok للمؤسسات"
       }
     },
     "dashboard": {
@@ -1112,7 +1112,7 @@
       },
       "chat": {
         "you": "أنت",
-        "aiName": "مساعد Lumistock",
+        "aiName": "مساعد Lumistok",
         "typing": "يحلّل المساعد بياناتك…",
         "placeholder": "اسأل عن المبيعات والمخزون والعملاء…",
         "hint": "Enter للإرسال · Shift + Enter لسطر جديد",
@@ -1466,7 +1466,7 @@
         "remaining": "الرصيد المستحق",
         "paidStamp": "مدفوع",
         "footer": "شكرًا لتعاملكم معنا! لا تُرد ولا تُستبدل الأصناف المباعة بعد 24 ساعة.",
-        "platform": "منصة Lumistock"
+        "platform": "منصة Lumistok"
       },
       "messages": {
         "deleteSuccess": "تم حذف البيع بنجاح",
@@ -1832,7 +1832,7 @@
         "language": "لغة النظام",
         "languageDesc": "اختر لغة عرض الواجهة",
         "showOldDebt": "عرض دين العميل في شاشة البيع",
-        "showOldDebtDesc": "يعرض ما يدين به العميل مسبقًا (ديون ما قبل Lumistock والمبيعات غير المدفوعة) ويتيح تسجيل دفعة"
+        "showOldDebtDesc": "يعرض ما يدين به العميل مسبقًا (ديون ما قبل Lumistok والمبيعات غير المدفوعة) ويتيح تسجيل دفعة"
       },
       "passwordModal": {
         "title": "تغيير كلمة المرور",
@@ -2494,7 +2494,7 @@
       "titlePart1": "أدِر",
       "titlePart2": "متجرك",
       "titlePart3": "بدقة.",
-      "subtitle": "يجمع Lumistock مخزونك ومبيعاتك ومحاسبتك في واجهة واحدة فائقة السرعة. ضاعف أرباحك بفضل الذكاء الاصطناعي.",
+      "subtitle": "يجمع Lumistok مخزونك ومبيعاتك ومحاسبتك في واجهة واحدة فائقة السرعة. ضاعف أرباحك بفضل الذكاء الاصطناعي.",
       "cta": "ابدأ مجانًا",
       "demo": "عرض لوحة التحكم",
       "stats": {
@@ -2541,7 +2541,7 @@
         "تحليل الربحية حسب المنتج",
         "كشف الحالات المالية غير الطبيعية"
       ],
-      "assistant": "مساعد Lumistock",
+      "assistant": "مساعد Lumistok",
       "status": "متصل ويحلّل",
       "chat": {
         "question": "\"ما أكثر منتجاتي ربحية هذا الشهر؟\"",
@@ -2567,7 +2567,7 @@
         "legal": "الإشعار القانوني",
         "privacy": "الخصوصية"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — مصمَّم للتميّز"
+      "tagline": "LUMISTOK ENTERPRISE — مصمَّم للتميّز"
     }
   },
   "logout_confirm": {

@@ -1,6 +1,6 @@
 // Messagerie de support entre l'administrateur d'un magasin et le staff
-// Lumistock. Le même écran sert aux deux côtés :
-// - « admin » : il écrit à l'équipe Lumistock et voit ses conversations ;
+// Lumistok. Le même écran sert aux deux côtés :
+// - « admin » : il écrit à l'équipe Lumistok et voit ses conversations ;
 // - « staff » : il voit toutes les conversations et peut en ouvrir une avec
 //   l'administrateur de son choix.
 // Chacun peut lancer une conversation. Liste et conversation ouverte se
@@ -46,12 +46,12 @@ const Bulle: React.FC<{ m: MessageSupport; moi: boolean; conv: ConversationSuppo
   if (m.auteur === "systeme") {
     return <p className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-100 px-3.5 py-1.5 text-center text-[12.5px] font-medium text-slate-600">{m.texte}</p>;
   }
-  const precision = m.auteur === "staff" ? "Équipe Lumistock" : conv.magasin_nom || "Administrateur";
+  const precision = m.auteur === "staff" ? "Équipe Lumistok" : conv.magasin_nom || "Administrateur";
   return (
     <div className={`flex items-end gap-2.5 ${moi ? "flex-row-reverse" : ""}`}>
       {/* Même avatar que la liste des utilisateurs : initiales, couleur du nom, fiche au survol. */}
       <AvatarWithPopover
-        name={m.auteur_nom || (m.auteur === "staff" ? "Équipe Lumistock" : conv.admin_nom || "Administrateur")}
+        name={m.auteur_nom || (m.auteur === "staff" ? "Équipe Lumistok" : conv.admin_nom || "Administrateur")}
         email={m.auteur === "admin" ? conv.admin_email : null}
         size={32}
       />
@@ -112,13 +112,13 @@ const NouvelleConversation: React.FC<{ cote: Cote; ouvert: boolean; fermer: () =
       cancelText="Annuler"
       confirmLoading={envoi}
       okButtonProps={{ style: { backgroundColor: VIOLET } }}
-      title={cote === "staff" ? "Écrire à un administrateur" : "Écrire à l'équipe Lumistock"}
+      title={cote === "staff" ? "Écrire à un administrateur" : "Écrire à l'équipe Lumistok"}
       destroyOnHidden
     >
       <p className="mb-4 text-[13.5px] text-slate-500">
         {cote === "staff"
           ? "L'administrateur reçoit votre message dans son espace et par email."
-          : "Une question, un problème, une demande ? L'équipe Lumistock vous répond ici même ; vous êtes prévenu par email."}
+          : "Une question, un problème, une demande ? L'équipe Lumistok vous répond ici même ; vous êtes prévenu par email."}
       </p>
       <Form form={form} layout="vertical" requiredMark={false}>
         {cote === "staff" && (
@@ -278,7 +278,7 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
     ],
     [compteurs],
   );
-  const interlocuteur = (c: ConversationSupport) => (cote === "staff" ? c.admin_nom : "Équipe Lumistock");
+  const interlocuteur = (c: ConversationSupport) => (cote === "staff" ? c.admin_nom : "Équipe Lumistok");
   const sousTitre = (c: ConversationSupport) =>
     cote === "staff" ? c.magasin_nom || "Sans magasin" : c.staff_nom ? `Suivi par ${c.staff_nom}` : "En attente d'une réponse";
   const dernierDeMoi = detail?.messages?.length ? [...detail.messages].reverse().find((m) => m.auteur !== "systeme") : undefined;
@@ -296,9 +296,9 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
               <LifeBuoy size={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg font-bold leading-tight text-slate-900">{cote === "staff" ? "Support magasins" : "Support Lumistock"}</h1>
+              <h1 className="text-lg font-bold leading-tight text-slate-900">{cote === "staff" ? "Support magasins" : "Support Lumistok"}</h1>
               <p className="text-[12.5px] text-slate-500">
-                {cote === "staff" ? "Échanges avec les administrateurs" : "Échangez avec l'équipe Lumistock"}
+                {cote === "staff" ? "Échanges avec les administrateurs" : "Échangez avec l'équipe Lumistok"}
                 {compteurs?.non_lus ? ` · ${compteurs.non_lus} non lue${compteurs.non_lus > 1 ? "s" : ""}` : ""}
               </p>
             </div>
@@ -339,7 +339,7 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
           {erreur && <li className="p-4 text-sm font-semibold text-red-600">{erreur}</li>}
           {liste && conversations.length === 0 && (
             <li className="p-8">
-              <Empty description={cote === "staff" ? "Aucune conversation" : "Aucune conversation : posez votre première question à l'équipe Lumistock."} />
+              <Empty description={cote === "staff" ? "Aucune conversation" : "Aucune conversation : posez votre première question à l'équipe Lumistok."} />
             </li>
           )}
           {conversations.map((c) => (
@@ -350,7 +350,7 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
                 className={`flex w-full cursor-pointer gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition-colors ${c.id === choisie ? "bg-purple-50" : "hover:bg-slate-50"}`}
               >
                 <AvatarWithPopover
-                  name={cote === "staff" ? c.admin_nom || "Administrateur" : "Équipe Lumistock"}
+                  name={cote === "staff" ? c.admin_nom || "Administrateur" : "Équipe Lumistok"}
                   email={cote === "staff" ? c.admin_email : null}
                   size={40}
                 />
@@ -384,7 +384,7 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
             <p className="max-w-xs text-sm">
               {cote === "staff"
                 ? "Choisissez une conversation, ou écrivez à un administrateur de magasin."
-                : "Choisissez une conversation, ou posez une nouvelle question à l'équipe Lumistock."}
+                : "Choisissez une conversation, ou posez une nouvelle question à l'équipe Lumistok."}
             </p>
           </div>
         )}
@@ -405,9 +405,9 @@ const MessagerieSupport: React.FC<{ cote: Cote }> = ({ cote }) => {
                       <span className="inline-flex items-center gap-1"><Store size={12} /> {detail.magasin_nom || "Sans magasin"}</span>
                     </>
                   ) : (
-                    <span>{detail.staff_nom ? `Suivi par ${detail.staff_nom}, équipe Lumistock` : "L'équipe Lumistock va vous répondre"}</span>
+                    <span>{detail.staff_nom ? `Suivi par ${detail.staff_nom}, équipe Lumistok` : "L'équipe Lumistok va vous répondre"}</span>
                   )}
-                  <span>Ouverte {quand(detail.created_at)} par {detail.initie_par === "staff" ? "l'équipe Lumistock" : detail.admin_nom}</span>
+                  <span>Ouverte {quand(detail.created_at)} par {detail.initie_par === "staff" ? "l'équipe Lumistok" : detail.admin_nom}</span>
                 </p>
               </div>
               <button

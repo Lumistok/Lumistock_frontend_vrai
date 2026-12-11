@@ -1,5 +1,5 @@
 // Rapprochement bancaire : le relevé de la banque (ou du compte mobile money)
-// comparé aux opérations enregistrées dans Lumistock, ligne par ligne.
+// comparé aux opérations enregistrées dans Lumistok, ligne par ligne.
 import React, { useMemo, useRef, useState } from "react";
 import { App, Button, Checkbox, DatePicker, Empty, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Spin, Table, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -141,7 +141,7 @@ const Rapprochement: React.FC<{ periode: Periode; devise: string; onChange: () =
               Rapprocher
             </Button>
             {l.montant < 0 && (
-              <Tooltip title="Frais, agios… absents de Lumistock : créer la charge">
+              <Tooltip title="Frais, agios… absents de Lumistok : créer la charge">
                 <Button size="small" type="text" icon={<Receipt size={14} />} onClick={() => setEnCharge(l)} />
               </Tooltip>
             )}
@@ -192,7 +192,7 @@ const Rapprochement: React.FC<{ periode: Periode; devise: string; onChange: () =
             ton={donnees?.en_attente.length ? "orange" : "gris"}
             libelle="Absent du relevé"
             valeur={argent(t.ecart_application, devise)}
-            detail={`${donnees?.en_attente.length || 0} opération(s) Lumistock`}
+            detail={`${donnees?.en_attente.length || 0} opération(s) Lumistok`}
             icone={<CircleDashed size={16} />}
           />
         </div>
@@ -210,7 +210,7 @@ const Rapprochement: React.FC<{ periode: Periode; devise: string; onChange: () =
             locale={{ emptyText: <Empty description="Aucune ligne de relevé sur la période" /> }}
           />
         </Section>
-        <Section titre="Dans Lumistock, pas encore sur le relevé" note="Chèques non encaissés, virements en cours, oublis…">
+        <Section titre="Dans Lumistok, pas encore sur le relevé" note="Chèques non encaissés, virements en cours, oublis…">
           {donnees?.en_attente.length ? (
             <ul className="m-0 list-none divide-y divide-slate-100 p-0">
               {donnees.en_attente.map((o) => (
@@ -254,7 +254,7 @@ const Rapprochement: React.FC<{ periode: Periode; devise: string; onChange: () =
               </span>
               <Montant n={aRapprocher.montant} devise={devise} />
             </div>
-            <p className="mt-0 text-xs text-slate-500">Cochez la ou les opérations Lumistock qui correspondent (le total doit être égal).</p>
+            <p className="mt-0 text-xs text-slate-500">Cochez la ou les opérations Lumistok qui correspondent (le total doit être égal).</p>
             {candidats.length ? (
               <ul className="m-0 max-h-80 list-none space-y-1 overflow-auto p-0">
                 {candidats.map((o: OperationCompte) => (
@@ -270,7 +270,7 @@ const Rapprochement: React.FC<{ periode: Periode; devise: string; onChange: () =
                 ))}
               </ul>
             ) : (
-              <Empty description="Aucune opération Lumistock de même sens en attente" />
+              <Empty description="Aucune opération Lumistok de même sens en attente" />
             )}
             <div className={`mt-3 text-right text-sm ${Math.abs(sommeChoix - aRapprocher.montant) > 0.01 ? "text-orange-600" : "text-emerald-700"}`}>
               Sélection : <b>{argent(sommeChoix, devise)}</b> / relevé {argent(aRapprocher.montant, devise)}

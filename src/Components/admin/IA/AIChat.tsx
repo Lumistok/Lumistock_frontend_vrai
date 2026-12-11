@@ -1,4 +1,4 @@
-// Assistant IA de Lumistock : discussions avec l'IA sur les données du magasin
+// Assistant IA de Lumistok : discussions avec l'IA sur les données du magasin
 // et analyse de l'activité. Couleurs de la marque : purple-950 / #3b1558, accents fuchsia.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Drawer, Dropdown, Input, Modal, Spin, message } from "antd";
@@ -61,7 +61,7 @@ const joursDepuis = (iso: string) => {
 /* Petits composants                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Pastille de l'assistant (étincelle blanche sur violet Lumistock). */
+/** Pastille de l'assistant (étincelle blanche sur violet Lumistok). */
 const AvatarIA: React.FC<{ taille?: "sm" | "lg" }> = ({ taille = "sm" }) => (
   <span
     className={`relative flex shrink-0 items-center justify-center bg-purple-950 text-white shadow-sm ${

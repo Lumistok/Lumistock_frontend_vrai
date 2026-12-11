@@ -234,9 +234,9 @@ const AddClientlivreur: React.FC<AddClientProps> = ({ onSubmit, onCancel }) => {
             </Form.Item>
           </div>
 
-          {/* Dette d'avant Lumistock (cahier de crédit) — facultative */}
+          {/* Dette d'avant Lumistok (cahier de crédit) — facultative */}
           <Form.Item
-            label={<span className="font-medium">Dette d'avant Lumistock</span>}
+            label={<span className="font-medium">Dette d'avant Lumistok</span>}
             name="detteOuverture"
             extra="Facultatif · ce que le client devait déjà. Saisie une seule fois, elle sera soldée par ses règlements."
           >

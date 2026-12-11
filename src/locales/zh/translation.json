@@ -54,7 +54,7 @@
       "unknownError": "发生未知错误"
     },
     "sidebar": {
-      "welcome": "欢迎使用 LUMISTOCK",
+      "welcome": "欢迎使用 LUMISTOK",
       "description": "您的库存管理应用。",
       "logoAlt": "标志",
       "logoMobileAlt": "移动端标志",
@@ -325,7 +325,7 @@
       "printRemaining": "待付金额",
       "printPaid": "已付清",
       "printFooter1": "感谢您的惠顾！",
-      "printFooter2": "Lumistock 管理软件"
+      "printFooter2": "Lumistok 管理软件"
     },
     "corbeilleModal": {
       "title": "已取消的销售",
@@ -429,7 +429,7 @@
     "charges": "支出",
     "messages": "客户消息",
     "settings": "设置",
-    "support": "Lumistock 支持",
+    "support": "Lumistok 支持",
     "logout": "退出登录",
     "caisses": "收银台",
     "sections": {
@@ -526,7 +526,7 @@
         "cta": "提问"
       },
       "footer": {
-        "system": "Lumistock 企业系统"
+        "system": "Lumistok 企业系统"
       }
     },
     "dashboard": {
@@ -1112,7 +1112,7 @@
       },
       "chat": {
         "you": "您",
-        "aiName": "Lumistock 助手",
+        "aiName": "Lumistok 助手",
         "typing": "助手正在分析您的数据…",
         "placeholder": "询问销售、库存、客户…",
         "hint": "回车发送 · Shift + 回车换行",
@@ -1466,7 +1466,7 @@
         "remaining": "应付余额",
         "paidStamp": "已付清",
         "footer": "感谢您的惠顾！所售商品 24 小时后不退不换。",
-        "platform": "Lumistock 平台"
+        "platform": "Lumistok 平台"
       },
       "messages": {
         "deleteSuccess": "销售已成功删除",
@@ -1832,7 +1832,7 @@
         "language": "系统语言",
         "languageDesc": "选择界面的显示语言",
         "showOldDebt": "在销售界面显示客户欠款",
-        "showOldDebtDesc": "显示客户已欠的金额（使用 Lumistock 之前的欠款和未付销售），并可登记付款"
+        "showOldDebtDesc": "显示客户已欠的金额（使用 Lumistok 之前的欠款和未付销售），并可登记付款"
       },
       "passwordModal": {
         "title": "修改密码",
@@ -2479,7 +2479,7 @@
       "titlePart1": "精准管理您的",
       "titlePart2": "店铺",
       "titlePart3": "。",
-      "subtitle": "Lumistock 将库存、销售和会计集中在一个快速统一的界面中。借助人工智能实现利润最大化。",
+      "subtitle": "Lumistok 将库存、销售和会计集中在一个快速统一的界面中。借助人工智能实现利润最大化。",
       "cta": "免费开始",
       "demo": "面板演示",
       "stats": {
@@ -2526,7 +2526,7 @@
         "按商品分析盈利能力",
         "检测财务异常"
       ],
-      "assistant": "Lumistock 助手",
+      "assistant": "Lumistok 助手",
       "status": "在线分析中",
       "chat": {
         "question": "“本月哪些商品最赚钱？”",
@@ -2552,7 +2552,7 @@
         "legal": "法律声明",
         "privacy": "隐私"
       },
-      "tagline": "LUMISTOCK ENTERPRISE — 为卓越而设计"
+      "tagline": "LUMISTOK ENTERPRISE — 为卓越而设计"
     }
   },
   "logout_confirm": {
