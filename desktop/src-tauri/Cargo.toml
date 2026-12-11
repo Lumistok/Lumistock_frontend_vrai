@@ -1,6 +1,6 @@
 [package]
 name = "lumistok-desktop"
-version = "1.0.0"
+version = "1.0.1"
 description = "Lumistok pour ordinateur : fonctionne hors ligne et se synchronise avec api.lumistok.com"
 authors = ["Lumistok"]
 edition = "2021"
@@ -17,6 +17,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
 axum = "0.8"
 tokio = { version = "1", features = ["full"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "http2", "charset"] }

@@ -161,3 +161,59 @@ jobs:
             **Seulement en ligne** : abonnement et paiements, envoi de SMS et d'e-mails, assistant IA, support.
 
             **Windows SmartScreen** : l'application n'est pas encore signée. Si Windows affiche « Éditeur inconnu », cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+
+  # Manifeste des mises à jour automatiques : signe le .exe et le .deb de cette
+  # version et publie latest.json dans la release fixe « desktop-updates »,
+  # que l'application installée consulte.
+  updater-manifest:
+    name: Update manifest
+    needs: build
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sign installers and publish latest.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          TAG="desktop-v${VERSION}"
+          REPO="${{ github.repository }}"
+          mkdir -p upd && cd upd
+          gh release download "$TAG" -R "$REPO" -p "*_x64-setup.exe" -p "*_amd64.deb"
+          EXE=$(ls *_x64-setup.exe); DEB=$(ls *_amd64.deb)
+          for f in "$EXE" "$DEB"; do
+            npx --yes @tauri-apps/cli@2 signer sign "$f" >/dev/null
+          done
+          BASE="https://github.com/${REPO}/releases/download/${TAG}"
+          node -e '
+            const fs = require("fs");
+            const [version, exe, deb, base] = process.argv.slice(1);
+            const sig = f => fs.readFileSync(f + ".sig", "utf8").trim();
+            const linux = { signature: sig(deb), url: `${base}/${deb}` };
+            const manifest = {
+              version,
+              notes: "Lumistok Desktop " + version,
+              pub_date: new Date().toISOString(),
+              platforms: {
+                "windows-x86_64": { signature: sig(exe), url: `${base}/${exe}` },
+                "windows-x86_64-nsis": { signature: sig(exe), url: `${base}/${exe}` },
+                "linux-x86_64": linux,
+                "linux-x86_64-deb": linux,
+              },
+            };
+            fs.writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
+          ' "$VERSION" "$EXE" "$DEB" "$BASE"
+          cat latest.json
+          if ! gh release view desktop-updates -R "$REPO" >/dev/null 2>&1; then
+            gh release create desktop-updates -R "$REPO" --target "${{ github.sha }}" --prerelease \
+              --title "Lumistok Desktop : mises à jour" \
+              --notes "Manifeste des mises à jour automatiques de Lumistok Desktop. Pour télécharger l'application, voir les releases desktop-v*."
+          fi
+          gh release upload desktop-updates latest.json -R "$REPO" --clobber
