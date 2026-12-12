@@ -48,8 +48,8 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       dayjs:
-        specifier: ^1.11.20
-        version: 1.11.20
+        specifier: ^1.11.23
+        version: 1.11.23
       html2canvas:
         specifier: ^1.4.1
         version: 1.4.1
@@ -1591,8 +1591,8 @@ packages:
     resolution: {integrity: sha512-ndfJ/JxxMd3nw31uyKoY2naivF+r29V+Lc0svZxe1JvvIRmi8hUsrMvdOwgS1o6uBHmiz91geQ0ylPP0aj1VUA==}
     engines: {node: '>=12'}
 
-  dayjs@1.11.20:
-    resolution: {integrity: sha512-YbwwqR/uYpeoP4pu043q+LTDLFBLApUP6VxRihdfNTqu4ubqMlGDLd6ErXhEgsyvY0K6nCs7nggYumAN+9uEuQ==}
+  dayjs@1.11.23:
+    resolution: {integrity: sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==}
 
   debug@3.2.7:
     resolution: {integrity: sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==}
@@ -4294,7 +4294,7 @@ snapshots:
       '@rc-component/trigger': 2.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       classnames: 2.5.1
       copy-to-clipboard: 3.3.3
-      dayjs: 1.11.20
+      dayjs: 1.11.23
       rc-cascader: 3.34.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-checkbox: 3.5.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-collapse: 3.9.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -4310,7 +4310,7 @@ snapshots:
       rc-motion: 2.9.5(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-notification: 5.6.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-pagination: 5.1.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      rc-picker: 4.11.3(dayjs@1.11.20)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      rc-picker: 4.11.3(dayjs@1.11.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-progress: 4.0.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-rate: 2.13.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-resize-observer: 1.4.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -4557,7 +4557,7 @@ snapshots:
 
   d3-timer@3.0.1: {}
 
-  dayjs@1.11.20: {}
+  dayjs@1.11.23: {}
 
   debug@3.2.7(supports-color@7.2.0):
     dependencies:
@@ -5752,7 +5752,7 @@ snapshots:
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
 
-  rc-picker@4.11.3(dayjs@1.11.20)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
+  rc-picker@4.11.3(dayjs@1.11.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
       '@babel/runtime': 7.29.2
       '@rc-component/trigger': 2.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -5763,7 +5763,7 @@ snapshots:
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
     optionalDependencies:
-      dayjs: 1.11.20
+      dayjs: 1.11.23
 
   rc-progress@4.0.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
