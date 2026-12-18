@@ -40,7 +40,7 @@ export const SaleCard: React.FC<{
   action?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ numero, icone, titre, sousTitre, action, children }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+  <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="flex items-center gap-3">
         <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-purple-950">
@@ -172,7 +172,7 @@ const Configurattionadmin: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 px-2 sm:px-6 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
             <SaleCard
               numero={1}
