@@ -247,7 +247,7 @@ const EditLivraisonFlow: React.FC = () => {
           <p className="text-xs text-slate-500">Ajustez le client, les quantités et le paiement de cette vente.</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 px-2 sm:px-6 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
             <SaleCard numero={1} icone={<User size={18} />} titre="Client">
               <ClientSection />
