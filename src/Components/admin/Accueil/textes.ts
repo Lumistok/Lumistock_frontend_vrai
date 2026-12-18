@@ -50,7 +50,7 @@ const fr = {
     exemples: ["Quels articles vont manquer ?", "Qui dois-je relancer ?", "Comment améliorer ma marge ?"],
     bouton: "Discuter avec l'assistant",
   },
-  pied: "Lumistock · gestion de stock et de ventes",
+  pied: "Lumistok · gestion de stock et de ventes",
   fiche: {
     titre: "Fiche de votre entreprise",
     sousTitre: "Informations légales utilisées sur vos factures et documents comptables.",
@@ -62,7 +62,7 @@ const fr = {
     telephone: "Téléphone",
     email: "Email",
     site: "Site web",
-    creeLe: "Sur Lumistock depuis",
+    creeLe: "Sur Lumistok depuis",
     nonRenseigne: "Non renseigné",
     conformite: "Conformité",
     membreOhada: (zone: string) => `Membre OHADA · zone ${zone}`,
@@ -83,7 +83,7 @@ const fr = {
     badge: "Espace OHADA",
     titre: "Conçu pour l'espace OHADA, ouvert au monde entier",
     intro: (n: number) =>
-      `Lumistock applique les règles comptables et fiscales des 17 États membres de l'OHADA. Au Cameroun, au Sénégal, en Côte d'Ivoire ou en RD Congo, la même application tient vos ventes, votre stock et votre comptabilité selon les règles de votre pays — et la TVA est déjà configurée pour ${n} pays.`,
+      `Lumistok applique les règles comptables et fiscales des 17 États membres de l'OHADA. Au Cameroun, au Sénégal, en Côte d'Ivoire ou en RD Congo, la même application tient vos ventes, votre stock et votre comptabilité selon les règles de votre pays — et la TVA est déjà configurée pour ${n} pays.`,
     piliers: [
       { titre: "Comptabilité SYSCOHADA révisé", texte: "Journal en partie double, balance, compte de résultat et bilan de clôture, avec les comptes du plan OHADA : 701 Ventes, 601 Achats, 411 Clients, 401 Fournisseurs, 4431 TVA facturée." },
       { titre: "La TVA de chaque pays", texte: "Le taux du pays du magasin s'applique tout seul : 19,25 % au Cameroun, 18 % en Côte d'Ivoire et au Sénégal, 16 % en RD Congo… TVA collectée et TVA déductible sont suivies." },
@@ -100,7 +100,7 @@ const fr = {
     badge: "International",
     titre: "Votre magasin, aux règles de votre pays",
     intro: (pays: string) =>
-      `Lumistock s'adapte au pays du magasin (${pays}) : monnaie, taux de TVA, fuseau horaire et indicatif téléphonique sont réglés automatiquement et restent modifiables.`,
+      `Lumistok s'adapte au pays du magasin (${pays}) : monnaie, taux de TVA, fuseau horaire et indicatif téléphonique sont réglés automatiquement et restent modifiables.`,
     reglages: "Réglages de votre pays",
     monnaie: "Monnaie",
     tva: "TVA",
@@ -159,7 +159,7 @@ const en: Textes = {
     exemples: ["Which products will run out?", "Who should I follow up?", "How can I improve my margin?"],
     bouton: "Chat with the assistant",
   },
-  pied: "Lumistock · stock and sales management",
+  pied: "Lumistok · stock and sales management",
   fiche: {
     titre: "Your company profile",
     sousTitre: "Legal information used on your invoices and accounting documents.",
@@ -171,7 +171,7 @@ const en: Textes = {
     telephone: "Phone",
     email: "Email",
     site: "Website",
-    creeLe: "On Lumistock since",
+    creeLe: "On Lumistok since",
     nonRenseigne: "Not provided",
     conformite: "Compliance",
     membreOhada: (zone) => `OHADA member · ${zone} zone`,
@@ -192,7 +192,7 @@ const en: Textes = {
     badge: "OHADA area",
     titre: "Built for the OHADA area, open to the whole world",
     intro: (n) =>
-      `Lumistock applies the accounting and tax rules of the 17 OHADA member states. In Cameroon, Senegal, Côte d'Ivoire or DR Congo, the same app keeps your sales, stock and accounts according to your country's rules — and VAT is already set up for ${n} countries.`,
+      `Lumistok applies the accounting and tax rules of the 17 OHADA member states. In Cameroon, Senegal, Côte d'Ivoire or DR Congo, the same app keeps your sales, stock and accounts according to your country's rules — and VAT is already set up for ${n} countries.`,
     piliers: [
       { titre: "Revised SYSCOHADA accounting", texte: "Double-entry journal, trial balance, income statement and closing balance sheet, with OHADA chart accounts: 701 Sales, 601 Purchases, 411 Customers, 401 Suppliers, 4431 VAT invoiced." },
       { titre: "Each country's VAT", texte: "The store's country rate applies automatically: 19.25 % in Cameroon, 18 % in Côte d'Ivoire and Senegal, 16 % in DR Congo… Collected and deductible VAT are tracked." },
@@ -208,7 +208,7 @@ const en: Textes = {
     badge: "International",
     titre: "Your store, under your country's rules",
     intro: (pays) =>
-      `Lumistock adapts to the store's country (${pays}): currency, VAT rate, time zone and dialling code are set automatically and can still be changed.`,
+      `Lumistok adapts to the store's country (${pays}): currency, VAT rate, time zone and dialling code are set automatically and can still be changed.`,
     reglages: "Your country settings",
     monnaie: "Currency",
     tva: "VAT",

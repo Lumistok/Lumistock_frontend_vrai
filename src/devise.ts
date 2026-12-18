@@ -62,7 +62,7 @@ let chargement: Promise<string> | null = null;
 let magasinCharge: string | null = null;
 
 /** Événement émis quand la monnaie / le pays du magasin viennent d'être relus. */
-export const EVENEMENT_PAYS_MAGASIN = "lumistock:pays-magasin";
+export const EVENEMENT_PAYS_MAGASIN = "lumistok:pays-magasin";
 
 /** Lit la monnaie du magasin sur le serveur (une fois par session et par magasin). */
 export const chargerDeviseMagasin = (): Promise<string> => {

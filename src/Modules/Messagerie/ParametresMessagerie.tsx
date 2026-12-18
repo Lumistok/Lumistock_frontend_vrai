@@ -39,14 +39,14 @@ const EtatPlateforme: React.FC<{ config: ConfigMessagerie }> = ({ config }) => {
           description={config.quota.limite ? `${config.quota.utilises} / ${config.quota.limite} SMS utilisés ce mois-ci.` : `${config.quota.utilises} SMS envoyés ce mois-ci.`} />
       ) : (
         <Alert type="info" showIcon message="SMS : pas encore configuré sur la plateforme"
-          description={sms.manquant.length ? `Paramètres manquants : ${sms.manquant.join(", ")}.` : "Contactez l'équipe Lumistock pour activer l'envoi de SMS."} />
+          description={sms.manquant.length ? `Paramètres manquants : ${sms.manquant.join(", ")}.` : "Contactez l'équipe Lumistok pour activer l'envoi de SMS."} />
       )}
       {email.configure ? (
         <Alert type="success" showIcon message="Email : serveur d'envoi configuré"
           description="Les réponses des clients arrivent sur l'adresse email du magasin." />
       ) : (
         <Alert type="info" showIcon message="Email : pas encore configuré sur la plateforme"
-          description="Contactez l'équipe Lumistock pour activer l'envoi d'emails." />
+          description="Contactez l'équipe Lumistok pour activer l'envoi d'emails." />
       )}
     </div>
   );

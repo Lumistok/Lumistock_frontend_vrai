@@ -4,7 +4,7 @@ import { getUrlServer } from "../../../../configServer";
 import type { Jours } from "../api";
 
 interface Base {
-  periode: { jours: Jours; debut: string; fin: string; granularite: "jour" | "semaine" | "mois" };
+  periode: { jours: Jours; debut: string; fin: string; granularite: "heure" | "jour" | "semaine" | "mois" };
   devise: string;
 }
 

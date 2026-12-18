@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Type check and build
+        run: pnpm build
+      - name: Keep the build
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        uses: actions/upload-artifact@v7
+        with:
+          name: lumistok-app-dist
+          path: dist
+          retention-days: 7
+
+  release:
+    name: Release
+    needs: [checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only the newest commit on main releases
+        id: newest
+        run: |
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" = "$GITHUB_SHA" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is on main: its release will include this change."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Next version
+        id: version
+        if: steps.newest.outputs.ok == 'true'
+        run: bash .github/scripts/next-version.sh >> "$GITHUB_OUTPUT"
+      - name: Create the release
+        if: steps.newest.outputs.ok == 'true' && steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already exists"; exit 0; fi
+          git archive --format=tar.gz --prefix="lumistok-app-${TAG}/" -o "lumistok-app-${TAG}.tar.gz" HEAD
+          gh release create "$TAG" "lumistok-app-${TAG}.tar.gz" --target "$GITHUB_SHA" --title "$TAG" --generate-notes

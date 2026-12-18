@@ -1,4 +1,4 @@
-// Ce que le client doit déjà (dette d'avant Lumistock + ventes impayées),
+// Ce que le client doit déjà (dette d'avant Lumistok + ventes impayées),
 // avec les actions pour encaisser un règlement ou saisir sa dette d'ouverture.
 // Remplace l'ancienne case « dette ancienne » ajoutée au total d'une vente.
 import React, { useCallback, useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import useCompteConnecte from "../../hooks/useCompteConnecte";
 interface Props {
   clientId: string | null | undefined;
   clientNom?: string;
-  // Par défaut : le droit « Modifier une dette d'avant Lumistock ».
+  // Par défaut : le droit « Modifier une dette d'avant Lumistok ».
   peutModifierDette?: boolean;
   // Masque le bandeau quand le client ne doit rien (écran de vente).
   compact?: boolean;
@@ -55,7 +55,7 @@ const SituationClient: React.FC<Props> = ({ clientId, clientNom, peutModifierDet
               <span className="font-bold text-red-600">{formatMontant(compte.total_du)}</span>
               {ouverture > 0 && (
                 <span className="text-slate-500">
-                  {" "}(dont {formatMontant(ouverture)} d'avant Lumistock
+                  {" "}(dont {formatMontant(ouverture)} d'avant Lumistok
                   {compte.total_ventes_impayees > 0 && ` et ${formatMontant(compte.total_ventes_impayees)} de ventes impayées`})
                 </span>
               )}
@@ -78,7 +78,7 @@ const SituationClient: React.FC<Props> = ({ clientId, clientNom, peutModifierDet
           {(peutModifierDette || !compte.dette_ouverture) && (
             <Button size="small" icon={<NotebookPen size={14} />} onClick={() => setDette(true)}
               className="!h-auto max-w-full !whitespace-normal !py-1 text-start">
-              {compte.dette_ouverture ? "Dette d'avant Lumistock" : "Saisir une dette d'avant Lumistock"}
+              {compte.dette_ouverture ? "Dette d'avant Lumistok" : "Saisir une dette d'avant Lumistok"}
             </Button>
           )}
         </div>

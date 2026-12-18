@@ -8,7 +8,7 @@ const ROLES: Record<string, string> = {
   manager: 'Manager',
   gerant: 'Gérant',
   caissier: 'Caissier',
-  staff: 'Équipe Lumistock',
+  staff: 'Équipe Lumistok',
   deliverer: 'Livreur',
   client: 'Client',
 };

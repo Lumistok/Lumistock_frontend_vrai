@@ -2,11 +2,12 @@
 // payées ou à payer (échéances, retards), récurrentes (loyer, salaires…),
 // avec la TVA récupérable. Elles alimentent la page Finance.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { App, Button, DatePicker, Empty, Input, Modal, Popconfirm, Select, Spin, Table, Tag, Tooltip } from "antd";
+import { App, Button, DatePicker, Empty, Input, List, Modal, Popconfirm, Select, Spin, Table, Tag, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { AlertTriangle, CalendarClock, CheckCircle2, Coins, Lock, Paperclip, Pencil, Plus, Receipt, Repeat, Search, Trash2, Wallet } from "lucide-react";
 import dayjs from "dayjs";
 import PageTitle from "../../Components/PageTitle";
+import useLargeur from "../../hooks/useLargeur";
 import ChargeModal from "./ChargeModal";
 import PiecesJointes from "./PiecesJointes";
 import {
@@ -51,6 +52,10 @@ const etatDe = (c: Charge): Etat =>
 
 const LIBELLES_ETAT: Record<Etat, string> = { payee: "Payée", a_payer: "À payer", en_retard: "En retard" };
 
+// Forme de la liste selon sa largeur réelle (px) : cartes, tableau compact, tableau complet.
+const LARGEUR_TABLEAU = 640;
+const LARGEUR_TABLEAU_COMPLET = 900;
+
 const ChargesPage: React.FC = () => {
   const { message } = App.useApp();
   const devise = useDevise();
@@ -69,6 +74,9 @@ const ChargesPage: React.FC = () => {
   const [categorie, setCategorie] = useState<string>();
   const [etat, setEtat] = useState<Etat>();
   const [recherche, setRecherche] = useState("");
+  const { ref: refListe, largeur: largeurListe } = useLargeur();
+  const enCartes = largeurListe > 0 && largeurListe < LARGEUR_TABLEAU;
+  const compact = largeurListe < LARGEUR_TABLEAU_COMPLET;
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -249,11 +257,89 @@ const ChargesPage: React.FC = () => {
     );
 
   // ---------------------------------------------------------------- tableau
+  const tagCategorie = (c: Charge) => (
+    <Tag color={categorieDe(c.categorie).couleur} className="!m-0 max-w-full !whitespace-normal">
+      {c.compte} · {categorieDe(c.categorie).label}
+    </Tag>
+  );
+
+  const reglementDe = (c: Charge) => {
+    const e = etatDe(c);
+    return (
+      <div>
+        <Pastille ton={e === "payee" ? "vert" : e === "en_retard" ? "rouge" : "orange"}>{LIBELLES_ETAT[e]}</Pastille>
+        <div className="mt-0.5 text-[11px] text-slate-400">
+          {e === "payee"
+            ? `${dateCourte(c.date_paiement)} · ${libelleMode(c.mode_paiement)}`
+            : c.date_echeance
+              ? `échéance ${dateCourte(c.date_echeance)}`
+              : "sans échéance"}
+        </div>
+      </div>
+    );
+  };
+
+  /** Boutons d'une charge ; `etiquette` : le bouton « Payer » garde son texte. */
+  const actionsDe = (c: Charge, etiquette: boolean) => (
+    <div className="flex items-center justify-end gap-1">
+      {c.statut !== "payee" && (
+        <Tooltip title="Enregistrer le paiement">
+          <Button
+            size="small"
+            icon={<CheckCircle2 size={14} />}
+            aria-label="Enregistrer le paiement"
+            onClick={() => {
+              setReglement({ mode: c.mode_paiement || "cash", date: dayjs() });
+              setAPayer(c);
+            }}
+            className="!border-emerald-200 !text-emerald-700"
+          >
+            {etiquette ? "Payer" : null}
+          </Button>
+        </Tooltip>
+      )}
+      <Tooltip title={c.pieces_jointes?.length ? `${c.pieces_jointes.length} pièce(s) jointe(s)` : "Joindre la facture"}>
+        <Button
+          size="small"
+          type="text"
+          aria-label="Pièces jointes"
+          icon={<Paperclip size={14} className={c.pieces_jointes?.length ? "text-purple-800" : "text-slate-400"} />}
+          onClick={() => setPiecesDe(c._id)}
+        >
+          {c.pieces_jointes?.length || null}
+        </Button>
+      </Tooltip>
+      <Tooltip title="Modifier">
+        <Button
+          size="small"
+          type="text"
+          aria-label="Modifier"
+          icon={<Pencil size={14} />}
+          onClick={() => {
+            setEdition(c);
+            setModale(true);
+          }}
+        />
+      </Tooltip>
+      <Popconfirm title="Supprimer cette charge ?" okText="Supprimer" cancelText="Annuler" okButtonProps={{ danger: true }} onConfirm={() => supprimer(c._id)}>
+        <Button size="small" type="text" danger aria-label="Supprimer" icon={<Trash2 size={14} />} />
+      </Popconfirm>
+    </div>
+  );
+
+  const detailDe = (c: Charge) =>
+    [c.fournisseur, c.reference && `N° ${c.reference}`, c.description].filter(Boolean).join(" · ");
+
+  const lignesTriees = useMemo(
+    () => [...lignes].sort((a, b) => dayjs(b.date_charge).valueOf() - dayjs(a.date_charge).valueOf()),
+    [lignes],
+  );
+
   const colonnes: ColumnsType<Charge> = [
     {
       title: "Date",
       dataIndex: "date_charge",
-      width: 110,
+      width: 104,
       render: (d: string) => <span className="whitespace-nowrap text-slate-600">{dateCourte(d)}</span>,
       sorter: (a, b) => dayjs(a.date_charge).valueOf() - dayjs(b.date_charge).valueOf(),
       defaultSortOrder: "descend",
@@ -271,26 +357,28 @@ const ChargesPage: React.FC = () => {
               </Tooltip>
             )}
           </div>
-          <div className="text-xs text-slate-500">{[c.fournisseur, c.reference && `N° ${c.reference}`, c.description].filter(Boolean).join(" · ")}</div>
+          <div className="text-xs text-slate-500">{detailDe(c)}</div>
+          {/* Tableau compact : la catégorie passe sous le libellé. */}
+          {compact && <div className="mt-1">{tagCategorie(c)}</div>}
         </div>
       ),
     },
-    {
-      title: "Catégorie",
-      dataIndex: "categorie",
-      render: (cat: string, c) => (
-        <Tag color={categorieDe(cat).couleur} className="!m-0">
-          {c.compte} · {categorieDe(cat).label}
-        </Tag>
-      ),
-    },
+    ...(compact
+      ? []
+      : [
+          {
+            title: "Catégorie",
+            dataIndex: "categorie",
+            render: (_: string, c: Charge) => tagCategorie(c),
+          },
+        ]),
     {
       title: "Montant",
       dataIndex: "montant",
       align: "right",
       render: (n: number, c) => (
         <div>
-          <b className="text-purple-950">{argent(n, devise)}</b>
+          <b className="whitespace-nowrap text-purple-950">{argent(n, devise)}</b>
           {c.montant_tva > 0 && <div className="text-[11px] text-slate-400">dont TVA {fmt(c.montant_tva)}</div>}
         </div>
       ),
@@ -299,70 +387,15 @@ const ChargesPage: React.FC = () => {
     {
       title: "Règlement",
       key: "etat",
-      render: (_, c) => {
-        const e = etatDe(c);
-        return (
-          <div>
-            <Pastille ton={e === "payee" ? "vert" : e === "en_retard" ? "rouge" : "orange"}>{LIBELLES_ETAT[e]}</Pastille>
-            <div className="mt-0.5 text-[11px] text-slate-400">
-              {e === "payee"
-                ? `${dateCourte(c.date_paiement)} · ${libelleMode(c.mode_paiement)}`
-                : c.date_echeance
-                  ? `échéance ${dateCourte(c.date_echeance)}`
-                  : "sans échéance"}
-            </div>
-          </div>
-        );
-      },
+      width: 130,
+      render: (_, c) => reglementDe(c),
     },
     {
       title: "",
       key: "actions",
       align: "right",
-      width: 190,
-      render: (_, c) => (
-        <div className="flex justify-end gap-1">
-          {c.statut !== "payee" && (
-            <Tooltip title="Enregistrer le paiement">
-              <Button
-                size="small"
-                icon={<CheckCircle2 size={14} />}
-                onClick={() => {
-                  setReglement({ mode: c.mode_paiement || "cash", date: dayjs() });
-                  setAPayer(c);
-                }}
-                className="!border-emerald-200 !text-emerald-700"
-              >
-                Payer
-              </Button>
-            </Tooltip>
-          )}
-          <Tooltip title={c.pieces_jointes?.length ? `${c.pieces_jointes.length} pièce(s) jointe(s)` : "Joindre la facture"}>
-            <Button
-              size="small"
-              type="text"
-              icon={<Paperclip size={14} className={c.pieces_jointes?.length ? "text-purple-800" : "text-slate-400"} />}
-              onClick={() => setPiecesDe(c._id)}
-            >
-              {c.pieces_jointes?.length || null}
-            </Button>
-          </Tooltip>
-          <Tooltip title="Modifier">
-            <Button
-              size="small"
-              type="text"
-              icon={<Pencil size={14} />}
-              onClick={() => {
-                setEdition(c);
-                setModale(true);
-              }}
-            />
-          </Tooltip>
-          <Popconfirm title="Supprimer cette charge ?" okText="Supprimer" cancelText="Annuler" okButtonProps={{ danger: true }} onConfirm={() => supprimer(c._id)}>
-            <Button size="small" type="text" danger icon={<Trash2 size={14} />} />
-          </Popconfirm>
-        </div>
-      ),
+      width: compact ? 130 : 190,
+      render: (_, c) => actionsDe(c, !compact),
     },
   ];
 
@@ -480,10 +513,11 @@ const ChargesPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_5fr]">
+          {/* Côte à côte seulement sur très grand écran : sinon la liste n'aurait pas la place. */}
+          <div className="mb-4 grid grid-cols-1 gap-4 2xl:grid-cols-[2fr_5fr]">
             <Section titre="Répartition par catégorie">
               {parCategorie.length ? (
-                <ul className="m-0 list-none space-y-2 p-0">
+                <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-2 p-0 md:grid-cols-2 2xl:grid-cols-1">
                   {parCategorie.map((c) => (
                     <li key={c.value}>
                       <div className="flex justify-between gap-2 text-xs">
@@ -506,15 +540,51 @@ const ChargesPage: React.FC = () => {
               )}
             </Section>
             <Section titre="Liste des charges" note={etat && etat !== "payee" ? "Toutes périodes" : libellePeriode(periode)}>
-              <Table
-                rowKey="_id"
-                size="middle"
-                columns={colonnes}
-                dataSource={lignes}
-                pagination={{ pageSize: 15, hideOnSinglePage: true, showTotal: (n) => `${n} charge(s)` }}
-                scroll={{ x: 820 }}
-                locale={{ emptyText: <Empty description="Aucune charge pour ces critères" /> }}
-              />
+              <div ref={refListe}>
+                {enCartes ? (
+                  // Téléphone : une carte par charge, montant, état et boutons toujours visibles.
+                  <List
+                    dataSource={lignesTriees}
+                    rowKey="_id"
+                    pagination={lignesTriees.length > 15 ? { pageSize: 15, size: "small", align: "center" } : false}
+                    locale={{ emptyText: <Empty description="Aucune charge pour ces critères" /> }}
+                    renderItem={(c) => (
+                      <li className="mb-2 rounded-xl border border-purple-100 bg-white p-3 shadow-sm">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-semibold leading-snug text-slate-800">
+                              {c.nom}
+                              {c.recurrence !== "aucune" && <Repeat size={12} className="ml-1.5 inline text-purple-700" />}
+                            </div>
+                            <div className="mt-0.5 break-words text-xs text-slate-500">
+                              {dateCourte(c.date_charge)}
+                              {detailDe(c) && ` · ${detailDe(c)}`}
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <b className="whitespace-nowrap text-purple-950">{argent(c.montant, devise)}</b>
+                            {c.montant_tva > 0 && <div className="text-[11px] text-slate-400">dont TVA {fmt(c.montant_tva)}</div>}
+                          </div>
+                        </div>
+                        <div className="mt-2">{tagCategorie(c)}</div>
+                        <div className="mt-2 flex flex-wrap items-end justify-between gap-2 border-t border-slate-100 pt-2">
+                          {reglementDe(c)}
+                          {actionsDe(c, true)}
+                        </div>
+                      </li>
+                    )}
+                  />
+                ) : (
+                  <Table
+                    rowKey="_id"
+                    size="middle"
+                    columns={colonnes}
+                    dataSource={lignes}
+                    pagination={{ pageSize: 15, hideOnSinglePage: true, showTotal: (n) => `${n} charge(s)` }}
+                    locale={{ emptyText: <Empty description="Aucune charge pour ces critères" /> }}
+                  />
+                )}
+              </div>
             </Section>
           </div>
         </Spin>

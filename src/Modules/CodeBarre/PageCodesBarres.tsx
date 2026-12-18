@@ -327,6 +327,119 @@ const OngletAssocier: React.FC<{ produits: ProduitCatalogue[]; chargement: boole
 };
 
 // ---------------------------------------------------------------- Étiquettes
+/** Code créé par Lumistok (EAN-13 aux préfixes 20 à 29, réservés aux magasins) : il faut coller son étiquette. */
+const estCodeInterne = (code?: string | null) => !!code && /^2\d{12}$/.test(code);
+/** Au-delà, l'impression devient lourde pour le navigateur : on conseille de procéder par lots. */
+const ALERTE_ETIQUETTES = 2000;
+const MAX_PAR_ARTICLE = 500;
+
+type Portee = "internes" | "sans" | "affiches";
+type Quantite = "stock" | "fixe";
+
+/** Remplit le nombre d'étiquettes de nombreux articles en un clic (au lieu d'article par article). */
+const RemplissageGroupe: React.FC<{
+  produits: ProduitCatalogue[];
+  affiches: ProduitCatalogue[];
+  onRemplir: (cibles: ProduitCatalogue[], nombre: (p: ProduitCatalogue) => number) => Promise<void>;
+}> = ({ produits, affiches, onRemplir }) => {
+  const internes = produits.filter((p) => estCodeInterne(p.code_barre));
+  const sansCode = produits.filter((p) => !p.code_barre);
+  const [portee, setPortee] = useState<Portee>(internes.length ? "internes" : sansCode.length ? "sans" : "affiches");
+  const [quantite, setQuantite] = useState<Quantite>("stock");
+  const [fixe, setFixe] = useState(1);
+  const [enCours, setEnCours] = useState(false);
+
+  const cibles = portee === "internes" ? internes : portee === "sans" ? sansCode : affiches;
+  const nombre = (p: ProduitCatalogue) =>
+    Math.min(MAX_PAR_ARTICLE, Math.max(0, Math.floor(quantite === "stock" ? p.quantite || 0 : fixe)));
+  const total = cibles.reduce((s, p) => s + nombre(p), 0);
+  const aGenerer = cibles.filter((p) => !p.code_barre).length;
+
+  const lancer = async () => {
+    setEnCours(true);
+    try {
+      await onRemplir(cibles, nombre);
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const bouton = (
+    <Button type="primary" icon={<Sparkles size={15} />} loading={enCours} disabled={!cibles.length || total === 0}
+      onClick={aGenerer ? undefined : lancer} className="w-full sm:w-auto">
+      {aGenerer ? `Générer ${aGenerer} code(s) et remplir` : `Remplir ${cibles.length} article(s)`}
+    </Button>
+  );
+
+  return (
+    <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-4">
+      <div className="mb-3 text-sm font-bold text-purple-950">Tout remplir en une fois</div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="min-w-0">
+          <div className="mb-1 text-xs font-medium text-slate-600">Quels articles ?</div>
+          <Select<Portee>
+            className="w-full"
+            value={portee}
+            onChange={setPortee}
+            options={[
+              { value: "internes", label: `Codes générés par Lumistok (${internes.length})` },
+              { value: "sans", label: `Sans code-barre (${sansCode.length})` },
+              { value: "affiches", label: `Tous les articles de la liste (${affiches.length})` },
+            ]}
+          />
+        </div>
+        <div className="min-w-0">
+          <div className="mb-1 text-xs font-medium text-slate-600">
+            Combien d'étiquettes par article ? {quantite === "stock" && <span className="font-normal text-slate-500">(1 par unité)</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <Segmented<Quantite>
+              block
+              className="min-w-0 flex-1"
+              value={quantite}
+              onChange={setQuantite}
+              options={[
+                { value: "stock", label: "Selon le stock" },
+                { value: "fixe", label: "Nombre fixe" },
+              ]}
+            />
+            {quantite === "fixe" && (
+              <InputNumber min={1} max={MAX_PAR_ARTICLE} value={fixe} onChange={(v) => setFixe(Math.max(1, Math.floor(v || 1)))} className="w-20" aria-label="Étiquettes par article" />
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-col gap-2 border-t border-purple-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-sm text-slate-700">
+          {cibles.length === 0 ? (
+            "Aucun article dans cette sélection."
+          ) : (
+            <>
+              <b>{total.toLocaleString("fr-FR")}</b> étiquette(s) pour <b>{cibles.length}</b> article(s)
+              {quantite === "stock" && cibles.some((p) => (p.quantite || 0) <= 0) && (
+                <span className="text-slate-500"> · les articles sans stock n'en reçoivent pas</span>
+              )}
+            </>
+          )}
+        </div>
+        {aGenerer ? (
+          <Popconfirm
+            title={`Générer un code interne pour ${aGenerer} article(s) ?`}
+            description="Seulement pour les articles sans code imprimé sur l'emballage. Il faudra coller l'étiquette dessus."
+            okText="Générer et remplir"
+            cancelText="Annuler"
+            onConfirm={lancer}
+          >
+            {bouton}
+          </Popconfirm>
+        ) : (
+          bouton
+        )}
+      </div>
+    </div>
+  );
+};
+
 const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boolean; magasin?: string }> = ({
   produits,
   chargement,
@@ -343,7 +456,8 @@ const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boo
 
   const q = recherche.trim().toLowerCase();
   const liste = produits.filter((p) => correspond(p, q));
-  const choisis = produits.filter((p) => nombres[p._id] > 0);
+  // Mémorisés : sinon chaque clic recalcule (et redessine) des milliers d'étiquettes.
+  const choisis = useMemo(() => produits.filter((p) => nombres[p._id] > 0), [produits, nombres]);
   const choisisSansCode = choisis.filter((p) => !p.code_barre);
 
   const etiquettes: Etiquette[] = useMemo(
@@ -362,6 +476,35 @@ const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boo
   );
 
   const definir = (id: string, n: number | null) => setNombres((prev) => ({ ...prev, [id]: Math.max(0, Math.floor(n || 0)) }));
+
+  /** Remplissage groupé : génère d'abord les codes manquants, puis fixe le nombre de chaque article. */
+  const remplir = async (cibles: ProduitCatalogue[], nombre: (p: ProduitCatalogue) => number) => {
+    const sansCode = cibles.filter((p) => !p.code_barre);
+    let generes = 0;
+    if (sansCode.length) {
+      try {
+        generes = (await genererCodesManquants(sansCode.map((p) => p._id))).generes.length;
+        await queryClient.invalidateQueries({ queryKey: CLE_CATALOGUE });
+      } catch (err) {
+        message.error(messageErreur(err, "La génération des codes a échoué."));
+        return;
+      }
+    }
+    const ajout: Record<string, number> = {};
+    let total = 0;
+    cibles.forEach((p) => {
+      const n = nombre(p);
+      if (n > 0) {
+        ajout[p._id] = n;
+        total += n;
+      }
+    });
+    setNombres((prev) => ({ ...prev, ...ajout }));
+    message.success(
+      `${generes ? `${generes} code(s) généré(s). ` : ""}${total.toLocaleString("fr-FR")} étiquette(s) prête(s) : cliquez sur « Imprimer ».`,
+      5,
+    );
+  };
 
   const genererManquants = async () => {
     try {
@@ -416,7 +559,8 @@ const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boo
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-      <div className="space-y-3 xl:col-span-3">
+      <div className="min-w-0 space-y-3 xl:col-span-3">
+        <RemplissageGroupe key={chargement ? "chargement" : "pret"} produits={produits} affiches={liste} onRemplir={remplir} />
         <Input.Search
           allowClear
           placeholder="Rechercher un article"
@@ -435,7 +579,7 @@ const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boo
         />
       </div>
 
-      <div className="space-y-3 xl:col-span-2">
+      <div className="min-w-0 space-y-3 xl:col-span-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="mb-3 text-sm font-bold text-slate-900">Mise en page</div>
           <Select className="mb-3 w-full" value={formatId} onChange={setFormatId} options={FORMATS.map((f) => ({ value: f.id, label: f.libelle }))} />
@@ -464,6 +608,15 @@ const OngletEtiquettes: React.FC<{ produits: ProduitCatalogue[]; chargement: boo
             </div>
           </div>
         </div>
+
+        {etiquettes.length > ALERTE_ETIQUETTES && (
+          <Alert
+            type="warning"
+            showIcon
+            message={`${etiquettes.length.toLocaleString("fr-FR")} étiquettes : l'impression peut être lente.`}
+            description="Imprimez plutôt par lots : choisissez « Nombre fixe », ou cherchez une catégorie puis « Tous les articles de la liste »."
+          />
+        )}
 
         {choisisSansCode.length > 0 && (
           <Alert

@@ -1,7 +1,7 @@
 // Formulaire de création d'un client, commun à la page Clients › Nouveau
 // client et à l'étape « Client » d'une vente : photo, nom, téléphone
 // international (le pays du numéro est celui du client), email, ville et
-// quartier du pays, avance sur le compte client et dette d'avant Lumistock.
+// quartier du pays, avance sur le compte client et dette d'avant Lumistok.
 import React, { useEffect, useState } from "react";
 import { App, Form, Input, InputNumber, Upload } from "antd";
 import type { UploadFile, UploadProps } from "antd/es/upload/interface";
@@ -43,7 +43,7 @@ interface Props {
   /** Mise en page resserrée (dans une vente) : le nom seul, les autres
    * champs derrière « Ajouter d'autres informations sur le client ». */
   compact?: boolean;
-  /** Champ « Dette d'avant Lumistock » (le serveur l'ignore pour un caissier). */
+  /** Champ « Dette d'avant Lumistok » (le serveur l'ignore pour un caissier). */
   avecDette?: boolean;
 }
 
@@ -218,7 +218,7 @@ const FormulaireClient: React.FC<Props> = ({ onCree, onAnnuler, compact = false,
   );
 
   const champDette = (
-    <Form.Item name="detteOuverture" label={libelle("Dette d'avant Lumistock")} className="!mb-0">
+    <Form.Item name="detteOuverture" label={libelle("Dette d'avant Lumistok")} className="!mb-0">
       <InputNumber<number> {...montantCfa} className={compact ? "w-full" : montantCfa.className} />
     </Form.Item>
   );
@@ -372,7 +372,7 @@ const FormulaireClient: React.FC<Props> = ({ onCree, onAnnuler, compact = false,
           {avecDette && (
             <Section
               icone={<NotebookPen size={18} />}
-              titre="Dette d'avant Lumistock"
+              titre="Dette d'avant Lumistok"
               sousTitre="Facultatif · ce que le client devait déjà (cahier de crédit). Saisie une seule fois, elle sera soldée par ses règlements."
             >
               {champDette}

@@ -100,7 +100,7 @@ const ConditionnementsEditor: React.FC<Props> = ({ value, onChange, prixUnitaire
   return (
     <Card
       title={
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2">
           <span>Conditionnements</span>
           <Button type="dashed" icon={<PlusOutlined />} onClick={() => setOuvert(!ouvert)}
             style={{ color: APP_COLOR, borderColor: APP_COLOR }}>

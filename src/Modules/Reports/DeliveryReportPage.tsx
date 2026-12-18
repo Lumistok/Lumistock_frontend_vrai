@@ -115,7 +115,7 @@ const DeliveryReportPage: React.FC = () => {
           </div>
         </div>
         <div className="rounded-3xl border border-purple-100 bg-white p-3 shadow-sm sm:p-5">
-          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="onglets-lumistock" destroyOnHidden />
+          <Tabs activeKey={actif} onChange={changerOnglet} items={onglets} className="onglets-lumistok" destroyOnHidden />
         </div>
       </div>
     </ConfigProvider>

@@ -1,3 +1,4 @@
+import { CLE_STOCK_VENTE, apiVente } from "../../../venteRole"
 import { create } from 'zustand';
 import { getUrlServer } from '../../../../../../configServer';
 import { useQueryClient } from '@tanstack/react-query';
@@ -5,6 +6,7 @@ import { Conditioning } from '../../../index/NewDeliveryadmin';
 import { persist } from 'zustand/middleware'
 import { getConditioningId } from '../../../../approvisonnement/conditioning'
 import { stockVendable } from '../../../venteRole'
+import { enregistrerNettoyageCompte } from '../../../../../../Modules/Authentification/services/donneesCompte'
 
 const API_URL = getUrlServer()
 
@@ -322,7 +324,8 @@ export const useProductSelection = () => {
   const store = useProductStore()
 
   const addSelectedProductsFromIds = (selectedIds: string[]) => {
-    const categoriesData = queryClient.getQueryData<{ produits: any[] }[]>(['categories'])
+    // Même clé que la page « Nouvelle vente » : sinon le panier reste vide à l'étape 2.
+    const categoriesData = queryClient.getQueryData<{ produits: any[] }[]>([CLE_STOCK_VENTE, apiVente().stock])
     if (!categoriesData) return
 
     selectedIds.forEach(id => {
@@ -368,5 +371,11 @@ export const useProductSelection = () => {
     syncSelectedProductsWithIds,
   }
 }
+
+// Panier du magasin précédent : vidé à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(() => {
+  const { selectedProducts, totalAmount } = useProductStore.getState()
+  if (selectedProducts.length || totalAmount) useProductStore.setState({ selectedProducts: [], totalAmount: 0 })
+})
 
 export type { Conditioning }

@@ -69,7 +69,7 @@ export const ChoixClient: React.FC<{ clientId: string; setClientId: (id: string)
               </p>
             </div>
           </div>
-          {/* Un caissier n'enregistre pas de dette d'avant Lumistock (le serveur la refuse). */}
+          {/* Un caissier n'enregistre pas de dette d'avant Lumistok (le serveur la refuse). */}
           <FormulaireClient compact avecDette={!estCaissier()} onCree={clientCree} onAnnuler={() => setCreation(false)} />
         </div>
       </ConfigProvider>

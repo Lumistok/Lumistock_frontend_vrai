@@ -24,7 +24,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
   if (!order) return null;
 
   const handlePrint = () => {
-    const storeName = localStorage.getItem('denomination_magasin') || 'LUMISTOCK';
+    const storeName = localStorage.getItem('denomination_magasin') || 'LUMISTOK';
     const storeLogo = localStorage.getItem('logo_magasin');
     const storeEmail = localStorage.getItem('email') || '';
 
@@ -91,7 +91,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
               ${storeLogo ? `<img src="${storeLogo}" class="logo" />` : ''}
               <div class="store-details">
                 <div class="store-name">${storeName}</div>
-                <div class="store-info">Email: ${storeEmail} | Plateforme Lumistock</div>
+                <div class="store-info">Email: ${storeEmail} | Plateforme Lumistok</div>
               </div>
             </div>
             

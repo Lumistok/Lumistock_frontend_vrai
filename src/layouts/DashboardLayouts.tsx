@@ -6,6 +6,7 @@ import { Outlet } from "react-router-dom";
 //import { Header } from "../Components";
 import Header from "../Components/admin/Header";
 import { LecteurCodeBarreProvider } from "../Modules/CodeBarre/LecteurCodeBarre";
+import { BandeauAbonnement } from "../Modules/Facturation/BandeauAbonnement";
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -49,6 +50,9 @@ export default function DashboardLayout() {
           sidebarMasque={modeSidebar === "cache"}
           afficherSidebar={() => setModeSidebar("complet")}
         />
+
+        {/* Administrateur seulement : essai presque fini, paiement en retard ou abonnement expiré. */}
+        <BandeauAbonnement />
 
         <main className="flex-1 min-w-0 p-6 overflow-y-auto">
           {/* Lecteur de code-barres : actif sur tout l'espace magasin (vente, produits…). */}

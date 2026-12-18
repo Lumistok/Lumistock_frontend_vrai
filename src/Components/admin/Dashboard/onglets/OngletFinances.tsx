@@ -182,7 +182,7 @@ const OngletFinances: React.FC<{ d: Donnees }> = ({ d }) => {
         <Cascade d={d} />
         <Mois d={d} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
         <Charges d={d} />
         <Tresorerie d={d} />
       </div>

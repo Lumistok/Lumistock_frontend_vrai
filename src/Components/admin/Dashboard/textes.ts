@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 
 const fr = {
   titre: "Tableau de bord",
-  periodes: { 7: "7 j", 30: "30 j", 90: "90 j", 365: "12 mois" } as Record<number, string>,
-  libellePeriode: { 7: "7 derniers jours", 30: "30 derniers jours", 90: "90 derniers jours", 365: "12 derniers mois" } as Record<number, string>,
+  periodes: { 1: "Aujourd'hui", 7: "7 j", 30: "30 j", 90: "90 j", 365: "12 mois" } as Record<number, string>,
+  libellePeriode: { 1: "Aujourd'hui", 7: "7 derniers jours", 30: "30 derniers jours", 90: "90 derniers jours", 365: "12 derniers mois" } as Record<number, string>,
   du: "du",
   au: "au",
-  vsPrecedente: (j: number) => `vs ${j} j précédents`,
+  vsPrecedente: (j: number) => (j === 1 ? "vs hier" : `vs ${j} j précédents`),
   erreur: "Impossible de charger le tableau de bord.",
   reessayer: "Réessayer",
   // Alertes
@@ -37,6 +37,7 @@ const fr = {
   creancesRetard: (m: string) => `dont ${m} en retard`,
   // Graphique
   evolution: "Ventes et encaissements",
+  parHeure: "par heure",
   parJour: "par jour",
   parSemaine: "par semaine",
   parMois: "par mois",
@@ -105,11 +106,11 @@ type Textes = typeof fr;
 
 const en: Textes = {
   titre: "Dashboard",
-  periodes: { 7: "7 d", 30: "30 d", 90: "90 d", 365: "12 mo" },
-  libellePeriode: { 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days", 365: "Last 12 months" },
+  periodes: { 1: "Today", 7: "7 d", 30: "30 d", 90: "90 d", 365: "12 mo" },
+  libellePeriode: { 1: "Today", 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days", 365: "Last 12 months" },
   du: "from",
   au: "to",
-  vsPrecedente: (j) => `vs previous ${j} d`,
+  vsPrecedente: (j) => (j === 1 ? "vs yesterday" : `vs previous ${j} d`),
   erreur: "The dashboard could not be loaded.",
   reessayer: "Retry",
   alertes: "To handle",
@@ -136,6 +137,7 @@ const en: Textes = {
   creancesDetail: (n) => `${n} customer(s) owe money`,
   creancesRetard: (m) => `of which ${m} overdue`,
   evolution: "Sales and collections",
+  parHeure: "per hour",
   parJour: "per day",
   parSemaine: "per week",
   parMois: "per month",

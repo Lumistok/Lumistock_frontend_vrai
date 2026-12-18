@@ -43,14 +43,15 @@ const Adminsdashboard = () => {
           <h1 className="text-2xl font-bold text-purple-950">{t.titre}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {data
-              ? `${data.magasin.denomination} · ${t.libellePeriode[jours]} (${t.du} ${date(data.periode.debut)} ${t.au} ${date(data.periode.fin, true)})`
+              ? `${data.magasin.denomination} · ${t.libellePeriode[jours]} (${
+                  jours === 1 ? date(data.periode.fin, true) : `${t.du} ${date(data.periode.debut)} ${t.au} ${date(data.periode.fin, true)}`})`
               : t.libellePeriode[jours]}
           </p>
         </div>
         <Segment
           libelle="Période"
           taille="md"
-          options={([7, 30, 90, 365] as Jours[]).map((j) => ({ valeur: j, libelle: t.periodes[j] }))}
+          options={([1, 7, 30, 90, 365] as Jours[]).map((j) => ({ valeur: j, libelle: t.periodes[j] }))}
           valeur={jours}
           onChange={setJours}
         />

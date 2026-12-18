@@ -263,7 +263,7 @@ export const PaymentStatusSection: React.FC = () => {
 
       </div>
 
-      {/* Dette du client : la dette d'avant Lumistock se saisit sur sa fiche et
+      {/* Dette du client : la dette d'avant Lumistok se saisit sur sa fiche et
           se règle à part ; elle n'est plus ajoutée au total de la vente. */}
       {showOldDebtSetting && (
         <div className="mt-4">

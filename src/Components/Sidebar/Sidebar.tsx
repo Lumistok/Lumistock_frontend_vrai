@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { Popover } from 'antd';
 import { LayoutGrid, PackageCheck, Boxes, Users, Sliders, BarChart3, Sparkles, LogOut } from 'lucide-react';
-import logoLumistock from "@/assets/logo-lumistock.png";
+import logoLumistok from "@/assets/logo-lumistok.png";
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { demanderDeconnexion } from '../../Modules/Authentification/ConfirmationDeconnexion';
@@ -92,7 +92,7 @@ const Sidebar: React.FC<{ isOpen: boolean; setIsOpen: (isOpen: boolean) => void 
         <div className="flex flex-col gap-1 p-4 border-b border-[#2d1045]">
           {/* Logo officiel sur fond blanc (logo bleu, illisible sur le violet) */}
           <div className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
-            <img src={logoLumistock} alt="Lumistock" className="mx-auto h-8 w-auto object-contain" />
+            <img src={logoLumistok} alt="Lumistok" className="mx-auto h-8 w-auto object-contain" />
           </div>
           <div className="mt-2 flex items-center gap-3">
             <div className="min-w-0">

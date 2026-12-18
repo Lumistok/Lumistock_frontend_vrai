@@ -4,7 +4,8 @@
 import axios from "axios";
 import { getUrlServer } from "../../../configServer";
 
-export type Jours = 7 | 30 | 90 | 365;
+/** 1 = aujourd'hui (comparé à hier). */
+export type Jours = 1 | 7 | 30 | 90 | 365;
 export type Granularite = "jour" | "semaine" | "mois" | "annee";
 export type Metrique = "connexions" | "livraisons" | "produits_livres";
 export type StatutMagasin = "actif" | "desactive" | "archive";
@@ -83,3 +84,34 @@ export const fetchVueEnsemble = async (jours: Jours): Promise<VueEnsemble> =>
 
 export const fetchUtilisation = async (granularite: Granularite, page: number): Promise<Utilisation> =>
   (await axios.get(`${getUrlServer()}/staff/stats/utilisation`, { ...client(), params: { granularite, page } })).data;
+
+// ---------------------------------------------------------------- Abonnements des magasins
+export type StatutAbonnement = "trial" | "active" | "past_due" | "expired" | "aucun";
+
+export interface VueAbonnements {
+  maintenant: string;
+  kpis: {
+    mrr_micros: number;
+    arr_micros: number;
+    abonnes_payants: number;
+    essais: number;
+    essais_fin_proche: number;
+    en_retard: number;
+    expires: number;
+    resiliations_programmees: number;
+    sans_abonnement: number;
+    magasins: number;
+    revenu_mois_micros: number;
+    revenu_mois_prec_micros: number;
+    recharges_30j_micros: number;
+    recharges_30j_prec_micros: number;
+  };
+  statuts: { statut: StatutAbonnement; nombre: number }[];
+  forfaits: { code: string; nom: string; abonnes: number; mensuels: number; annuels: number; mrr_micros: number }[];
+  /** Mois « AAAA-MM », du plus ancien au plus récent ; montants en micros de dollar. */
+  revenus: { mois: string; subscribe: number; renewal: number; upgrade: number; nouveaux: number }[];
+  essais_a_relancer: { magasin_id: string; nom: string; email: string | null; fin: string | null; jours_restants: number }[];
+}
+
+export const fetchVueAbonnements = async (): Promise<VueAbonnements> =>
+  (await axios.get(`${getUrlServer()}/staff/billing/overview`, { ...client(), params: { months: 12 } })).data;

@@ -4,7 +4,7 @@ const frPath = 'src/locales/fr/translation.json';
 const fr = JSON.parse(fs.readFileSync(frPath, 'utf8'));
 
 fr.admin.ia = {
-  title: "Assistant IA Lumistock",
+  title: "Assistant IA Lumistok",
   sidebar: {
     newChat: "Nouvelle discussion",
     loading: "Chargement...",

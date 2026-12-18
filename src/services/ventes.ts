@@ -108,7 +108,7 @@ export const repartirReglement = (compte: CompteClient, montant: number): Affect
   const prendre = (du: number) => Math.round(Math.min(reste, du) * 100) / 100;
   if (compte.dette_ouverture && compte.dette_ouverture.reste > 0 && reste > 0) {
     const part = prendre(compte.dette_ouverture.reste);
-    lignes.push({ type: "dette_ouverture", libelle: "Dette d'avant Lumistock", montant: part,
+    lignes.push({ type: "dette_ouverture", libelle: "Dette d'avant Lumistok", montant: part,
                   reste: compte.dette_ouverture.reste - part });
     reste -= part;
   }

@@ -19,7 +19,7 @@ const { Text, Paragraph } = Typography;
 
 const telechargerCodes = (codes: string[]) => {
   const texte = [
-    "Lumistock — codes de secours (double authentification)",
+    "Lumistok — codes de secours (double authentification)",
     `Générés le ${dayjs().format("DD/MM/YYYY HH:mm")}`,
     "Chaque code ne sert qu'une fois. Gardez-les en lieu sûr.",
     "",
@@ -27,7 +27,7 @@ const telechargerCodes = (codes: string[]) => {
   ].join("\n");
   const lien = document.createElement("a");
   lien.href = URL.createObjectURL(new Blob([texte], { type: "text/plain;charset=utf-8" }));
-  lien.download = "lumistock-codes-de-secours.txt";
+  lien.download = "lumistok-codes-de-secours.txt";
   lien.click();
   URL.revokeObjectURL(lien.href);
 };

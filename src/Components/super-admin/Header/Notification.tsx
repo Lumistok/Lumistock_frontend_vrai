@@ -82,7 +82,7 @@ const Notification = () => {
   };
 
   const startRecording = () => {
-    // @ts-ignore
+    // @ts-expect-error webkitSpeechRecognition n'est pas dans les types DOM
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setError("Votre navigateur ne supporte pas la reconnaissance vocale.");

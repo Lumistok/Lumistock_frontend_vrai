@@ -58,7 +58,7 @@ const MessageriePage: React.FC = () => {
         ) : (
           <Tabs
             // Onglets bien visibles : l'onglet ouvert est plein (violet foncé).
-            className="onglets-lumistock"
+            className="onglets-lumistok"
             activeKey={onglet}
             onChange={setOnglet}
             items={[

@@ -60,7 +60,7 @@ const AIInsightsBar: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-lg font-black text-white m-0 tracking-tight flex items-center gap-2">
-                  Lumistock AI Business Coach
+                  Lumistok AI Business Coach
                   <span className="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 text-[10px] font-black uppercase tracking-widest rounded-full border border-indigo-500/30">
                     Live Analysis
                   </span>

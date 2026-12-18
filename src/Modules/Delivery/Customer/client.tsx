@@ -479,7 +479,7 @@ const ClientLivreur: React.FC = () => {
       />
 
       {/* Un gérant encaisse sur ses propres ventes ; il peut saisir une dette
-          d'avant Lumistock, pas la modifier ensuite. */}
+          d'avant Lumistok, pas la modifier ensuite. */}
       <ReglementClientModal
         open={reglementOpen}
         clientId={reglementOpen ? selectedClient?.client_id || null : null}

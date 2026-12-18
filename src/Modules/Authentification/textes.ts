@@ -31,8 +31,8 @@ const fr = {
     },
     ohada: "Pensé pour l'espace OHADA, ouvert au monde entier · Toutes les monnaies",
     titre: "Bon retour !",
-    sousTitre: "Connectez-vous à votre espace Lumistock.",
-    pasDeCompte: "Pas encore de magasin sur Lumistock ?",
+    sousTitre: "Connectez-vous à votre espace Lumistok.",
+    pasDeCompte: "Pas encore de magasin sur Lumistok ?",
     creer: "Créer mon magasin",
     deuxFacteurs: {
       titre: "Vérification en deux étapes",
@@ -56,7 +56,7 @@ const fr = {
     reinit: {
       titre: "Choisir un nouveau mot de passe",
       bienvenue: "Bienvenue",
-      invitation: "Choisissez le mot de passe de votre compte Lumistock.",
+      invitation: "Choisissez le mot de passe de votre compte Lumistok.",
       reset: "Choisissez un nouveau mot de passe pour votre compte.",
       regle: "8 caractères minimum, avec au moins une lettre et un chiffre.",
       nouveau: "Nouveau mot de passe",
@@ -102,8 +102,8 @@ const en: Textes = {
     },
     ohada: "Built for the OHADA area, open to the whole world · Every currency",
     titre: "Welcome back!",
-    sousTitre: "Sign in to your Lumistock account.",
-    pasDeCompte: "No store on Lumistock yet?",
+    sousTitre: "Sign in to your Lumistok account.",
+    pasDeCompte: "No store on Lumistok yet?",
     creer: "Create my store",
     deuxFacteurs: {
       titre: "Two-step verification",
@@ -127,7 +127,7 @@ const en: Textes = {
     reinit: {
       titre: "Choose a new password",
       bienvenue: "Welcome",
-      invitation: "Choose the password for your Lumistock account.",
+      invitation: "Choose the password for your Lumistok account.",
       reset: "Choose a new password for your account.",
       regle: "At least 8 characters, with at least one letter and one digit.",
       nouveau: "New password",
@@ -171,8 +171,8 @@ const es: Textes = {
     },
     ohada: "Pensado para el espacio OHADA, abierto al mundo entero · Todas las monedas",
     titre: "¡Hola de nuevo!",
-    sousTitre: "Inicia sesión en tu cuenta Lumistock.",
-    pasDeCompte: "¿Aún no tienes tienda en Lumistock?",
+    sousTitre: "Inicia sesión en tu cuenta Lumistok.",
+    pasDeCompte: "¿Aún no tienes tienda en Lumistok?",
     creer: "Crear mi tienda",
     deuxFacteurs: {
       titre: "Verificación en dos pasos",
@@ -196,7 +196,7 @@ const es: Textes = {
     reinit: {
       titre: "Elige una nueva contraseña",
       bienvenue: "Bienvenido",
-      invitation: "Elige la contraseña de tu cuenta Lumistock.",
+      invitation: "Elige la contraseña de tu cuenta Lumistok.",
       reset: "Elige una nueva contraseña para tu cuenta.",
       regle: "Al menos 8 caracteres, con al menos una letra y una cifra.",
       nouveau: "Nueva contraseña",
@@ -240,8 +240,8 @@ const de: Textes = {
     },
     ohada: "Für den OHADA-Raum entwickelt, offen für die ganze Welt · Alle Währungen",
     titre: "Willkommen zurück!",
-    sousTitre: "Melden Sie sich bei Ihrem Lumistock-Konto an.",
-    pasDeCompte: "Noch kein Geschäft auf Lumistock?",
+    sousTitre: "Melden Sie sich bei Ihrem Lumistok-Konto an.",
+    pasDeCompte: "Noch kein Geschäft auf Lumistok?",
     creer: "Mein Geschäft anlegen",
     deuxFacteurs: {
       titre: "Bestätigung in zwei Schritten",
@@ -265,7 +265,7 @@ const de: Textes = {
     reinit: {
       titre: "Neues Passwort wählen",
       bienvenue: "Willkommen",
-      invitation: "Wählen Sie das Passwort für Ihr Lumistock-Konto.",
+      invitation: "Wählen Sie das Passwort für Ihr Lumistok-Konto.",
       reset: "Wählen Sie ein neues Passwort für Ihr Konto.",
       regle: "Mindestens 8 Zeichen, davon mindestens ein Buchstabe und eine Ziffer.",
       nouveau: "Neues Passwort",
@@ -309,8 +309,8 @@ const zh: Textes = {
     },
     ohada: "为 OHADA 区域打造，面向全世界 · 支持所有货币",
     titre: "欢迎回来！",
-    sousTitre: "登录您的 Lumistock 账户。",
-    pasDeCompte: "还没有在 Lumistock 开店？",
+    sousTitre: "登录您的 Lumistok 账户。",
+    pasDeCompte: "还没有在 Lumistok 开店？",
     creer: "创建我的店铺",
     deuxFacteurs: {
       titre: "两步验证",
@@ -334,7 +334,7 @@ const zh: Textes = {
     reinit: {
       titre: "设置新密码",
       bienvenue: "欢迎",
-      invitation: "为您的 Lumistock 账户设置密码。",
+      invitation: "为您的 Lumistok 账户设置密码。",
       reset: "为您的账户设置新密码。",
       regle: "至少 8 个字符，至少包含一个字母和一个数字。",
       nouveau: "新密码",
@@ -378,8 +378,8 @@ const ar: Textes = {
     },
     ohada: "مصمَّم لفضاء OHADA ومفتوح للعالم أجمع · جميع العملات",
     titre: "مرحبًا بعودتك!",
-    sousTitre: "سجّل الدخول إلى حسابك في Lumistock.",
-    pasDeCompte: "ليس لديك متجر على Lumistock بعد؟",
+    sousTitre: "سجّل الدخول إلى حسابك في Lumistok.",
+    pasDeCompte: "ليس لديك متجر على Lumistok بعد؟",
     creer: "إنشاء متجري",
     deuxFacteurs: {
       titre: "التحقق بخطوتين",
@@ -403,7 +403,7 @@ const ar: Textes = {
     reinit: {
       titre: "اختر كلمة مرور جديدة",
       bienvenue: "مرحبًا",
-      invitation: "اختر كلمة المرور لحسابك في Lumistock.",
+      invitation: "اختر كلمة المرور لحسابك في Lumistok.",
       reset: "اختر كلمة مرور جديدة لحسابك.",
       regle: "8 أحرف على الأقل، تتضمن حرفًا واحدًا ورقمًا واحدًا على الأقل.",
       nouveau: "كلمة المرور الجديدة",

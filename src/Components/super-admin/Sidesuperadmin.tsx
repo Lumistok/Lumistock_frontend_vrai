@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
 import {
   Images,
+  CreditCard,
   Inbox,
   LayoutGrid,
   LifeBuoy,
   LogOut,
   MessagesSquare,
+  ScrollText,
   Settings,
+  SlidersHorizontal,
   Store,
   UsersRound,
 } from "lucide-react";
-import logoLumistock from "@/assets/logo-lumistock.png";
+import logoLumistok from "@/assets/logo-lumistok.png";
 import { NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import "../../Modules/Plateforme/i18n";
 import { demanderDeconnexion } from "../../Modules/Authentification/ConfirmationDeconnexion";
 import { compterNonLus, EVENEMENT_CONTACT } from "../../services/contact";
 import {
@@ -76,6 +81,7 @@ const Sidesuperadmin: React.FC<{
   setIsOpen: (isOpen: boolean) => void;
 }> = ({ isOpen, setIsOpen }) => {
   const location = useLocation();
+  const { t } = useTranslation();
 
   useEffect(() => {
     setIsOpen(false);
@@ -174,6 +180,21 @@ const Sidesuperadmin: React.FC<{
       icon: <Images size={19} strokeWidth={2} />,
     },
     {
+      id: "audit",
+      label: t("plateforme.nav.audit"),
+      icon: <ScrollText size={19} strokeWidth={2} />,
+    },
+    {
+      id: "plateforme",
+      label: t("plateforme.nav.plateforme"),
+      icon: <SlidersHorizontal size={19} strokeWidth={2} />,
+    },
+    {
+      id: "abonnements",
+      label: t("plateforme.nav.abonnements"),
+      icon: <CreditCard size={19} strokeWidth={2} />,
+    },
+    {
       id: "settingstaff",
       label: "Paramètres",
       icon: <Settings size={19} strokeWidth={2} />,
@@ -198,8 +219,8 @@ const Sidesuperadmin: React.FC<{
           {/* Logo officiel sur fond blanc (logo bleu, illisible sur le violet) */}
           <div className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
             <img
-              src={logoLumistock}
-              alt="Lumistock"
+              src={logoLumistok}
+              alt="Lumistok"
               className="mx-auto h-8 w-auto object-contain"
             />
           </div>

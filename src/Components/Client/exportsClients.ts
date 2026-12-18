@@ -150,7 +150,7 @@ export const exporterDettesClientPdf = async (clientId: string, mode: InvoiceMod
   if (d && d.reste > 0.004) {
     const origine = d.date_origine || d.created_at;
     lignes.push({
-      date: dateCourte(origine), reference: "Dette d'ouverture", detail: d.note || "Dette d'avant Lumistock (cahier de crédit)",
+      date: dateCourte(origine), reference: "Dette d'ouverture", detail: d.note || "Dette d'avant Lumistok (cahier de crédit)",
       vendeur: "", montant: d.montant, paye: d.montant_paye, reste: d.reste,
       jours: origine ? Math.floor((Date.now() - new Date(origine).getTime()) / 86_400_000) : null,
     });

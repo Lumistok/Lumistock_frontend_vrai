@@ -1,5 +1,5 @@
 // Formulaire d'un membre de l'équipe (création et modification), dans le style des formulaires
-// Lumistock : cartes de section, libellés en petites capitales, violet de la marque.
+// Lumistok : cartes de section, libellés en petites capitales, violet de la marque.
 import React from "react";
 import { AutoComplete, DatePicker, Input, Segmented, Select } from "antd";
 import dayjs from "dayjs";
@@ -9,8 +9,8 @@ import {
 import type { CountryCode } from "libphonenumber-js";
 import TelephoneInternational, { Drapeau, nomPays } from "../livaision/livraisonfinal/TelephoneInternational";
 import VilleQuartier from "../livaision/Customer/VilleQuartier";
-import type { FormMembre, RoleCreable, Tel } from "./equipe";
-import { LIENS_URGENCE, PIECES, ROLES, TYPES_BOUTIQUE } from "./equipe";
+import type { FormMembre, RoleCreable, Tel } from "./equipeApi";
+import { LIENS_URGENCE, PIECES, ROLES, TYPES_BOUTIQUE } from "./equipeApi";
 
 export const Section: React.FC<{ icone: React.ReactNode; titre: string; sousTitre?: string; children: React.ReactNode }> = ({
   icone, titre, sousTitre, children,

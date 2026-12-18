@@ -1,6 +1,6 @@
 // Mise en page des pages de connexion, mot de passe oublié et nouveau mot de
 // passe : formulaire à gauche ; à droite (grand écran), panneau violet
-// Lumistock sur la gestion de stock et la comptabilité SYSCOHADA (OHADA).
+// Lumistok sur la gestion de stock et la comptabilité SYSCOHADA (OHADA).
 import React, { useEffect } from "react";
 import { versSite } from "../../configServer";
 import { ConfigProvider } from "antd";
@@ -34,7 +34,7 @@ const AuthLayout: React.FC<Props> = ({ titrePage, children }) => {
   const e = a.ecriture;
 
   useEffect(() => {
-    document.title = `${titrePage} · Lumistock`;
+    document.title = `${titrePage} · Lumistok`;
   }, [titrePage]);
 
   return (
@@ -55,7 +55,7 @@ const AuthLayout: React.FC<Props> = ({ titrePage, children }) => {
           </footer>
         </div>
 
-        {/* Panneau aux couleurs du menu de l'application : violet Lumistock, texte blanc. */}
+        {/* Panneau aux couleurs du menu de l'application : violet Lumistok, texte blanc. */}
         <aside className="hidden min-w-0 border-l border-[#2d1045] bg-marque text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:items-center lg:overflow-hidden" aria-hidden="true">
           <div className="mx-auto w-full max-w-[540px] px-12 py-8 xl:px-14">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/70">{a.panneauSurtitre}</p>
@@ -79,7 +79,7 @@ const AuthLayout: React.FC<Props> = ({ titrePage, children }) => {
               })}
             </ul>
 
-            {/* Une vraie écriture : ce que Lumistock passe au journal pour une vente. */}
+            {/* Une vraie écriture : ce que Lumistok passe au journal pour une vente. */}
             <div className="mt-7 rounded-xl bg-white p-4 text-encre shadow-[0_20px_40px_-20px_rgba(10,2,20,0.55)]">
               <div className="flex items-start justify-between gap-3">
                 <div>

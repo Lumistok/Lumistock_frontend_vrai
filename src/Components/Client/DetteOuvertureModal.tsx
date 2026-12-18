@@ -1,4 +1,4 @@
-// Dette d'avant Lumistock (cahier de crédit) : saisie une seule fois sur la
+// Dette d'avant Lumistok (cahier de crédit) : saisie une seule fois sur la
 // fiche du client, jamais ajoutée au total d'une vente.
 import React, { useEffect, useState } from "react";
 import { Alert, App, Button, DatePicker, Input, InputNumber, Modal, Spin, Typography } from "antd";
@@ -20,7 +20,7 @@ interface Props {
   open: boolean;
   clientId: string | null;
   clientNom?: string;
-  // Sans le droit « Modifier une dette d'avant Lumistock » (Paramètres > Accès),
+  // Sans le droit « Modifier une dette d'avant Lumistok » (Paramètres > Accès),
   // on peut saisir la dette d'un client qui n'en a pas, pas la modifier.
   peutModifier?: boolean;
   onClose: () => void;
@@ -69,7 +69,7 @@ const DetteOuvertureModal: React.FC<Props> = ({ open, clientId, clientNom, peutM
         date_origine: dateOrigine ? dateOrigine.format("YYYY-MM-DD") : null,
         note,
       });
-      message.success(montant > 0 ? "Dette d'avant Lumistock enregistrée." : "Dette d'avant Lumistock supprimée.");
+      message.success(montant > 0 ? "Dette d'avant Lumistok enregistrée." : "Dette d'avant Lumistok supprimée.");
       onDone?.(r.compte);
       onClose();
     } catch (e) {
@@ -88,7 +88,7 @@ const DetteOuvertureModal: React.FC<Props> = ({ open, clientId, clientNom, peutM
       title={
         <span className="flex items-center gap-2 text-lg">
           <NotebookPen size={22} className="text-orange-600" />
-          Dette d'avant Lumistock{clientNom ? ` — ${clientNom}` : ""}
+          Dette d'avant Lumistok{clientNom ? ` — ${clientNom}` : ""}
         </span>
       }
       footer={[

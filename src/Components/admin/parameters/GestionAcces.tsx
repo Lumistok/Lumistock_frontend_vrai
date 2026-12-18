@@ -80,7 +80,7 @@ const GestionAcces: React.FC = () => {
   const reinitialiser = () =>
     modal.confirm({
       title: "Rétablir les droits par défaut ?",
-      content: "Tous les rôles retrouvent les droits d'origine de Lumistock. Vos réglages actuels seront perdus.",
+      content: "Tous les rôles retrouvent les droits d'origine de Lumistok. Vos réglages actuels seront perdus.",
       okText: "Rétablir",
       cancelText: "Annuler",
       okButtonProps: { danger: true },

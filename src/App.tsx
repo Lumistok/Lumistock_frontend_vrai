@@ -57,6 +57,11 @@ import DeliveryReportPage from "./Modules/Reports/DeliveryReportPage";
 import FinanceIndex from "./Modules/Finance/FinanceIndex";
 import Charges from "./Modules/Charges";
 import Messagerie from "./Modules/Messagerie";
+import EnveloppePlateforme from "./Modules/Plateforme/EnveloppePlateforme";
+import JournalAudit from "./Components/super-admin/plateforme/JournalAudit";
+import PagePlateforme from "./Components/super-admin/plateforme/PagePlateforme";
+import PageAbonnements from "./Components/super-admin/plateforme/PageAbonnements";
+import { ROUTES_FACTURATION, RetourPaiement } from "./Modules/Facturation/routes";
 
 import { ConfigProvider, App as AntdApp } from "antd";
 import type { Locale } from "antd/es/locale";
@@ -66,11 +71,21 @@ import esES from "antd/locale/es_ES";
 import deDE from "antd/locale/de_DE";
 import zhCN from "antd/locale/zh_CN";
 import arEG from "antd/locale/ar_EG";
-import { useState, useEffect } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useState, useEffect, useLayoutEffect } from "react";
+import { useLocation, useNavigationType, useParams } from "react-router-dom";
 import { CHEMINS_SITE, URL_SITE } from "./configServer";
 import { useTranslation } from "react-i18next";
 import { langueDe, type CodeLangue } from "./langues";
+
+/** Une page ouverte par un lien ou un bouton commence en haut ; « Retour » garde sa position. */
+function HautDePage() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  useLayoutEffect(() => {
+    if (type !== "POP") window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 // Textes des composants antd (calendriers, pagination, fenêtres…) dans la langue choisie.
 const LOCALES_ANTD: Record<CodeLangue, Locale> = {
@@ -154,6 +169,9 @@ const App = () => {
         {/* Confirmation « Se déconnecter ? » commune à toute l'application. */}
         <ConfirmationDeconnexion />
         <Router>
+          <HautDePage />
+          {/* Bandeau de support, annonce, écran de maintenance (voir Modules/Plateforme). */}
+          <EnveloppePlateforme>
           <Routes>
             {/* ---------- Routes publiques ---------- */}
             {/* L'application commence à la connexion ; le site grand public
@@ -181,6 +199,9 @@ const App = () => {
                 </ProtectedRoute>
               }
             />
+
+            {/* Retour de la page de paiement d'une recharge : vers Facturation, Crédit. */}
+            <Route path="/dashboard/billing/credit" element={<RetourPaiement />} />
 
             {/* ---------- Routes protégées ---------- */}
             <Route
@@ -306,6 +327,7 @@ const App = () => {
               <Route path="caisses/:id" element={<FicheCaissier />} />
               <Route path="messages" element={<Messagerie />} />
               <Route path="support" element={<SupportAdmin />} />
+              {ROUTES_FACTURATION}
             </Route>
 
             {/* Caisse (rôle caissier) */}
@@ -377,6 +399,9 @@ const App = () => {
                   }
                 />
               </Route>
+              <Route path="audit" element={<JournalAudit />} />
+              <Route path="plateforme" element={<PagePlateforme />} />
+              <Route path="abonnements" element={<PageAbonnements />} />
               <Route path="settingstaff" element={<StaffProfile />} />
               <Route path="messages" element={<MessagesContact />} />
               <Route path="assistant" element={<ConversationsAssistant />} />
@@ -391,6 +416,7 @@ const App = () => {
 
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </EnveloppePlateforme>
         </Router>
       </AntdApp>
     </ConfigProvider>

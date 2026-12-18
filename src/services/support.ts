@@ -1,5 +1,5 @@
 // Support interne : conversations entre l'administrateur d'un magasin et le
-// staff Lumistock. Mêmes routes pour les deux côtés (le serveur limite un
+// staff Lumistok. Mêmes routes pour les deux côtés (le serveur limite un
 // administrateur à ses propres conversations).
 import axios from "axios";
 import { getUrlServer } from "../configServer";
@@ -75,4 +75,4 @@ export const erreurSupport = (e: unknown, defaut = "Une erreur est survenue.") =
   (axios.isAxiosError(e) && (e.response?.data?.message || e.response?.data?.msg || e.response?.data?.error)) || defaut;
 
 /** Événement envoyé quand une conversation est lue : le menu met sa pastille à jour. */
-export const EVENEMENT_SUPPORT = "lumistock:support";
+export const EVENEMENT_SUPPORT = "lumistok:support";

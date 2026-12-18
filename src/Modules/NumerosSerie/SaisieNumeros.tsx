@@ -1,6 +1,6 @@
 // Saisie des numéros de série des unités qui ENTRENT en stock (création,
 // approvisionnement, facture fournisseur) : au clavier, au lecteur (chaque
-// scan ajoute un numéro), par collage d'une liste, ou générés par Lumistock.
+// scan ajoute un numéro), par collage d'une liste, ou générés par Lumistok.
 import { useState } from "react";
 import { Button, InputNumber, Select, Tooltip } from "antd";
 import { Wand2 } from "lucide-react";
@@ -65,7 +65,7 @@ const SaisieNumeros = ({ value = [], onChange, attendu, disabled }: Props) => {
           {!libre && value.length > attendu && " — retirez les numéros en trop"}
         </span>
         {manquants > 0 && !disabled && (
-          <Tooltip title="Pour des unités sans numéro du fabricant : Lumistock crée des numéros internes uniques (à imprimer sur une étiquette).">
+          <Tooltip title="Pour des unités sans numéro du fabricant : Lumistok crée des numéros internes uniques (à imprimer sur une étiquette).">
             <span className="flex items-center gap-1">
               {libre && (
                 <InputNumber size="small" min={1} max={5000} precision={0} value={aGenerer}

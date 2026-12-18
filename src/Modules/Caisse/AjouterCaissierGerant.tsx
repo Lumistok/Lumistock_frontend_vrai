@@ -11,7 +11,7 @@ import AvatarWithPopover from "../../Components/super-admin/users.tsx/components
 import { Drapeau, nomPays, numeroInternational } from "../../Components/admin/livaision/livraisonfinal/TelephoneInternational";
 import { useTvaMagasin } from "../../Components/admin/livaision/selectionproduct/Clients/tva";
 import FormulaireMembre, { Section } from "../../Components/admin/equipe/FormulaireMembre";
-import { ROLES, corpsDepuisForm, formVide, messageErreur, verifierForm } from "../../Components/admin/equipe/equipe";
+import { ROLES, corpsDepuisForm, formVide, messageErreur, verifierForm } from "../../Components/admin/equipe/equipeApi";
 import useCompteConnecte from "../../hooks/useCompteConnecte";
 import { api } from "./api";
 

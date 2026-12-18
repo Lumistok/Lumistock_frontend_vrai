@@ -381,7 +381,7 @@ const ClientAdmin: React.FC = () => {
           activeKey={ongletActif}
           onChange={setOngletActif}
           items={tabItems}
-          className="onglets-lumistock"
+          className="onglets-lumistok"
         />
 
       </div>

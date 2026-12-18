@@ -150,7 +150,7 @@ const MonProfil: React.FC<Props> = ({ utilisateur, libelleRole, onSaved }) => {
           </div>
           <p className="text-xs text-slate-500">
             L'email sert à vous connecter : pour le changer, demandez-le à{" "}
-            {utilisateur.role === "admin" ? "l'équipe Lumistock" : "l'administrateur du magasin"}.
+            {utilisateur.role === "admin" ? "l'équipe Lumistok" : "l'administrateur du magasin"}.
           </p>
         </Form>
       </Modal>

@@ -143,7 +143,7 @@ const FicheMagasin: React.FC<Props> = ({ magasin, peut, onSaved }) => {
             })}
           </div>
           <Text className="mt-3 block text-xs text-slate-500">
-            Pour augmenter ces limites, contactez l'équipe Lumistock.
+            Pour augmenter ces limites, contactez l'équipe Lumistok.
           </Text>
         </Card>
 
@@ -179,7 +179,7 @@ const FicheMagasin: React.FC<Props> = ({ magasin, peut, onSaved }) => {
           <div className="space-y-4">
             <DetailItem label="Statut du magasin" value={<StoreStatus store={{ is_active: magasin.is_active !== false }} />} />
             <Divider className="!my-0 !border-slate-100" />
-            <DetailItem label="Client Lumistock depuis" value={formatDate(magasin.created_at)} />
+            <DetailItem label="Client Lumistok depuis" value={formatDate(magasin.created_at)} />
             <Divider className="!my-0 !border-slate-100" />
             <DetailItem
               label="Identifiant du magasin"

@@ -262,7 +262,7 @@ export const PaymentStatusSection: React.FC = () => {
         </>
       )}
 
-      {/* Dette du client (admin et manager) : la dette d'avant Lumistock se saisit
+      {/* Dette du client (admin et manager) : la dette d'avant Lumistok se saisit
           sur sa fiche et se règle à part ; elle n'est plus ajoutée à la vente. */}
       {showOldDebtSetting && !estCaissier() && <SituationClient clientId={clientId} compact />}
       {defaultIsDetteAncienneActive && defaultDetteAncienne > 0 && (

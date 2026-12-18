@@ -10,8 +10,8 @@ import AvatarWithPopover from "../../super-admin/users.tsx/components/AvatarWith
 import { Drapeau, nomPays, numeroInternational } from "../livaision/livraisonfinal/TelephoneInternational";
 import { useTvaMagasin } from "../livaision/selectionproduct/Clients/tva";
 import FormulaireMembre, { Section } from "./FormulaireMembre";
-import type { Licence, RoleCreable } from "./equipe";
-import { ROLES, apiEquipe, corpsDepuisForm, formVide, messageErreur, verifierForm } from "./equipe";
+import type { Licence, RoleCreable } from "./equipeApi";
+import { ROLES, apiEquipe, corpsDepuisForm, formVide, messageErreur, verifierForm } from "./equipeApi";
 
 const PURPLE_950 = "#3b0764";
 const ICONES: Record<RoleCreable, React.ReactNode> = {

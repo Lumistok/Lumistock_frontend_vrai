@@ -10,6 +10,7 @@ import { loadStoreForPdf } from "../../Components/admin/livaision/livraisonfinal
 import { PURPLE_950 } from "../Reports/ReportUi";
 import { getFiscalite } from "./chargeService";
 import type { ParametresFiscaux } from "./types";
+import { enregistrerNettoyageCompte } from "../Authentification/services/donneesCompte";
 
 dayjs.locale("fr");
 
@@ -84,6 +85,8 @@ export function useFiscalite(version = 0) {
 export const oublierFiscalite = () => {
   fiscaliteEnCache = null;
 };
+// Réglages fiscaux du magasin précédent : oubliés à la déconnexion et au changement de compte.
+enregistrerNettoyageCompte(oublierFiscalite);
 
 export const formatTaux = (taux: number | null | undefined) =>
   taux === null || taux === undefined ? "—" : `${taux.toLocaleString("fr-FR", { maximumFractionDigits: 3 })} %`;

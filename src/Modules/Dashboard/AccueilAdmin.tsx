@@ -83,7 +83,7 @@ const Bandeau: React.FC<{ moi?: Moi; data?: VueMagasin; profil?: Profil; chargem
   const maintenant = new Date();
   const prenom = (moi?.first_name || "").trim();
   const nomAffiche = prenom ? prenom.charAt(0).toUpperCase() + prenom.slice(1) : (localStorage.getItem("email") || "").split("@")[0];
-  const magasin = profil?.identite.denomination || data?.magasin.denomination || localStorage.getItem("denomination_magasin") || "Lumistock";
+  const magasin = profil?.identite.denomination || data?.magasin.denomination || localStorage.getItem("denomination_magasin") || "Lumistok";
   const role = moi?.role || localStorage.getItem("role") || "admin";
   const date = maintenant.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 

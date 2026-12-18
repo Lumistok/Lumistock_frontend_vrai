@@ -13,9 +13,9 @@
 //   const fenetre = new BrowserWindow({ webPreferences: { preload: path.join(__dirname, "preload.cjs") } });
 //   surveillerLecteurs(fenetre);
 //
-// Preload (preload.cjs) : expose le pont « lumistockBureau » lu par la page.
+// Preload (preload.cjs) : expose le pont « lumistokBureau » lu par la page.
 //   const { contextBridge, ipcRenderer } = require("electron");
-//   contextBridge.exposeInMainWorld("lumistockBureau", {
+//   contextBridge.exposeInMainWorld("lumistokBureau", {
 //     etatLecteur: () => ipcRenderer.invoke("lecteur-code-barre:etat"),
 //     surLecteur: (rappel) => {
 //       const ecoute = (_e, detail) => rappel(detail);

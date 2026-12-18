@@ -238,7 +238,7 @@ const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({ isOpen, onClose
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {/* Ce que le client doit (dette d'avant Lumistock + ventes impayées) */}
+          {/* Ce que le client doit (dette d'avant Lumistok + ventes impayées) */}
           {/* Relevé des dettes à remettre au client (PDF, Excel, impression). */}
           {!fiche?.par_defaut && clientId && <BoutonsReleveDettes clientId={clientId} nom={nom} />}
           {!fiche?.par_defaut && (

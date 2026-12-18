@@ -1,6 +1,8 @@
 import React from 'react';
 import { Button, Empty, Pagination, Skeleton, Tag, Typography } from 'antd';
 import { EditOutlined, EyeOutlined, MailOutlined, PhoneOutlined } from '@ant-design/icons';
+import { UserRoundCog } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import AvatarWithPopover from './AvatarWithPopover';
 import StatusToggle from './StatusToggle';
 
@@ -24,6 +26,8 @@ interface UserCardsProps {
   itemsPerPage: number;
   onView: (user: UserCardRecord) => void;
   onEdit: (user: UserCardRecord) => void;
+  /** « Se connecter en tant que » (absent : bouton non affiché). */
+  onImpersonate?: (user: UserCardRecord) => void;
   onStatusChange: (userId: string, isActive: boolean) => void;
   loading?: boolean;
 }
@@ -42,7 +46,8 @@ const roleDisplay = (role: string) => {
 const getUserName = (user: UserCardRecord) => `${user.name || ''} ${user.first_name || ''}`.trim() || 'Utilisateur';
 const getStoreLabel = (user: UserCardRecord) => user.magasin_nom || user.nom_boutique || 'Plateforme';
 
-const UserCards: React.FC<UserCardsProps> = ({ users, currentPage, setCurrentPage, itemsPerPage, onView, onEdit, onStatusChange, loading = false }) => {
+const UserCards: React.FC<UserCardsProps> = ({ users, currentPage, setCurrentPage, itemsPerPage, onView, onEdit, onImpersonate, onStatusChange, loading = false }) => {
+  const { t } = useTranslation();
   const pageUsers = users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   if (loading) return <div className="p-4"><Skeleton active avatar paragraph={{ rows: 3 }} /></div>;
@@ -77,6 +82,11 @@ const UserCards: React.FC<UserCardsProps> = ({ users, currentPage, setCurrentPag
                 <Button icon={<EyeOutlined />} onClick={() => onView(user)} className="flex-1 border-purple-200 text-purple-800 hover:!border-purple-800 hover:!text-purple-900">Détails</Button>
                 <Button type="primary" icon={<EditOutlined />} onClick={() => onEdit(user)} className="flex-1 !bg-purple-950 hover:!bg-purple-900">Modifier</Button>
               </div>
+              {onImpersonate && user.role !== 'staff' && (
+                <Button icon={<UserRoundCog size={15} />} onClick={() => onImpersonate(user)} className="mt-2 w-full border-purple-200 text-purple-800 hover:!border-purple-800 hover:!text-purple-900">
+                  {t('plateforme.support.action')}
+                </Button>
+              )}
             </div>
           );
         })}

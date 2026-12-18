@@ -6,6 +6,7 @@ import App from './App.tsx';
 import './i18n';
 import { installerTraductionInterface } from './traduction/interface';
 import { installerIntercepteurSession } from './Modules/Authentification/services/session';
+import { declarerClientRequetes } from './Modules/Authentification/services/donneesCompte';
 import { statutErreur } from './api/client';
 
 // Renouvelle automatiquement le token sur une réponse 401 (axios et fetch).
@@ -27,6 +28,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Vidé à la déconnexion et au changement de compte.
+declarerClientRequetes(queryClient);
 
 // Point d'entrée de l'application
 createRoot(document.getElementById('root')!).render(

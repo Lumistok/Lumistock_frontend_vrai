@@ -86,7 +86,7 @@ export const Legende: React.FC<{ items: { couleur: string; libelle: string; trai
 /** Infobulle commune des graphiques. */
 export const Bulle: React.FC<{ titre: string; lignes: { couleur?: string; libelle: string; valeur: string; trait?: boolean }[]; note?: string }> = ({ titre, lignes, note }) => (
   <div className="max-w-[260px] rounded-xl border border-slate-100 bg-white px-3 py-2 text-sm shadow-lg">
-    <p className="mb-1 text-xs capitalize text-slate-500">{titre}</p>
+    <p className="mb-1 text-xs text-slate-500 first-letter:uppercase">{titre}</p>
     {lignes.map((l) => (
       <p key={l.libelle} className="flex items-center justify-between gap-4">
         <span className="flex items-center gap-1.5 text-slate-600">
