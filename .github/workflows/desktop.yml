@@ -65,7 +65,7 @@ jobs:
           ref: ${{ steps.backend.outputs.ref }}
           path: backend-src
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -107,7 +107,7 @@ jobs:
           ls -la desktop/src-tauri/binaries
 
       # ---------- Frontend (desktop build) ----------
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 12
       - uses: actions/setup-node@v7
@@ -174,8 +174,8 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Sign installers and publish latest.json
