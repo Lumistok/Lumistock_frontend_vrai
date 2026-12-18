@@ -48,8 +48,8 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       dayjs:
-        specifier: ^1.11.20
-        version: 1.11.20
+        specifier: ^1.11.23
+        version: 1.11.23
       html2canvas:
         specifier: ^1.4.1
         version: 1.4.1
@@ -69,8 +69,8 @@ importers:
         specifier: ^1.13.16
         version: 1.13.16
       lucide-react:
-        specifier: ^1.86.0
-        version: 1.86.0(@types/react@19.2.14)(react@19.2.6)
+        specifier: ^1.89.0
+        version: 1.89.0(@types/react@19.2.14)(react@19.2.6)
       postcss-color-function:
         specifier: ^1.2.0
         version: 1.3.2(supports-color@7.2.0)
@@ -1591,8 +1591,8 @@ packages:
     resolution: {integrity: sha512-ndfJ/JxxMd3nw31uyKoY2naivF+r29V+Lc0svZxe1JvvIRmi8hUsrMvdOwgS1o6uBHmiz91geQ0ylPP0aj1VUA==}
     engines: {node: '>=12'}
 
-  dayjs@1.11.20:
-    resolution: {integrity: sha512-YbwwqR/uYpeoP4pu043q+LTDLFBLApUP6VxRihdfNTqu4ubqMlGDLd6ErXhEgsyvY0K6nCs7nggYumAN+9uEuQ==}
+  dayjs@1.11.23:
+    resolution: {integrity: sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==}
 
   debug@3.2.7:
     resolution: {integrity: sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==}
@@ -2162,8 +2162,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.86.0:
-    resolution: {integrity: sha512-sz3CEWXJFforErVZRHQ6mRG0v7DNHt/mW9eFwb+aURJQN963zxloYr+Qeqr2yQJeKopxVPZHQmAb2esyXG05Fw==}
+  lucide-react@1.89.0:
+    resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -4291,7 +4291,7 @@ snapshots:
       '@rc-component/trigger': 2.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       classnames: 2.5.1
       copy-to-clipboard: 3.3.3
-      dayjs: 1.11.20
+      dayjs: 1.11.23
       rc-cascader: 3.34.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-checkbox: 3.5.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-collapse: 3.9.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -4307,7 +4307,7 @@ snapshots:
       rc-motion: 2.9.5(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-notification: 5.6.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-pagination: 5.1.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      rc-picker: 4.11.3(dayjs@1.11.20)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      rc-picker: 4.11.3(dayjs@1.11.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-progress: 4.0.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-rate: 2.13.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rc-resize-observer: 1.4.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -4554,7 +4554,7 @@ snapshots:
 
   d3-timer@3.0.1: {}
 
-  dayjs@1.11.20: {}
+  dayjs@1.11.23: {}
 
   debug@3.2.7(supports-color@7.2.0):
     dependencies:
@@ -5097,7 +5097,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.86.0(@types/react@19.2.14)(react@19.2.6):
+  lucide-react@1.89.0(@types/react@19.2.14)(react@19.2.6):
     dependencies:
       react: 19.2.6
     optionalDependencies:
@@ -5747,7 +5747,7 @@ snapshots:
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
 
-  rc-picker@4.11.3(dayjs@1.11.20)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
+  rc-picker@4.11.3(dayjs@1.11.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
       '@babel/runtime': 7.29.2
       '@rc-component/trigger': 2.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -5758,7 +5758,7 @@ snapshots:
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
     optionalDependencies:
-      dayjs: 1.11.20
+      dayjs: 1.11.23
 
   rc-progress@4.0.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
