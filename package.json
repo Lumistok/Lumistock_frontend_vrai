@@ -25,7 +25,7 @@
     "axios-auth-refresh": "^3.3.6",
     "country-flag-icons": "^1.6.20",
     "country-state-city": "^3.2.1",
-    "dayjs": "^1.11.20",
+    "dayjs": "^1.11.23",
     "html2canvas": "^1.4.1",
     "i18next": "^26.0.3",
     "jsbarcode": "3.11.6",

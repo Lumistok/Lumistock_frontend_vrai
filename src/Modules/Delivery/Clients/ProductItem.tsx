@@ -164,16 +164,16 @@ export const ProductItem: React.FC<ProductItemProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-100 p-4 transition-all hover:shadow-md">
+    <div className="bg-white rounded-lg border border-gray-100 p-3 sm:p-4 transition-all hover:shadow-md">
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
         
         {/* 1. Image & Basic Info */}
-        <div className="flex items-center gap-4 flex-1">
+        <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
           <div className="relative">
              <ImageArticle
               src={image}
               alt={title}
-              className="w-16 h-16 rounded-md object-cover border border-gray-200"
+              className="w-12 h-12 sm:w-16 sm:h-16 rounded-md object-cover border border-gray-200"
               classeVide="w-16 h-16 rounded-md bg-purple-50 border border-gray-200"
               tailleIcone={26}
             />
@@ -185,7 +185,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
           </div>
          
           <div>
-            <h4 className="font-semibold text-gray-900 text-base">{title}</h4>
+            <h4 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{title}</h4>
             <div className="text-sm text-gray-500 flex items-center gap-2">
                <span>{t('delivery.deliveryConfig.productStock')} <span className="font-medium text-yellow-500">{maxIndividualStock}</span></span>
                <span className="text-gray-300">|</span>
@@ -234,11 +234,11 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                 <button 
                     onClick={handleDecrementUnit}
                     disabled={quantity <= 0}
-                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-[#0F172A] disabled:opacity-30"
+                    className="w-11 h-11 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center text-gray-500 hover:text-[#0F172A] disabled:opacity-30"
                 >
                     <MinusOutlined className="text-xs" />
                 </button>
-                <div className="w-10 h-8 flex items-center justify-center bg-white border-x border-gray-200 font-semibold text-gray-700">
+                <div className="w-12 h-11 sm:w-10 sm:h-8 shrink-0 flex items-center justify-center bg-white border-x border-gray-200 font-semibold text-gray-700">
                      {isEditingUnit ? (
                         <input
                             type="number"
@@ -258,7 +258,7 @@ export const ProductItem: React.FC<ProductItemProps> = ({
                  <button 
                     onClick={handleIncrementUnit}
                     disabled={totalUsedUnits >= maxIndividualStock}
-                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-[#0F172A] disabled:opacity-30"
+                    className="w-11 h-11 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center text-gray-500 hover:text-[#0F172A] disabled:opacity-30"
                 >
                     <PlusOutlined className="text-xs" />
                 </button>
@@ -266,15 +266,15 @@ export const ProductItem: React.FC<ProductItemProps> = ({
         </div>
 
         {/* 3. Total Price & Actions */}
-        <div className="flex items-center gap-4 pl-4 border-l border-gray-100 min-w-[120px] justify-end">
+        <div className="flex items-center gap-2 sm:gap-4 pl-2 sm:pl-4 border-l border-gray-100 min-w-0 sm:min-w-[120px] justify-end">
             <div className="text-right">
-                <div className="font-bold text-[#0F172A] text-lg">{(total || 0).toLocaleString()}</div>
+                <div className="font-bold text-[#0F172A] text-base sm:text-lg">{(total || 0).toLocaleString()}</div>
                 <div className="text-xs text-gray-400">{symboleDevise()}</div>
             </div>
             <Tooltip title={t('delivery.deliveryConfig.productRemove')}>
                  <button 
                     onClick={() => removeProduct(id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors p-2"
+                    className="text-gray-400 hover:text-red-500 transition-colors flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center sm:p-2"
                 >
                     <DeleteOutlined />
                 </button>
