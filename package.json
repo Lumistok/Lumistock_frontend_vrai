@@ -27,7 +27,7 @@
     "country-state-city": "^3.2.1",
     "dayjs": "^1.11.23",
     "html2canvas": "^1.4.1",
-    "i18next": "^26.0.3",
+    "i18next": "^27.2.13",
     "jsbarcode": "3.11.6",
     "jspdf": "^4.2.1",
     "jwt-decode": "^4.0.0",
