@@ -175,7 +175,7 @@ export const brancherSession = (instance: AxiosInstance) => {
   });
   instance.interceptors.response.use(undefined, async (error: AxiosError) => {
     // Maintenance (503), support en lecture seule (403) ou terminé (401).
-    if (error.response) examinerReponse(error.response.status, error.response.data, error.config?.url || "");
+    if (error.response) examinerReponse(error.response.status, error.response.data, error.config?.url || "", error.config?.method);
     const config = error.config as (InternalAxiosRequestConfig & { _rejoue?: boolean }) | undefined;
     const url = config?.url || "";
     if (error.response?.status !== 401 || !config || config._rejoue || ROUTES_AUTH.some((r) => url.includes(r))) {
@@ -214,7 +214,7 @@ const installerIntercepteurFetch = () => {
     // Une requête Request ne se lit qu'une fois : copie gardée pour la rejouer.
     const copie = input instanceof Request ? input.clone() : input;
     const reponse = await fetchOriginal(input, init);
-    examinerReponseFetch(reponse, url);
+    examinerReponseFetch(reponse, url, init?.method);
     if (reponse.status !== 401 || !entetes.has("Authorization") || !localStorage.getItem("refresh_token")) {
       return reponse;
     }
