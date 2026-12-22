@@ -45,7 +45,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Lumistok/Lumistock_Backend_vrai
-          ref: feat/compte-local # temporaire
           path: backend-src
       - uses: actions/setup-python@v7
         with:
