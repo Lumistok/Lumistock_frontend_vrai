@@ -8,9 +8,13 @@ import { installerTraductionInterface } from './traduction/interface';
 import { installerIntercepteurSession } from './Modules/Authentification/services/session';
 import { declarerClientRequetes } from './Modules/Authentification/services/donneesCompte';
 import { statutErreur } from './api/client';
+import { demarrerBureau } from './Modules/Bureau/synchro';
 
 // Renouvelle automatiquement le token sur une réponse 401 (axios et fetch).
 installerIntercepteurSession();
+
+// Application de bureau : synchronisation, compte local, liens externes.
+demarrerBureau();
 
 // Traduit à l'affichage les textes d'interface écrits en français dans le code.
 installerTraductionInterface();

@@ -1,3 +1,4 @@
+import EnLigneRequis from "./Modules/Bureau/EnLigneRequis";
 import {
   BrowserRouter as Router,
   Route,
@@ -246,17 +247,21 @@ const App = () => {
                   element={<AddClient onCancel={() => window.history.back()} />}
                 />
               </Route>
+<Route element={<EnLigneRequis />}>
               <Route path="ia">
                 <Route index element={<AIChat />} />
               </Route>
+</Route>
               <Route path="reports" element={<DeliveryReportPage />} />
               {/* Caissiers de la boutique du gérant : il les crée et suit leurs caisses. */}
               <Route path="caissiers" element={<CaissesAdmin />} />
               <Route path="caissiers/:id" element={<FicheCaissier />} />
+<Route element={<EnLigneRequis />}>
               <Route
                 path="caissiers/nouveau"
                 element={<AjouterCaissierGerant />}
               />
+</Route>
               <Route path="settings" element={<CompanyProfiles />} />
             </Route>
 
@@ -312,22 +317,28 @@ const App = () => {
               </Route>
               <Route path="users">
                 <Route index element={<Equipe />} />
+<Route element={<EnLigneRequis />}>
                 <Route path="addusersadmin" element={<AjouterMembre />} />
+</Route>
               </Route>
               <Route path="parameter">
                 <Route index element={<CompanyProfiles />} />
               </Route>
+<Route element={<EnLigneRequis />}>
               <Route path="ia">
                 <Route index element={<AIChat />} />
               </Route>
+</Route>
               <Route path="reports" element={<DeliveryReportPage />} />
               <Route path="finance" element={<FinanceIndex />} />
               <Route path="charges" element={<Charges />} />
               <Route path="caisses" element={<CaissesAdmin />} />
               <Route path="caisses/:id" element={<FicheCaissier />} />
+<Route element={<EnLigneRequis />}>
               <Route path="messages" element={<Messagerie />} />
               <Route path="support" element={<SupportAdmin />} />
               {ROUTES_FACTURATION}
+</Route>
             </Route>
 
             {/* Caisse (rôle caissier) */}
@@ -368,7 +379,9 @@ const App = () => {
                   <Navigate to="/caisse/parametres?onglet=securite" replace />
                 }
               />
+<Route element={<EnLigneRequis />}>
               <Route path="ia" element={<AIChat />} />
+</Route>
             </Route>
 
             {/* Superadmin Dashboard */}

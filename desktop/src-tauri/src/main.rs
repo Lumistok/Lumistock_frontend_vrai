@@ -57,6 +57,7 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(liens_externes())
         .setup(move |app| {
             demarrer(app.handle().clone(), data_dir, secrets, remote, session)?;
             Ok(())
@@ -69,6 +70,24 @@ fn main() {
             arreter_sidecar(app);
         }
     });
+}
+
+/// Un lien vers un autre site (lumistok.com, paiement…) s'ouvre dans le
+/// navigateur : la fenêtre de Lumistok n'a pas de bouton « Retour ».
+fn liens_externes<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("liens-externes")
+        .on_navigation(|webview, url| {
+            let interne = matches!(url.host_str(), Some("tauri.localhost" | "localhost" | "127.0.0.1"));
+            if interne || !matches!(url.scheme(), "http" | "https") {
+                return true;
+            }
+            #[allow(deprecated)]
+            if let Err(e) = webview.shell().open(url.as_str(), None) {
+                tracing::warn!("lien non ouvert : {e}");
+            }
+            false
+        })
+        .build()
 }
 
 /// Backend local, passerelle, puis synchronisation une fois le backend prêt.
@@ -92,6 +111,7 @@ fn demarrer(
     for (k, v) in &secrets {
         cmd = cmd.env(k, v);
     }
+    let cle_locale = secrets.get("SECRET_KEY").cloned().unwrap_or_default();
     let (mut rx, child) = cmd.spawn()?;
     app.manage(Sidecar(Mutex::new(Some(child))));
 
@@ -137,7 +157,14 @@ fn demarrer(
     tauri::async_runtime::spawn(async move {
         if attendre_backend(&termine).await {
             tracing::info!("backend local prêt");
-            let sync = sync::SyncHandle::spawn(app.clone(), data_dir, remote, session);
+            let sync = sync::SyncHandle::spawn(
+                app.clone(),
+                data_dir,
+                remote,
+                session,
+                format!("http://127.0.0.1:{PORT_LOCAL}"),
+                cle_locale,
+            );
             app.manage(sync.clone());
             let _ = pret_tx.send(Some(sync));
             updater::spawn(app.clone());

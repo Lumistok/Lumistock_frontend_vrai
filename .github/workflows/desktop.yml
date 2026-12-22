@@ -149,13 +149,14 @@ jobs:
             ## Lumistok Desktop __VERSION__
 
             **Téléchargement**
-            - **Windows 10 / 11** : téléchargez le fichier `.exe` (Lumistok_…_x64-setup.exe), puis ouvrez-le.
-            - **Ubuntu / Debian** : téléchargez le fichier `.deb`, puis ouvrez-le avec la Logithèque (ou `sudo apt install ./lumistok_…_amd64.deb`).
+            - **Windows 10 / 11, 64 bits (x64)** : téléchargez le fichier `.exe` (Lumistok_…_x64-setup.exe), puis ouvrez-le.
+            - **Ubuntu 22.04+, Debian 12+ et dérivés, 64 bits (x64)** : téléchargez le fichier `.deb`, puis ouvrez-le avec la Logithèque (ou `sudo apt install ./Lumistok_…_amd64.deb`).
 
             **Rien à installer avant** : tout est inclus (moteur de l'application, base de données locale, WebView2 sous Windows).
 
             **Utilisation**
-            - Connectez-vous une première fois avec Internet. Ensuite, Lumistok fonctionne aussi hors ligne.
+            - Sans internet : un compte administrateur est prêt et affiché à la première ouverture. Vous pouvez changer son email et son mot de passe.
+            - Avec un compte Lumistok en ligne : connectez-vous une fois avec internet, l'ordinateur est relié et vos données locales rejoignent votre magasin.
             - Vos ventes et votre stock restent sur l'ordinateur et se synchronisent avec votre compte dès que la connexion revient.
 
             **Seulement en ligne** : abonnement et paiements, envoi de SMS et d'e-mails, assistant IA, support.

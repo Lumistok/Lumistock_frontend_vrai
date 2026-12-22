@@ -237,7 +237,7 @@ const UserProfile: React.FC = () => {
                       className={`cursor-pointer transition-all duration-300 hover:scale-105 px-4 py-2 rounded-xl flex items-center gap-2 border ${langueDe(i18n.language).code === l.code ? 'bg-indigo-600 border-indigo-600 shadow-lg text-white' : 'bg-white border-gray-100 opacity-60 grayscale hover:opacity-100 hover:grayscale-0'}`}
                     >
                       {l.drapeau ? (
-                        <img src={`https://flagcdn.com/${l.drapeau}.svg`} width="20" alt="" className="rounded-sm" />
+                        <img src={`https://flagcdn.com/${l.drapeau}.svg`} width="20" alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="rounded-sm" />
                       ) : (
                         <span aria-hidden className="flex h-[15px] w-5 items-center justify-center rounded-sm bg-emerald-700 text-[10px] text-white">ع</span>
                       )}

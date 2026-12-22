@@ -24,8 +24,13 @@ Synchronisation Rust ⇄ api distante /sync/pull et /sync/push, toutes les 30 s
   local, attente de `/sync/health` (60 s au plus, sinon message d'erreur), puis
   démarrage de la synchronisation. Le backend est arrêté à la fermeture. Une
   seule fenêtre Lumistok à la fois.
-- Première connexion sur un ordinateur : il faut internet (pull complet du
-  magasin). Ensuite la connexion marche hors ligne.
+- Installation neuve : un magasin et un administrateur locaux sont prêts, sans
+  internet ; la page de connexion affiche leur mot de passe tant qu'il n'a pas
+  été changé. Rien n'est synchronisé.
+- Première connexion d'un administrateur en ligne : pull complet, puis
+  `/local/relier` déplace les données locales dans son magasin et la
+  synchronisation les envoie. En cas d'échec, l'ordinateur reste non relié.
+- Les magasins créés en ligne gardent la validation par l'équipe Lumistok.
 - Hors ligne, les routes en ligne seulement répondent
   `503 {"msg":"Disponible seulement en ligne","erreur":"hors_ligne"}`.
 - `LUMISTOK_REMOTE` remplace l'adresse de l'api distante (tests).
@@ -44,9 +49,8 @@ Prérequis : Rust (rustup), Node + pnpm, et sous Linux
    (ou `npx @tauri-apps/cli@2 build`). Les paquets sont dans
    `target/release/bundle/nsis/` et `target/release/bundle/deb/`.
 
-Vérification rapide du code Rust : `cargo check` dans `desktop/src-tauri`
-(il faut un fichier quelconque à la place du binaire du backend et un dossier
-`dist-desktop/`).
+Chaque pull request qui touche `desktop/` compile l'application et l'essaie en
+vrai contre un serveur de test (`desktop/tests/bout_en_bout.py`).
 
 Les icônes viennent de `src/assets/logo-lumistok-icone.png` :
 `npx @tauri-apps/cli@2 icon ../../src/assets/logo-lumistok-icone.png` depuis `desktop/src-tauri`.

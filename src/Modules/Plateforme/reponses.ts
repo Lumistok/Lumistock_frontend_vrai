@@ -35,6 +35,9 @@ export const examinerReponse = (statut: number, donnees: unknown, url: string) =
       key: "lumistok-hors-ligne",
       content: i18n.t("desktop.onlineOnly", { defaultValue: "Disponible seulement en ligne" }),
     });
+  } else if (statut === 503 && erreur(donnees) === "non_relie") {
+    // Ordinateur pas encore relié à un compte Lumistok en ligne.
+    messageAntd.warning({ key: "lumistok-hors-ligne", content: i18n.t("desktop.linkNeeded") });
   } else if (statut === 503 && code(donnees) === "maintenance") {
     // Le staff n'est jamais bloqué par la maintenance.
     if (!estStaffConnecte()) useEtatPlateforme.getState().signalerMaintenance(message(donnees));
