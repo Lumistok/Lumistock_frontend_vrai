@@ -15,10 +15,17 @@ installerIntercepteurSession();
 // Traduit à l'affichage les textes d'interface écrits en français dans le code.
 installerTraductionInterface();
 
+// Application de bureau : le backend est sur l'ordinateur (127.0.0.1), il répond aussi
+// sans connexion. Le mode par défaut (« online ») met les requêtes en pause dès que
+// Windows signale la perte du réseau : la liste des articles s'affichait alors vide.
+const modeReseau = import.meta.env.VITE_DESKTOP ? 'always' : 'online';
+
 // Création du client React Query
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: modeReseau,
+      refetchOnReconnect: true,
       // Une requête refusée (401 session finie, 403 droit, 404) ne se répare
       // pas en réessayant : seules les erreurs réseau ou serveur sont relancées.
       retry: (echecs, erreur) => {
@@ -26,6 +33,7 @@ const queryClient = new QueryClient({
         return !(statut >= 400 && statut < 500) && echecs < 2;
       },
     },
+    mutations: { networkMode: modeReseau },
   },
 });
 

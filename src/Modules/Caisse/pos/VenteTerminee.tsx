@@ -2,23 +2,31 @@
 import { useEffect, useState } from "react";
 import { Modal, Switch } from "antd";
 import { CheckCircle2, Printer, ShoppingCart } from "lucide-react";
-import type { ContexteCaisse, VenteCaisse } from "../api";
+import type { VenteCaisse } from "../api";
 import { argent } from "../api";
-import { imprimerTicket } from "../ticket";
+import { imprimerTicket, type EnteteTicket } from "../ticket";
 
 const CLE_AUTO = "caisse_impression_auto";
 const lireAuto = () => {
   try { return localStorage.getItem(CLE_AUTO) === "1"; } catch { return false; }
 };
 
-interface Props { vente: VenteCaisse | null; monnaie: number; ctx: ContexteCaisse; onNouvelle: () => void }
+interface Props {
+  vente: VenteCaisse | null;
+  monnaie: number;
+  ctx: EnteteTicket;
+  onNouvelle: () => void;
+  /** Vente faite par l'admin, le manager ou le gérant : « Vendeur » sur le ticket, bouton « Fermer ». */
+  horsCaisse?: boolean;
+}
 
-export default function VenteTerminee({ vente, monnaie, ctx, onNouvelle }: Props) {
+export default function VenteTerminee({ vente, monnaie, ctx, onNouvelle, horsCaisse = false }: Props) {
+  const vendeur = horsCaisse ? "Vendeur" : "Caissier";
   const [auto, setAuto] = useState(lireAuto);
 
   useEffect(() => {
-    if (vente && lireAuto()) imprimerTicket(vente, ctx, monnaie);
-  }, [vente, ctx, monnaie]);
+    if (vente && lireAuto()) imprimerTicket(vente, ctx, monnaie, vendeur);
+  }, [vente, ctx, monnaie, vendeur]);
 
   const changerAuto = (v: boolean) => {
     setAuto(v);
@@ -51,7 +59,7 @@ export default function VenteTerminee({ vente, monnaie, ctx, onNouvelle }: Props
 
           <div className="mt-6 grid grid-cols-2 gap-2">
             <button
-              onClick={() => imprimerTicket(vente, ctx, monnaie)}
+              onClick={() => imprimerTicket(vente, ctx, monnaie, vendeur)}
               className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-purple-200 py-3 text-sm font-semibold text-purple-950 hover:bg-purple-50"
             >
               <Printer size={17} /> Imprimer le ticket
@@ -61,7 +69,7 @@ export default function VenteTerminee({ vente, monnaie, ctx, onNouvelle }: Props
               autoFocus
               className="flex cursor-pointer items-center justify-center gap-2 rounded-xl !bg-purple-950 py-3 text-sm font-bold !text-white hover:!bg-purple-900"
             >
-              <ShoppingCart size={17} /> Nouvelle vente
+              {horsCaisse ? "Fermer" : <><ShoppingCart size={17} /> Nouvelle vente</>}
             </button>
           </div>
           <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs text-slate-500">

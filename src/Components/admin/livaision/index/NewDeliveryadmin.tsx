@@ -120,7 +120,7 @@ const ProductSelectionInner: React.FC = () => {
   const sessionExpired = t("admin.deliveries.new.sessionExpired");
   const {
     data: categoriesData,
-    isLoading,
+    isPending,
     error,
   } = useQuery<Category[], Error>({
     // Clé propre au compte (adresse du stock) et liste relue à chaque ouverture de la page :
@@ -260,7 +260,9 @@ const ProductSelectionInner: React.FC = () => {
     );
   }
 
-  if (isLoading || !_hasHydrated || (caissier && chargementCaisse)) {
+  // isPending et non isLoading : hors ligne, la requête est en pause et isLoading est faux
+  // alors que rien n'est chargé (la page annonçait « aucun article »).
+  if (isPending || !_hasHydrated || (caissier && chargementCaisse)) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Spin size="large" />
