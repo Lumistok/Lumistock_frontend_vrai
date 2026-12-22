@@ -1,14 +1,16 @@
 // Connexion : email + mot de passe, puis, si l'utilisateur a activé la double
 // authentification, le code de son application (ou un code de secours).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { versSite } from "../../configServer";
-import { Alert, Button, Form, Input } from "antd";
+import { Alert, Button, Form, Input, Modal, message } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { KeyRound, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { loginDeuxFacteurs, useLogin } from "./services/authService";
 import { useContenu } from "./textes";
+import ConnexionLocale from "../Bureau/ConnexionLocale";
+import { BUREAU, lireCompteLocal, type CompteLocal } from "../Bureau/synchro";
 
 const ACCUEIL_PAR_ROLE: Record<string, string> = {
   admin: "/admin/dashboard",
@@ -31,10 +33,38 @@ const LoginForm = () => {
   const [secours, setSecours] = useState(false);
   const [code, setCode] = useState("");
   const [verification, setVerification] = useState(false);
+  const [compte, setCompte] = useState<CompteLocal | null>(null);
 
-  const entrer = (role: string) => {
+  // Application de bureau pas encore reliée : son compte local est prêt.
+  useEffect(() => {
+    if (BUREAU) lireCompteLocal().then((c) => setCompte(c.non_relie ? c : null)).catch(() => undefined);
+  }, []);
+
+  const estLocal = (email: string) => email.trim().toLowerCase() === compte?.email;
+
+  const entrer = (role: string, email = "") => {
+    if (compte && !estLocal(email)) message.success(t("desktop.linked"));
     queryClient.invalidateQueries({ queryKey: ["auth"] });
     navigate(ACCUEIL_PAR_ROLE[role] || "/");
+  };
+
+  // Relier un ordinateur qui a déjà des données : elles rejoignent le magasin
+  // en ligne et ne pourront plus en être séparées. On demande avant.
+  const demander = (values: { email: string; password: string }) => {
+    if (!compte || compte.vide || estLocal(values.email)) return seConnecter(values);
+    Modal.confirm({
+      title: t("desktop.linkConfirmTitle"),
+      content: t("desktop.linkConfirmText", {
+        email: values.email.trim(),
+        products: compte.donnees?.produits ?? 0,
+        sales: compte.donnees?.livraisons ?? 0,
+      }),
+      okText: t("desktop.linkButton"),
+      cancelText: t("desktop.cancel"),
+      onOk: () => {
+        seConnecter(values);
+      },
+    });
   };
 
   const seConnecter = async (values: { email: string; password: string }) => {
@@ -47,7 +77,7 @@ const LoginForm = () => {
         setCode("");
         return;
       }
-      if (resultat.success) entrer(resultat.role);
+      if (resultat.success) entrer(resultat.role, values.email);
     } catch (e) {
       setErreur(e instanceof Error && e.message !== "Login failed" ? e.message : t("login.messages.serverError"));
     }
@@ -170,7 +200,10 @@ const LoginForm = () => {
 
       {erreur && <Alert className="!mt-6" type="error" showIcon message={erreur} closable onClose={() => setErreur("")} />}
 
-      <Form form={form} layout="vertical" requiredMark={false} onFinish={seConnecter} className="!mt-8" size="large">
+      {compte && <ConnexionLocale compte={compte} chargement={isPending} connecter={seConnecter} />}
+      {compte && <h2 className="mt-8 text-base font-semibold text-encre">{t("desktop.onlineAccount")}</h2>}
+
+      <Form form={form} layout="vertical" requiredMark={false} onFinish={demander} className={compte ? "!mt-4" : "!mt-8"} size="large">
         <Form.Item
           name="email"
           label={<span className="font-medium text-encre">{t("login.emailLabel")}</span>}

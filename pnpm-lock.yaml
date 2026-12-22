@@ -11,6 +11,18 @@ importers:
       '@ant-design/icons':
         specifier: ^6.2.2
         version: 6.2.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      '@fontsource/caveat':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/nunito-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/poppins':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/rubik':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fortawesome/fontawesome-free':
         specifier: ^6.7.2
         version: 6.7.2
@@ -502,6 +514,18 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource/caveat@5.3.1':
+    resolution: {integrity: sha512-iLWolDy4/kxYfQBOOfiTDNqTCKuGon5sU29GDXPyYJbR3FZABOpjQf+FTnEFhv7yCIY6klQZ1ex6oBi3umnSsQ==}
+
+  '@fontsource/nunito-sans@5.3.1':
+    resolution: {integrity: sha512-DYKA73P1FIQAJ38WMZc/5rKpmFd6DFFaSmTs40e98ksf3EaGoyAX7ATLWmmmA4SCKsi7aP0GPGuuaQJtAuoMHg==}
+
+  '@fontsource/poppins@5.3.1':
+    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
+
+  '@fontsource/rubik@5.3.1':
+    resolution: {integrity: sha512-QU6umDA1tqXYF9ryLhGa7VzA2BIV6fsALfEICmj4B89N+x4cT9utW07gm1JE0raPl3FqPfbnrXoLUGEKNaiksA==}
 
   '@fortawesome/fontawesome-free@6.7.2':
     resolution: {integrity: sha512-JUOtgFW6k9u4Y+xeIaEiLr3+cjoUPiAuLXoyKOJSia6Duzb7pq+A76P9ZdPDoAoxHdHzq6gE9/jKBGXlZT8FbA==}
@@ -3480,6 +3504,14 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource/caveat@5.3.1': {}
+
+  '@fontsource/nunito-sans@5.3.1': {}
+
+  '@fontsource/poppins@5.3.1': {}
+
+  '@fontsource/rubik@5.3.1': {}
 
   '@fortawesome/fontawesome-free@6.7.2': {}
 

@@ -23,9 +23,13 @@ const erreur = (donnees: unknown): string | undefined =>
 const message = (donnees: unknown): string | undefined =>
   donnees && typeof donnees === "object" ? ((donnees as { message?: unknown }).message as string | undefined) : undefined;
 
-export const examinerReponse = (statut: number, donnees: unknown, url: string) => {
+export const examinerReponse = (statut: number, donnees: unknown, url: string, methode = "get") => {
   if (statut !== 503 && statut !== 403 && statut !== 401) return;
   if (IGNORES.some((chemin) => url.includes(chemin))) return;
+
+  // Une lecture en arrière-plan (compteurs, abonnement…) n'interrompt pas l'utilisateur.
+  const horsLigne = statut === 503 && ["hors_ligne", "non_relie"].includes(erreur(donnees) ?? "");
+  if (horsLigne && methode.toLowerCase() === "get") return;
 
   if (statut === 503 && erreur(donnees) === "hors_ligne") {
     // Application de bureau hors connexion : la passerelle locale refuse les
@@ -35,6 +39,9 @@ export const examinerReponse = (statut: number, donnees: unknown, url: string) =
       key: "lumistok-hors-ligne",
       content: i18n.t("desktop.onlineOnly", { defaultValue: "Disponible seulement en ligne" }),
     });
+  } else if (statut === 503 && erreur(donnees) === "non_relie") {
+    // Ordinateur pas encore relié à un compte Lumistok en ligne.
+    messageAntd.warning({ key: "lumistok-hors-ligne", content: i18n.t("desktop.linkNeeded") });
   } else if (statut === 503 && code(donnees) === "maintenance") {
     // Le staff n'est jamais bloqué par la maintenance.
     if (!estStaffConnecte()) useEtatPlateforme.getState().signalerMaintenance(message(donnees));
@@ -47,11 +54,11 @@ export const examinerReponse = (statut: number, donnees: unknown, url: string) =
 };
 
 /** Même chose pour une réponse fetch : le corps n'est lu que sur une copie. */
-export const examinerReponseFetch = (reponse: Response, url: string) => {
+export const examinerReponseFetch = (reponse: Response, url: string, methode?: string) => {
   if (reponse.status !== 503 && reponse.status !== 403 && reponse.status !== 401) return;
   reponse
     .clone()
     .json()
-    .then((donnees) => examinerReponse(reponse.status, donnees, url))
+    .then((donnees) => examinerReponse(reponse.status, donnees, url, methode))
     .catch(() => examinerReponse(reponse.status, null, url));
 };

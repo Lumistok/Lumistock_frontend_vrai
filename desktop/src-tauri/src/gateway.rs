@@ -4,6 +4,9 @@
 //!   jeton distant ; hors ligne : 503 `{"erreur":"hors_ligne"}` ;
 //! - `POST /auth/login` (et `/auth/login/2fa`) → connexion distante, jetons
 //!   enregistrés, pull complet si le magasin change, puis connexion locale ;
+//! - ordinateur « non relié » (magasin créé sur place, jamais connecté en ligne) :
+//!   le compte local se connecte et se modifie sans internet ; la première
+//!   connexion en ligne d'un administrateur relie l'ordinateur ;
 //! - tout le reste → backend local (47307), en flux, en-têtes conservés.
 
 use crate::session::{self, SharedSession};
@@ -34,6 +37,16 @@ const ORIGINES: &[&str] = &[
     "http://localhost:1420",
     "http://127.0.0.1:1420",
     "http://localhost:5173",
+];
+
+/// Routes de l'api distante appelées sans être connecté.
+const PUBLIQUES: &[&str] = &[
+    "/magasin/register",
+    "/auth/forgot_password",
+    "/auth/reset_password",
+    "/auth/activate_account",
+    "/auth/verify_link",
+    "/contact",
 ];
 
 const LIMITE_LOGIN: usize = 1024 * 1024;
@@ -104,7 +117,16 @@ async fn route(ctx: Arc<Ctx>, req: Request) -> Response {
     }
     // Users are pull-only on the device: every change to them goes to the server.
     let modifie_utilisateur = req.method() != Method::GET && path.starts_with("/users/");
-    if modifie_utilisateur || en_ligne_seulement(&ctx.online_only, &path) {
+    let distante = en_ligne_seulement(&ctx.online_only, &path);
+    if modifie_utilisateur || distante {
+        if !est_publique(&path) && compte_local(&ctx).await.is_some() {
+            // Not linked yet: the local administrator changes their own account here.
+            let fiche = !distante && (req.method() == Method::PUT || req.method() == Method::PATCH);
+            if path == "/auth/change_password" || fiche {
+                return vers_local(&ctx, req).await;
+            }
+            return non_relie();
+        }
         return en_ligne(&ctx, &sync, req).await;
     }
     vers_local(&ctx, req).await
@@ -115,6 +137,23 @@ async fn pret(ctx: &Ctx) -> Option<SyncHandle> {
     let mut rx = ctx.g.ready.clone();
     let attente = async { rx.wait_for(|v| v.is_some()).await.ok().and_then(|v| v.clone()) };
     tokio::time::timeout(Duration::from_secs(60), attente).await.ok().flatten()
+}
+
+fn est_publique(path: &str) -> bool {
+    PUBLIQUES.iter().any(|p| path == *p || path.strip_prefix(p).is_some_and(|r| r.starts_with('/')))
+}
+
+/// État du compte local (`email`, `vide`…) si l'ordinateur n'est pas relié.
+async fn compte_local(ctx: &Ctx) -> Option<Value> {
+    let r = ctx
+        .client
+        .get(format!("{}/local/etat", ctx.g.local.trim_end_matches('/')))
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await
+        .ok()?;
+    let v: Value = r.json().await.ok()?;
+    (v.get("non_relie").and_then(Value::as_bool) == Some(true)).then_some(v)
 }
 
 fn en_ligne_seulement(prefixes: &[String], path: &str) -> bool {
@@ -210,27 +249,26 @@ async fn en_ligne(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
         return json_resp(StatusCode::PAYLOAD_TOO_LARGE, json!({"msg": "Requête trop volumineuse."}));
     };
     let jeton = ctx.g.session.read().await.as_ref().map(|s| s.access_token.clone());
-    let Some(mut jeton) = jeton else {
+    let publique = est_publique(parts.uri.path());
+    if jeton.is_none() && !publique {
         return session_distante_requise();
-    };
+    }
+    let mut jeton = jeton.filter(|_| !publique);
     let cible = url(&ctx.g.remote, &parts.uri);
     let mut entetes = entetes_requete(&parts.headers, true);
     entetes.remove(header::CONTENT_LENGTH);
     let mut essai = 0;
     loop {
-        let r = ctx
-            .client
-            .request(parts.method.clone(), &cible)
-            .headers(entetes.clone())
-            .bearer_auth(&jeton)
-            .body(corps.clone())
-            .send()
-            .await;
+        let mut requete = ctx.client.request(parts.method.clone(), &cible).headers(entetes.clone());
+        if let Some(j) = &jeton {
+            requete = requete.bearer_auth(j);
+        }
+        let r = requete.body(corps.clone()).send().await;
         match r {
-            Ok(r) if r.status() == StatusCode::UNAUTHORIZED && essai == 0 => {
+            Ok(r) if r.status() == StatusCode::UNAUTHORIZED && essai == 0 && !publique => {
                 essai += 1;
                 match session::refresh_shared(&ctx.g.remote, &ctx.g.data_dir, &ctx.g.session).await {
-                    Ok(nouveau) => jeton = nouveau,
+                    Ok(nouveau) => jeton = Some(nouveau),
                     Err(e) => {
                         tracing::warn!("refresh distant impossible : {e}");
                         return session_distante_requise();
@@ -256,6 +294,16 @@ async fn login(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
     let Ok(corps) = to_bytes(body, LIMITE_LOGIN).await else {
         return json_resp(StatusCode::PAYLOAD_TOO_LARGE, json!({"msg": "Requête trop volumineuse."}));
     };
+    let local = compte_local(ctx).await;
+    if let Some(l) = &local {
+        // Le mot de passe du compte local ne quitte jamais l'ordinateur.
+        let email = serde_json::from_slice::<Value>(&corps)
+            .ok()
+            .and_then(|v| v.get("email").and_then(Value::as_str).map(|e| e.trim().to_lowercase()));
+        if email.is_some() && email.as_deref() == l.get("email").and_then(Value::as_str) {
+            return login_local(ctx, &parts.headers, corps).await;
+        }
+    }
     if sync.is_online().await {
         let r = ctx
             .client
@@ -284,8 +332,15 @@ async fn login(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
                     return resp;
                 }
             }
-            Err(e) => tracing::warn!("connexion distante impossible, connexion locale : {e}"),
+            Err(e) => {
+                tracing::warn!("connexion distante impossible, connexion locale : {e}");
+                if local.is_some() {
+                    return liaison_hors_ligne();
+                }
+            }
         }
+    } else if local.is_some() {
+        return liaison_hors_ligne();
     }
     login_local(ctx, &parts.headers, corps).await
 }
@@ -341,6 +396,9 @@ async fn login_2fa(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
 async fn fin_connexion_distante(ctx: &Ctx, sync: &SyncHandle, v: &Value) -> Result<(), Response> {
     let access = v.get("access_token").and_then(Value::as_str);
     let refresh = v.get("refresh_token").and_then(Value::as_str);
+    if compte_local(ctx).await.is_some() {
+        return relier(ctx, sync, v, access, refresh).await;
+    }
     if let (Some(a), Some(r)) = (access, refresh) {
         let s = session::RemoteSession { access_token: a.to_string(), refresh_token: r.to_string() };
         if let Err(e) = session::save(&ctx.g.data_dir, &s) {
@@ -364,6 +422,54 @@ async fn fin_connexion_distante(ctx: &Ctx, sync: &SyncHandle, v: &Value) -> Resu
             }
             ecrire_magasin_sync(&ctx.g.data_dir, magasin);
         }
+    }
+    sync.trigger();
+    Ok(())
+}
+
+/// Première connexion en ligne d'un ordinateur qui a son propre magasin : les
+/// données en ligne arrivent, les données locales les rejoignent. En cas
+/// d'échec l'ordinateur reste non relié, sans session distante.
+async fn relier(
+    ctx: &Ctx,
+    sync: &SyncHandle,
+    v: &Value,
+    access: Option<&str>,
+    refresh: Option<&str>,
+) -> Result<(), Response> {
+    if v.get("role").and_then(Value::as_str) != Some("admin") {
+        return Err(json_resp(
+            StatusCode::FORBIDDEN,
+            json!({
+                "msg": "Seul l'administrateur du magasin peut relier cet ordinateur. Il doit se connecter en premier.",
+                "erreur": "liaison_admin",
+            }),
+        ));
+    }
+    let (Some(a), Some(r)) = (access, refresh) else {
+        return Err(session_distante_requise());
+    };
+    let s = session::RemoteSession { access_token: a.to_string(), refresh_token: r.to_string() };
+    *ctx.g.session.write().await = Some(s);
+    if let Err(e) = sync.full_pull().await {
+        tracing::error!("liaison impossible : {e}");
+        *ctx.g.session.write().await = None;
+        return Err(json_resp(
+            StatusCode::SERVICE_UNAVAILABLE,
+            json!({
+                "msg": "Cet ordinateur n'a pas pu être relié. Vos données sont intactes : vérifiez votre connexion et réessayez.",
+                "erreur": "synchronisation",
+            }),
+        ));
+    }
+    // Le jeton a pu être renouvelé pendant la récupération.
+    if let Some(s) = ctx.g.session.read().await.as_ref() {
+        if let Err(e) = session::save(&ctx.g.data_dir, s) {
+            tracing::warn!("session distante non enregistrée : {e}");
+        }
+    }
+    if let Some(magasin) = v.get("magasin_id").and_then(Value::as_str) {
+        ecrire_magasin_sync(&ctx.g.data_dir, magasin);
     }
     sync.trigger();
     Ok(())
@@ -441,6 +547,26 @@ fn hors_ligne() -> Response {
     json_resp(
         StatusCode::SERVICE_UNAVAILABLE,
         json!({"msg": "Disponible seulement en ligne", "erreur": "hors_ligne"}),
+    )
+}
+
+fn non_relie() -> Response {
+    json_resp(
+        StatusCode::SERVICE_UNAVAILABLE,
+        json!({
+            "msg": "Connectez-vous à votre compte Lumistok en ligne pour utiliser cette fonction.",
+            "erreur": "non_relie",
+        }),
+    )
+}
+
+fn liaison_hors_ligne() -> Response {
+    json_resp(
+        StatusCode::SERVICE_UNAVAILABLE,
+        json!({
+            "msg": "Il faut internet pour se connecter à un compte en ligne la première fois. Sans internet, utilisez le compte de cet ordinateur.",
+            "erreur": "liaison_hors_ligne",
+        }),
     )
 }
 

@@ -150,7 +150,7 @@ const enteteLangue = () => ({
 });
 
 const messageServeur = (error: unknown, defaut: string): string =>
-  (axios.isAxiosError(error) && (error.response?.data?.error || error.response?.data?.message)) || defaut;
+  (axios.isAxiosError(error) && (error.response?.data?.error || error.response?.data?.message || error.response?.data?.msg)) || defaut;
 
 interface ReponseSession {
   access_token?: string;

@@ -294,7 +294,7 @@ const CompanyProfiles: React.FC = () => {
                   }`}
                 >
                   {l.drapeau ? (
-                    <img src={`https://flagcdn.com/${l.drapeau}.svg`} width="20" alt="" className="rounded-sm" />
+                    <img src={`https://flagcdn.com/${l.drapeau}.svg`} width="20" alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="rounded-sm" />
                   ) : (
                     <span aria-hidden className="flex h-[15px] w-5 items-center justify-center rounded-sm bg-emerald-700 text-[10px] text-white">ع</span>
                   )}

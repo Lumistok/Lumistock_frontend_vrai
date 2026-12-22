@@ -11,6 +11,11 @@
 //!   version received from the server for each row. A row whose `updated_at`
 //!   differs from it (and is newer than `last_push`) has unsent local changes.
 //!
+//! A computer used before any online sign-in has a local store ("non relié", see
+//! `/local/*` in the backend). Nothing is synced then; the first online sign-in
+//! pulls the online store, moves the local rows into it (`/local/relier`) and
+//! the next cycle pushes them.
+//!
 //! Rows are written generically: the columns of each table come from
 //! `PRAGMA table_info`, only known columns are written, and values follow the
 //! storage form of SQLAlchemy on SQLite (JSON columns as JSON text, booleans as
@@ -38,6 +43,7 @@ const PULL_LIMIT: usize = 500;
 const ONLINE_INTERVAL: Duration = Duration::from_secs(30);
 const OFFLINE_INTERVAL: Duration = Duration::from_secs(10);
 const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(20);
 const ONLINE_CACHE: Duration = Duration::from_secs(10);
 const OFFLINE_CACHE: Duration = Duration::from_secs(5);
 const SCHEMA_TTL: Duration = Duration::from_secs(3600);
@@ -55,6 +61,9 @@ struct Inner {
     app: AppHandle,
     data_dir: PathBuf,
     remote: String,
+    /// Local backend, and the key of `local.env` it asks for in `/local/relier`.
+    local: String,
+    local_key: String,
     session: Arc<RwLock<Option<RemoteSession>>>,
     http: reqwest::Client,
     wake: Notify,
@@ -145,6 +154,8 @@ impl SyncHandle {
         data_dir: PathBuf,
         remote: String,
         session: Arc<RwLock<Option<RemoteSession>>>,
+        local: String,
+        local_key: String,
     ) -> SyncHandle {
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(120))
@@ -156,6 +167,8 @@ impl SyncHandle {
             app,
             data_dir,
             remote: remote.trim_end_matches('/').to_string(),
+            local: local.trim_end_matches('/').to_string(),
+            local_key,
             session,
             http,
             wake: Notify::new(),
@@ -208,7 +221,8 @@ impl Inner {
                     self.emit(state).await;
                 }
             } else {
-                self.emit("offline").await;
+                let state = if self.unlinked().await.unwrap_or(false) { "local" } else { "offline" };
+                self.emit(state).await;
             }
             let wait = if online { ONLINE_INTERVAL } else { OFFLINE_INTERVAL };
             tokio::select! {
@@ -283,6 +297,12 @@ impl Inner {
 
     async fn cycle(&self, full: bool) -> Result<(), String> {
         let _guard = self.run_lock.lock().await;
+        let unlinked = self.unlinked().await?;
+        if unlinked && !full {
+            // Local store only: it is linked by an online sign-in, never in the background.
+            self.emit("local").await;
+            return Ok(());
+        }
         if self.session.read().await.is_none() {
             // Not signed in to the remote yet: nothing to sync.
             if !full {
@@ -301,9 +321,41 @@ impl Inner {
             save_state(&self.data_dir, &state)?;
         }
         self.pull(&specs, &mut state).await?;
+        if unlinked {
+            self.link(state.magasin_id.as_deref()).await?;
+        }
         save_state(&self.data_dir, &state)?;
         *self.last_sync.lock().unwrap() = Some(Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
         self.emit("online").await;
+        Ok(())
+    }
+
+    /// True while this computer only has its local store.
+    async fn unlinked(&self) -> Result<bool, String> {
+        let url = format!("{}/local/etat", self.local);
+        let resp = self.http.get(&url).timeout(LOCAL_TIMEOUT).send().await.map_err(|e| format!("{url}: {e}"))?;
+        let value: Value = resp.json().await.map_err(|e| format!("{url}: {e}"))?;
+        Ok(value.get("non_relie").and_then(Value::as_bool).unwrap_or(false))
+    }
+
+    /// Moves the local rows into the online store that was just pulled.
+    async fn link(&self, magasin_id: Option<&str>) -> Result<(), String> {
+        let magasin_id = magasin_id.ok_or("Magasin en ligne non reçu")?;
+        let url = format!("{}/local/relier", self.local);
+        let resp = self
+            .http
+            .post(&url)
+            .header("X-Lumistok-Cle", &self.local_key)
+            .json(&json!({ "magasin_id": magasin_id }))
+            .send()
+            .await
+            .map_err(|e| format!("{url}: {e}"))?;
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(format!("{url}: HTTP {status}: {text}"));
+        }
+        tracing::info!("sync: computer linked to store {magasin_id}: {text}");
         Ok(())
     }
 
