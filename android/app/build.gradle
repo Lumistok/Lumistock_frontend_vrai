@@ -1,0 +1,43 @@
+plugins { id "com.android.application" }
+
+// Version donnée par le tag android-vX.Y.Z (android.yml).
+def nomVersion = System.getenv("VERSION") ?: "0.0.1"
+def (majeur, mineur, correctif) = nomVersion.tokenize(".")*.toInteger()
+
+android {
+    namespace "com.lumistok.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.lumistok.app"
+        minSdk 26
+        targetSdk 36
+        versionName nomVersion
+        versionCode majeur * 10000 + mineur * 100 + correctif
+    }
+    signingConfigs {
+        publication {
+            if (System.getenv("KEYSTORE")) {
+                storeFile file(System.getenv("KEYSTORE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "lumistok"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (System.getenv("KEYSTORE")) signingConfig signingConfigs.publication
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.7.4"
+}
