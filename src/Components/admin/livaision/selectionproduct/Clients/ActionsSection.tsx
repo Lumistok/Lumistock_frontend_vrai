@@ -172,13 +172,11 @@ export const ActionsSection: React.FC = () => {
         clearDelivery();
         clearProducts();
         queryClient.invalidateQueries({ queryKey: ["stock-vente"] }); // stock de la vente (CLE_STOCK_VENTE)
-        if (estCaissier()) {
-          // Caissier : retour à ses ventes, avec le ticket prêt à imprimer.
-          queryClient.invalidateQueries({ queryKey: ["caisse"] });
-          navigate(`${cheminsVente().liste}?ticket=${response.data?.id ?? ""}`);
-        } else {
-          navigate(cheminsVente().liste);
-        }
+        if (estCaissier()) queryClient.invalidateQueries({ queryKey: ["caisse"] });
+        // Nouvelle vente : retour à la liste, avec le ticket prêt à imprimer (tous les rôles).
+        // La caisse renvoie « id », les routes admin / manager / gérant « livraison_id ».
+        const venteId = editDeliveryId ? null : response.data?.id ?? response.data?.livraison_id;
+        navigate(venteId ? `${cheminsVente().liste}?ticket=${venteId}` : cheminsVente().liste);
       }
     } catch (error: any) {
       console.error("Erreur lors de l'enregistrement :", error);

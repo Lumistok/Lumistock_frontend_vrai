@@ -486,7 +486,7 @@ const OrderTable: React.FC = () => {
       )}
 
       <PageTitle>{caissier || gerant ? "Mes ventes" : t("sidebar.delivery")}</PageTitle>
-      {caissier && <TicketApresVente />}
+      <TicketApresVente />
       <div
         className="w-full h-screen p-3 sm:p-6 bg-white rounded-lg overflow-y-auto hide-scroll"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
