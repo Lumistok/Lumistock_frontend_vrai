@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lumistok.app",
+      "sha256_cert_fingerprints": ["D9:A0:9E:F6:FD:8A:9A:8C:60:E3:A6:89:87:EB:2F:04:62:19:29:20:57:51:E2:E6:3D:29:E0:6B:88:3C:F8:34"]
+    }
+  }
+]

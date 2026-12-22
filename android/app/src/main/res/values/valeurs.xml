@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lumistok</string>
+    <string name="provider_authority" translatable="false">com.lumistok.app.fichiers</string>
+    <string name="asset_statements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://app.lumistok.com\" } }]
+    </string>
+    <color name="marque">#3b0764</color>
+    <color name="fond">#ffffff</color>
+</resources>
