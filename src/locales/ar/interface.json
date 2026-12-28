@@ -3393,6 +3393,9 @@
   "Vente à crédit impossible pour un client de passage : choisissez un client enregistré.": "البيع بالآجل غير ممكن للعميل العابر: اختر عميلًا مسجلًا.",
   "Vente introuvable.": "البيع غير موجود.",
   "Cette vente a été annulée.": "أُلغي هذا البيع.",
+  "Vente déjà enregistrée": "تم تسجيل البيع من قبل",
+  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "تم تسجيل هذه السلة من قبل بمحتوى مختلف. تحقق من عملية البيع في القائمة قبل المحاولة مرة أخرى.",
+  "Cette vente a déjà été enregistrée, puis annulée.": "تم تسجيل هذا البيع من قبل ثم إلغاؤه.",
   "Le délai de {0} minutes est dépassé : seul un manager ou un administrateur peut annuler cette vente.": "انقضت مهلة {0} دقيقة: وحده مدير أو مسؤول يمكنه إلغاء هذا البيع.",
   "Indiquez le motif de l'annulation.": "اذكر سبب الإلغاء.",
   "Mode de paiement invalide.": "طريقة دفع غير صالحة.",
@@ -4301,8 +4304,5 @@
   "Volume (% du plus vendu)": "الحجم (% من الأكثر مبيعًا)",
   "Chiffre d'affaires (% du meilleur)": "رقم الأعمال (% من الأفضل)",
   "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "منتجاتك الأكثر مبيعًا (10 كحد أقصى): الحجم ورقم الأعمال (100% = أفضل منتج) ونسبة الهامش",
-  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "يظهر الرسم البياني بمجرد بيع منتجين خلال الفترة.",
-  "Vente déjà enregistrée": "تم تسجيل البيع من قبل",
-  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "تم تسجيل هذه السلة من قبل بمحتوى مختلف. تحقق من عملية البيع في القائمة قبل المحاولة مرة أخرى.",
-  "Cette vente a déjà été enregistrée, puis annulée.": "تم تسجيل هذا البيع من قبل ثم إلغاؤه."
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "يظهر الرسم البياني بمجرد بيع منتجين خلال الفترة."
 }

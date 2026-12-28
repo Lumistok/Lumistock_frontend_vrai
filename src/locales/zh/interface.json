@@ -3393,6 +3393,9 @@
   "Vente à crédit impossible pour un client de passage : choisissez un client enregistré.": "散客不能赊账：请选择已登记客户。",
   "Vente introuvable.": "未找到销售。",
   "Cette vente a été annulée.": "该销售已取消。",
+  "Vente déjà enregistrée": "销售已记录",
+  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "此购物车已以不同内容记录。请先在列表中核对该笔销售，再重试。",
+  "Cette vente a déjà été enregistrée, puis annulée.": "该销售已记录，随后被取消。",
   "Le délai de {0} minutes est dépassé : seul un manager ou un administrateur peut annuler cette vente.": "已超过 {0} 分钟时限：只有经理或管理员可以取消该销售。",
   "Indiquez le motif de l'annulation.": "请填写取消原因。",
   "Mode de paiement invalide.": "支付方式无效。",
@@ -4301,8 +4304,5 @@
   "Volume (% du plus vendu)": "销量（占最畅销的%）",
   "Chiffre d'affaires (% du meilleur)": "营业额（占最佳的%）",
   "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "您最畅销的商品（最多10件）：销量与营业额（100% = 最佳商品）及毛利率",
-  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "本期售出2件商品后即显示图表。",
-  "Vente déjà enregistrée": "销售已记录",
-  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "此购物车已以不同内容记录。请先在列表中核对该笔销售，再重试。",
-  "Cette vente a déjà été enregistrée, puis annulée.": "该销售已记录，随后被取消。"
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "本期售出2件商品后即显示图表。"
 }
