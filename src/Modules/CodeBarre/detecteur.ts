@@ -1,8 +1,10 @@
 // Reconnaît un lecteur de code-barres « clavier » (USB, sans pilote).
 //
 // Un lecteur tape le code beaucoup plus vite qu'un humain (quelques ms par
-// caractère) puis envoie Entrée. On garde donc les touches qui arrivent à moins
-// de SEUIL_MS l'une de l'autre ; une touche plus lente recommence la saisie.
+// caractère) puis envoie Entrée. On juge la vitesse MOYENNE du code entier, pas chaque
+// écart : un seul caractère en retard (ordinateur lent, page qui se redessine, Bluetooth)
+// ne doit ni faire perdre le scan, ni surtout couper le début du code
+// (« 6001087003142 » était lu « 001087003142 »).
 //
 // Piège des claviers AZERTY : un lecteur réglé en QWERTY (réglage d'usine) qui
 // « tape » 6001234 sur un PC AZERTY produit « §àà&é"' ». On garde aussi la
@@ -20,12 +22,16 @@ export interface ScanDetecte {
   code: string;
   /** Écritures possibles du code, à essayer dans l'ordre. */
   variantes: string[];
+  /** Texte que le clavier a écrit, avant toute correction. */
+  brut: string;
 }
 
-export const SEUIL_MS = 50;
+/** Écart maximal entre deux touches d'un même code ; au-delà, une nouvelle saisie commence. */
+export const PAUSE_MAX_MS = 150;
+/** Écart moyen maximal d'un lecteur. Une frappe humaine rapide dépasse 80 ms. */
+export const MOYENNE_MAX_MS = 60;
 const LONGUEUR_MIN = 4; // avec Entrée à la fin
 const LONGUEUR_MIN_SANS_ENTREE = 6; // lecteurs réglés sans suffixe
-const DELAI_ENTREE_MS = 120;
 
 // Caractère produit par chaque touche sur un clavier QWERTY : [normal, Maj].
 const QWERTY: Record<string, [string, string]> = {
@@ -51,6 +57,13 @@ const chiffreDeLaTouche = (code: string) => {
   return m ? m[1] : null;
 };
 
+/** Une touche de chiffre frappée sans Maj a écrit & é " ' ( è ç à : le lecteur est réglé en QWERTY,
+ * le clavier de l'ordinateur en AZERTY. Un lecteur bien réglé en AZERTY frappe les chiffres avec Maj.
+ * Le tiret et le « _ » ne prouvent rien : ils existent dans de vrais codes (« 2024-001 »). */
+const lecteurQwertySurAzerty = (touches: ToucheLue[]) =>
+  touches.some((t) => !t.shift && /^Digit\d$/.test(t.code) && /[&é"'(èçà]/.test(t.key)) &&
+  !touches.some((t) => t.shift && /^\d$/.test(t.key));
+
 /** Écritures possibles d'un code lu touche par touche. */
 export const variantesDepuisTouches = (touches: ToucheLue[]): string[] => {
   const parCaractere = touches.map((t) => t.key).join("");
@@ -58,6 +71,8 @@ export const variantesDepuisTouches = (touches: ToucheLue[]): string[] => {
   const chiffres = touches.map((t) => chiffreDeLaTouche(t.code));
   const toutEnChiffres = chiffres.every((c) => c !== null) ? chiffres.join("") : null;
   const liste = [parCaractere, toutEnChiffres, parPosition].filter((v): v is string => !!v && v.trim().length > 0);
+  // Code avec des lettres : « ABC1234 » devient « QBC&é"' » en AZERTY, on relit les positions.
+  if (lecteurQwertySurAzerty(touches)) liste.unshift(parPosition);
   // Si le code reçu a été déformé par le clavier, l'écriture reconstituée passe devant.
   if (toutEnChiffres && !/^\d+$/.test(parCaractere)) liste.unshift(toutEnChiffres);
   return [...new Set(liste.map((v) => v.trim()))];
@@ -112,7 +127,7 @@ export class DetecteurScan {
   /** Touche imprimable. Renvoie true si elle commence une nouvelle saisie. */
   ajouter(touche: ToucheLue): boolean {
     const derniere = this.touches[this.touches.length - 1];
-    const nouvelle = !derniere || touche.t - derniere.t > SEUIL_MS;
+    const nouvelle = !derniere || touche.t - derniere.t > PAUSE_MAX_MS;
     if (nouvelle) this.touches = [];
     this.touches.push(touche);
     return nouvelle;
@@ -121,8 +136,8 @@ export class DetecteurScan {
   /** Entrée ou Tab reçue : renvoie le scan, ou null si c'était une frappe humaine. */
   terminer(t: number): ScanDetecte | null {
     const derniere = this.touches[this.touches.length - 1];
-    const ok = this.touches.length >= LONGUEUR_MIN && !!derniere && t - derniere.t <= DELAI_ENTREE_MS;
-    const scan = ok ? this.scan() : null;
+    const ok = !!derniere && t - derniere.t <= PAUSE_MAX_MS;
+    const scan = ok ? this.scan(LONGUEUR_MIN) : null;
     this.touches = [];
     return scan;
   }
@@ -130,8 +145,8 @@ export class DetecteurScan {
   /** Plus rien depuis un moment : scan sans Entrée finale, si le code est assez long. */
   terminerParDelai(t: number): ScanDetecte | null {
     const derniere = this.touches[this.touches.length - 1];
-    if (!derniere || t - derniere.t < SEUIL_MS) return null;
-    const scan = this.touches.length >= LONGUEUR_MIN_SANS_ENTREE ? this.scan() : null;
+    if (!derniere || t - derniere.t <= PAUSE_MAX_MS) return null;
+    const scan = this.scan(LONGUEUR_MIN_SANS_ENTREE);
     this.touches = [];
     return scan;
   }
@@ -140,8 +155,17 @@ export class DetecteurScan {
     this.touches = [];
   }
 
-  private scan(): ScanDetecte | null {
+  /** Le code, si les touches sont assez nombreuses et assez rapprochées pour venir d'un lecteur. */
+  private scan(longueurMin: number): ScanDetecte | null {
+    const n = this.touches.length;
+    if (n < longueurMin || (this.touches[n - 1].t - this.touches[0].t) / (n - 1) > MOYENNE_MAX_MS) return null;
     const variantes = variantesDepuisTouches(this.touches);
-    return variantes.length ? { code: variantes[0], variantes } : null;
+    return variantes.length ? { code: variantes[0], variantes, brut: this.touches.map((t) => t.key).join("") } : null;
   }
 }
+
+/** Deux écritures du même code : un UPC-A (12 chiffres) est un EAN-13 qui commence par 0. */
+export const memeCode = (a?: string | null, b?: string | null) => {
+  const cle = (c?: string | null) => (c ?? "").trim().replace(/^0(?=\d{12}$)/, "");
+  return cle(a) !== "" && cle(a) === cle(b);
+};

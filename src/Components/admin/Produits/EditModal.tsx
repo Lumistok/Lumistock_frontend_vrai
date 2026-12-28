@@ -106,6 +106,7 @@ const EditProduct: React.FC = () => {
   const [unites, setUnites] = useState<Unite[]>([]);
   const [availableImages, setAvailableImages] = useState<ApiImage[]>([]);
   const [barcodeMode, setBarcodeMode] = useState(false);
+  const [codeScanne, setCodeScanne] = useState(false);
 
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
@@ -274,11 +275,13 @@ const EditProduct: React.FC = () => {
   };
 
 
-  // Un scan fait n'importe où sur la page remplit le champ code-barre.
+  // Un scan fait n'importe où sur la page remplit le champ code-barre, et l'affiche si l'option
+  // « Lecteur de code-barre » est désactivée (sinon le code finissait dans le nom de l'article).
   useScanCodeBarre((scan) => {
+    setCodeScanne(true);
     form.setFieldsValue({ code_barre: scan.code });
     msg.success(`Code-barre lu : ${scan.code}`);
-  }, barcodeMode);
+  });
 
   const handleGenerateBarcode = async () => {
     try {
@@ -441,13 +444,13 @@ const EditProduct: React.FC = () => {
                     <TextArea rows={4} placeholder="Description détaillée..." />
                   </Form.Item>
 
-                  {/* Champ affiché seulement si « Lecteur de code-barre » est activé dans Paramètres. */}
-                  {barcodeMode && (
-                    <div data-saisie-code-barre>
+                  {/* Champ affiché si « Lecteur de code-barre » est activé dans Paramètres, ou dès qu'un code est scanné. */}
+                  {(barcodeMode || codeScanne) && (
+                    <div data-saisie-code-barre="unique">
                       <Form.Item
                         name="code_barre"
                         label="Code-barre"
-                        rules={[{ required: true, message: "Code-barre requis (mode Lecteur activé)" }]}
+                        rules={[{ required: barcodeMode, message: "Code-barre requis (mode Lecteur activé)" }]}
                         extra="Scannez le code imprimé sur l'emballage. Si l'article n'en a pas, cliquez sur « Générer » puis imprimez l'étiquette (Articles › Codes-barres)."
                       >
                         <Input

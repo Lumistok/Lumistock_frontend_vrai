@@ -11,6 +11,7 @@ export interface ConditionnementAppro {
   facteur: number;
   contenu_nom?: string | null;
   contenu_nombre?: number | null;
+  code_barre?: string | null;
 }
 
 export interface ArticleAppro {
