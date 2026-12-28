@@ -4301,5 +4301,8 @@
   "Volume (% du plus vendu)": "Menge (% des Bestsellers)",
   "Chiffre d'affaires (% du meilleur)": "Umsatz (% des besten)",
   "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "Ihre meistverkauften Produkte (höchstens 10): Menge und Umsatz (100 % = bestes Produkt) sowie Margenquote",
-  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "Das Diagramm erscheint, sobald im Zeitraum 2 Produkte verkauft wurden."
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "Das Diagramm erscheint, sobald im Zeitraum 2 Produkte verkauft wurden.",
+  "Vente déjà enregistrée": "Verkauf bereits erfasst",
+  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "Dieser Warenkorb wurde bereits mit anderem Inhalt erfasst. Prüfen Sie diesen Verkauf in der Liste, bevor Sie es erneut versuchen.",
+  "Cette vente a déjà été enregistrée, puis annulée.": "Dieser Verkauf wurde bereits erfasst und dann storniert."
 }

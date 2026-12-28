@@ -4301,5 +4301,8 @@
   "Volume (% du plus vendu)": "Volumen (% del más vendido)",
   "Chiffre d'affaires (% du meilleur)": "Facturación (% del mejor)",
   "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "Sus productos más vendidos (10 como máximo): volumen y facturación (100 % = el mejor producto) y tasa de margen",
-  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "El gráfico aparece en cuanto se venden 2 productos en el período."
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "El gráfico aparece en cuanto se venden 2 productos en el período.",
+  "Vente déjà enregistrée": "Venta ya registrada",
+  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "Este carrito ya se registró con un contenido diferente. Compruebe esa venta en la lista antes de volver a intentarlo.",
+  "Cette vente a déjà été enregistrée, puis annulée.": "Esta venta ya se registró y después se anuló."
 }

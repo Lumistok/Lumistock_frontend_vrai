@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { getConditioningId } from "../../../approvisonnement/conditioning";
+import { envoyerVente, oublierCleVente } from "./cleVente";
 import { useMontantsVente } from "./reductions";
 import { apiVente, cheminsVente, estCaissier } from "../../venteRole";
 import { symboleDevise } from "../../../../../devise";
@@ -150,15 +151,13 @@ export const ActionsSection: React.FC = () => {
         );
       } else {
         // Création (POST)
-        response = await axios.post(
-          apiVente().creer,
-          payload,
-          {
+        response = await envoyerVente(payload, (corps) =>
+          axios.post(apiVente().creer, corps, {
             headers: {
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
-          },
+          }),
         );
       }
 
@@ -169,6 +168,7 @@ export const ActionsSection: React.FC = () => {
             ? t("admin.deliveries.actions.messages.updateSuccess")
             : t("admin.deliveries.actions.messages.createSuccess"));
         message.success(successText);
+        if (!editDeliveryId) oublierCleVente();
         clearDelivery();
         clearProducts();
         queryClient.invalidateQueries({ queryKey: ["stock-vente"] }); // stock de la vente (CLE_STOCK_VENTE)

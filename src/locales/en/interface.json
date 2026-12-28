@@ -4301,5 +4301,8 @@
   "Volume (% du plus vendu)": "Volume (% of best seller)",
   "Chiffre d'affaires (% du meilleur)": "Revenue (% of the best)",
   "Vos articles les plus vendus (10 au plus) : volume et chiffre d'affaires (100 % = le meilleur article), et taux de marge": "Your best-selling products (up to 10): volume and revenue (100% = the best product), and margin rate",
-  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "The chart appears as soon as 2 products are sold in the period."
+  "Le graphique apparaît dès que 2 articles sont vendus sur la période.": "The chart appears as soon as 2 products are sold in the period.",
+  "Vente déjà enregistrée": "Sale already recorded",
+  "Ce panier a déjà été enregistré avec un contenu différent. Vérifiez cette vente dans la liste avant de recommencer.": "This cart has already been recorded with different contents. Check that sale in the list before trying again.",
+  "Cette vente a déjà été enregistrée, puis annulée.": "This sale was already recorded, then cancelled."
 }
