@@ -32,3 +32,10 @@ if ! grep -E 'm?ResumedActivity' "$sortie/activites.txt" | grep -qE "$app|com.an
   echo "L'application n'est plus à l'écran." >&2
   exit 1
 fi
+
+# La barre d'adresse disparaît quand le site reconnaît la vraie clé de signature (assetlinks.json).
+if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q 'com.android.chrome:id/url_bar'; then
+  echo "Affichage : avec barre d'adresse"
+else
+  echo "Affichage : plein écran"
+fi

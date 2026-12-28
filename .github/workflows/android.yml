@@ -98,36 +98,18 @@ jobs:
         run: |
           tag=$(gh release list --limit 200 --json tagName --jq '[.[].tagName | select(startswith("android-v"))][0]')
           if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.apk' --output ancien.apk; fi
-      - name: Diagnostic 1.0.0 (temporaire)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download android-v1.0.0 --pattern '*.apk' --output v100.apk
-          android/essai.sh v100.apk resultat-100
       - name: Install and open
         run: |
           # La version publiée ne s'installait pas avant Android 8.
           ancien=ancien.apk
           if [ ! -f "$ancien" ] || [ "${{ matrix.api }}" -lt 26 ]; then ancien=; fi
           android/essai.sh apk/*.apk resultat "$ancien"
-      - name: Captures (temporaire)
-        if: always()
-        run: |
-          for f in resultat-100 resultat; do
-            [ -s $f/ecran.png ] || continue
-            python3 -c 'import PIL' 2>/dev/null || pip install -q --break-system-packages pillow
-            python3 -c "from PIL import Image; i=Image.open('$f/ecran.png').convert('RGB'); i.thumbnail((400,900)); i.save('$f.jpg',quality=55)"
-            echo "IMG $f"; base64 -w 200 $f.jpg | sed 's/^/B64 /'
-          done
-          grep -hE "AndroidRuntime|TWA|TrustedWeb|CustomTab|PackageManager.*lumistok" resultat/journal.txt | tail -40 || true
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: essai-${{ matrix.api }}
           path: |
             resultat
-            resultat-100
             emulateur.txt
 
   publication:
