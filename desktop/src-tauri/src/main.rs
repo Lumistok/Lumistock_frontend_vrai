@@ -19,10 +19,19 @@ use tokio::sync::{watch, RwLock};
 
 const REMOTE_PAR_DEFAUT: &str = "https://api.lumistok.com";
 const PORT_LOCAL: u16 = 47307;
-const ATTENTE_BACKEND: Duration = Duration::from_secs(60);
+/// Un ordinateur lent, avec un antivirus qui examine tout, dépasse la minute.
+const ATTENTE_BACKEND: Duration = Duration::from_secs(180);
 
-/// Processus du backend local, arrêté à la fermeture.
-struct Sidecar(Mutex<Option<CommandChild>>);
+/// Arrêts imprévus du backend, en moins d'une minute chacun, avant d'abandonner.
+const RELANCES: u32 = 5;
+
+/// Processus du backend local, arrêté à la fermeture. `arret` : fermeture
+/// demandée, le backend n'est plus relancé.
+#[derive(Default)]
+struct Sidecar {
+    processus: Mutex<Option<CommandChild>>,
+    arret: AtomicBool,
+}
 
 fn main() {
     tracing_subscriber::fmt()
@@ -98,40 +107,10 @@ fn demarrer(
     remote: String,
     session: session::SharedSession,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let base = data_dir.to_string_lossy().replace('\\', "/");
-    let mut cmd = app
-        .shell()
-        .sidecar("lumistok-backend")?
-        .current_dir(&data_dir)
-        .env("LUMISTOK_LOCAL", "1")
-        .env("DATABASE_URL", format!("sqlite:///{base}/lumistok.db"))
-        .env("LUMISTOK_DATA_DIR", data_dir.to_string_lossy().to_string())
-        .env("LUMISTOK_PORT", PORT_LOCAL.to_string())
-        .env("LUMISTOK_PARENT_PID", std::process::id().to_string());
-    for (k, v) in &secrets {
-        cmd = cmd.env(k, v);
-    }
     let cle_locale = secrets.get("SECRET_KEY").cloned().unwrap_or_default();
-    let (mut rx, child) = cmd.spawn()?;
-    app.manage(Sidecar(Mutex::new(Some(child))));
-
-    // Journal du backend ; s'il s'arrête, inutile d'attendre la minute entière.
+    app.manage(Sidecar::default());
     let termine = Arc::new(AtomicBool::new(false));
-    let termine_journal = termine.clone();
-    tauri::async_runtime::spawn(async move {
-        while let Some(ev) = rx.recv().await {
-            match ev {
-                CommandEvent::Stdout(l) => tracing::info!(target: "backend", "{}", String::from_utf8_lossy(&l).trim_end()),
-                CommandEvent::Stderr(l) => tracing::info!(target: "backend", "{}", String::from_utf8_lossy(&l).trim_end()),
-                CommandEvent::Error(e) => tracing::error!(target: "backend", "{e}"),
-                CommandEvent::Terminated(p) => {
-                    tracing::error!(target: "backend", "arrêté (code {:?}, signal {:?})", p.code, p.signal);
-                    termine_journal.store(true, Ordering::SeqCst);
-                }
-                _ => {}
-            }
-        }
-    });
+    tauri::async_runtime::spawn(surveiller_backend(app.clone(), data_dir.clone(), secrets, termine.clone()));
 
     // Passerelle tout de suite : elle fait patienter l'interface jusqu'au backend.
     let (pret_tx, pret_rx) = watch::channel(None);
@@ -179,7 +158,85 @@ fn demarrer(
     Ok(())
 }
 
-/// `GET /sync/health` du backend local répond 200, en 60 s au plus.
+type Evenements = tauri::async_runtime::Receiver<CommandEvent>;
+
+fn lancer_backend(app: &tauri::AppHandle, data_dir: &Path, secrets: &BTreeMap<String, String>) -> Result<Evenements, String> {
+    let base = data_dir.to_string_lossy().replace('\\', "/");
+    let mut cmd = app
+        .shell()
+        .sidecar("lumistok-backend")
+        .map_err(|e| e.to_string())?
+        .current_dir(data_dir)
+        .env("LUMISTOK_LOCAL", "1")
+        .env("DATABASE_URL", format!("sqlite:///{base}/lumistok.db"))
+        .env("LUMISTOK_DATA_DIR", data_dir.to_string_lossy().to_string())
+        .env("LUMISTOK_PORT", PORT_LOCAL.to_string())
+        .env("LUMISTOK_PARENT_PID", std::process::id().to_string());
+    for (k, v) in secrets {
+        cmd = cmd.env(k, v);
+    }
+    let (rx, child) = cmd.spawn().map_err(|e| e.to_string())?;
+    if let Some(s) = app.try_state::<Sidecar>() {
+        if let Ok(mut p) = s.processus.lock() {
+            *p = Some(child);
+        }
+        // Fermeture demandée pendant le lancement.
+        if s.arret.load(Ordering::SeqCst) {
+            arreter_sidecar(app);
+        }
+    }
+    Ok(rx)
+}
+
+/// Lance le backend, écrit son journal, et le relance s'il s'arrête tout seul
+/// (antivirus, mémoire…) : la caisse reprend sans rouvrir Lumistok.
+async fn surveiller_backend(app: tauri::AppHandle, data_dir: PathBuf, secrets: BTreeMap<String, String>, termine: Arc<AtomicBool>) {
+    attendre_port_libre().await;
+    let mut echecs = 0;
+    loop {
+        let debut = std::time::Instant::now();
+        match lancer_backend(&app, &data_dir, &secrets) {
+            Ok(mut rx) => {
+                while let Some(ev) = rx.recv().await {
+                    match ev {
+                        CommandEvent::Stdout(l) | CommandEvent::Stderr(l) => {
+                            tracing::info!(target: "backend", "{}", String::from_utf8_lossy(&l).trim_end())
+                        }
+                        CommandEvent::Error(e) => tracing::error!(target: "backend", "{e}"),
+                        CommandEvent::Terminated(p) => {
+                            tracing::error!(target: "backend", "arrêté (code {:?}, signal {:?})", p.code, p.signal)
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Err(e) => tracing::error!(target: "backend", "non lancé : {e}"),
+        }
+        if app.try_state::<Sidecar>().map_or(true, |s| s.arret.load(Ordering::SeqCst)) {
+            return;
+        }
+        echecs = if debut.elapsed() > Duration::from_secs(60) { 1 } else { echecs + 1 };
+        if echecs >= RELANCES {
+            termine.store(true, Ordering::SeqCst);
+            return;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
+/// Après un arrêt brutal de Lumistok, l'ancien backend met quelques secondes à
+/// s'arrêter de lui-même : le nouveau attend que le port soit libre.
+async fn attendre_port_libre() {
+    for _ in 0..40 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", PORT_LOCAL)).await.is_err() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    tracing::warn!("port {PORT_LOCAL} toujours occupé");
+}
+
+/// `GET /sync/health` du backend local répond 200, en 3 minutes au plus.
 async fn attendre_backend(termine: &AtomicBool) -> bool {
     let client = match reqwest::Client::builder().timeout(Duration::from_secs(2)).build() {
         Ok(c) => c,
@@ -218,7 +275,8 @@ async fn erreur_fatale(app: &tauri::AppHandle, message: String) {
 /// sous Windows on tue l'arbre, ailleurs SIGTERM (relayé par le chargeur).
 fn arreter_sidecar(app: &tauri::AppHandle) {
     let Some(etat) = app.try_state::<Sidecar>() else { return };
-    let Some(child) = etat.0.lock().ok().and_then(|mut g| g.take()) else { return };
+    etat.arret.store(true, Ordering::SeqCst);
+    let Some(child) = etat.processus.lock().ok().and_then(|mut g| g.take()) else { return };
     let pid = child.pid();
     #[cfg(windows)]
     {

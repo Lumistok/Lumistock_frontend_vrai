@@ -14,6 +14,12 @@ const AFFICHAGE: Record<EtatSync, { statut: BadgeProps["status"]; cle: string }>
   syncing: { statut: "processing", cle: "desktop.syncing" },
   error: { statut: "error", cle: "desktop.error" },
   local: { statut: "warning", cle: "desktop.local" },
+  session: { statut: "warning", cle: "desktop.session" },
+};
+
+const MOTIFS: Record<string, string> = {
+  droits_insuffisants: "desktop.refusedRights",
+  periode_cloturee: "desktop.refusedPeriod",
 };
 
 const CLASSE =
@@ -22,8 +28,10 @@ const CLASSE =
 const EtatSynchro = () => {
   const { t } = useTranslation();
   const { sync, ouvrir } = useSynchro();
-  const affichage = sync && AFFICHAGE[sync.state];
-  if (!affichage) return null;
+  if (!sync || !AFFICHAGE[sync.state]) return null;
+  const refusees = sync.refused ?? 0;
+  const affichage: (typeof AFFICHAGE)[EtatSync] =
+    refusees > 0 && sync.state === "online" ? { statut: "warning", cle: "desktop.refused" } : AFFICHAGE[sync.state];
 
   const pastille = <Badge status={affichage.statut} text={t(affichage.cle)} />;
   if (sync.state === "local") {
@@ -47,6 +55,12 @@ const EtatSynchro = () => {
         <div>
           <div>{derniere}</div>
           <div>{t("desktop.pending", { count: sync.pending ?? 0 })}</div>
+          {sync.state === "session" && <div>{t("desktop.sessionText")}</div>}
+          {refusees > 0 && (
+            <div>
+              {t("desktop.refusedText", { count: refusees })} {t(MOTIFS[sync.refused_reason ?? ""] ?? "desktop.refusedOther")}
+            </div>
+          )}
         </div>
       }
       placement="bottom"
