@@ -112,7 +112,7 @@ test("complément payé par Orange Money, puis retour", async ({ page, request }
 test("fiche des dettes : choix du mode", async ({ page }, i) => {
   await connecter(page, i);
   await page.goto(`${A}/customers`); await page.waitForLoadState("networkidle");
-  await page.getByText(/^Dettes Clients$|^ديون العملاء$/).first().click();
+  await page.locator(".ant-tabs-tab:visible").nth(2).click();
   await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
   await photo(page, i, "dettes-liste");
   await page.locator(".ant-table-row:visible button.ant-btn-primary").first().click();
