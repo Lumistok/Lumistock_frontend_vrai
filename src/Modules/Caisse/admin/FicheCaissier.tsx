@@ -15,9 +15,10 @@ import { Ecart, ResumeSessionCaisse } from "../MaCaisse";
 import MesStatistiques from "../MesStatistiques";
 import { estGerantConnecte } from "../../../espaceRole";
 import { DetailSession } from "./CaissesAdmin";
+import { localeIntl } from "../../../i18n";
 
 const date = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
+  iso ? new Date(iso).toLocaleDateString(localeIntl(), { day: "numeric", month: "long", year: "numeric" }) : "—";
 
 function Info({ libelle, valeur }: { libelle: string; valeur: React.ReactNode }) {
   return (

@@ -29,7 +29,8 @@
       "livreur": "仓库管理员",
       "staff": "员工",
       "caissier": "收银员"
-    }
+    },
+    "error": "错误"
   },
   "login": {
     "title": "登录",
@@ -906,7 +907,8 @@
           "loadError": "无法加载回收站。",
           "restoreSuccess": "商品已成功恢复",
           "restoreError": "恢复失败。"
-        }
+        },
+        "close": "关闭"
       },
       "quantity_instore": "库存数量",
       "reports": {
@@ -1010,7 +1012,8 @@
           "loadError": "无法加载回收站。",
           "restoreSuccess": "进货记录已成功恢复",
           "restoreError": "恢复失败。"
-        }
+        },
+        "close": "关闭"
       }
     },
     "ia": {

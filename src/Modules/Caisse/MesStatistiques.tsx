@@ -11,6 +11,7 @@ import { Barre, Carte, MessageVide, Segment, Squelette } from "../../Components/
 import { COULEURS, formatCompact, formatNombre, montantEnParties } from "../../Components/dashboard/theme";
 import type { Periode } from "./api";
 import { api, argent, devise } from "./api";
+import { localeIntl } from "../../i18n";
 
 const PERIODES: { valeur: Periode; libelle: string; comparaison: string; titre: string }[] = [
   { valeur: "jour", libelle: "Aujourd'hui", comparaison: "vs hier", titre: "aujourd'hui" },
@@ -56,7 +57,7 @@ export default function MesStatistiques({ caissierId }: { caissierId?: string } 
   });
   const annees = data?.annees?.length ? data.annees : [new Date().getFullYear()];
   const k = data?.kpis;
-  const debut = data ? new Date(data.periode.debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
+  const debut = data ? new Date(data.periode.debut).toLocaleDateString(localeIntl(), { day: "numeric", month: "long" }) : "";
 
   return (
     <>

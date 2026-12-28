@@ -29,7 +29,8 @@
       "livreur": "Magasinier",
       "staff": "Personnel",
       "caissier": "Caissier"
-    }
+    },
+    "error": "Erreur"
   },
   "login": {
     "title": "Se connecter",
@@ -824,7 +825,9 @@
         "title": "Vente",
         "selectedCount": "{{count}} articles sélectionnés",
         "allProducts": "Tous les articles",
-        "noSelectedProducts": "Aucun article sélectionné"
+        "noSelectedProducts": "Aucun article sélectionné",
+        "sessionExpired": "Session expirée, reconnectez-vous.",
+        "fetchingCategoriesError": "Les articles n'ont pas pu être chargés. Vérifiez votre connexion, puis réessayez."
       },
       "stats": {
         "title": "Ventes",
@@ -884,7 +887,8 @@
         }
       },
       "detail": {
-        "orderedProducts": "Articles Commandés"
+        "orderedProducts": "Articles Commandés",
+        "errorTitle": "Erreur de chargement"
       },
       "table": {
         "payment": "Paiement",
@@ -1434,7 +1438,8 @@
           "loadError": "Impossible de charger la corbeille.",
           "restoreSuccess": "Article restauré avec succès",
           "restoreError": "Échec de la restauration."
-        }
+        },
+        "close": "Fermer"
       }
     },
     "supplies": {
@@ -1532,7 +1537,8 @@
           "loadError": "Impossible de charger la corbeille.",
           "restoreSuccess": "Approvisionnement restauré avec succès",
           "restoreError": "Échec de la restauration."
-        }
+        },
+        "close": "Fermer"
       }
     },
     "dashboard": {
@@ -1685,7 +1691,8 @@
         "addToCash": "Verser au Cash",
         "sendMessage": "Envoyer un message",
         "clientDetails": "Détails du Client",
-        "delete": "Supprimer"
+        "delete": "Supprimer",
+        "action": "Actions"
       },
       "details": {
         "title": "Détails du Client",

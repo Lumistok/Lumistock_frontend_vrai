@@ -95,7 +95,7 @@ export const TuileKpi: React.FC<Tuile & { comparaison: string }> = ({ titre, val
 );
 
 export const Indicateurs: React.FC<{ data: VueMagasin }> = ({ data }) => {
-  const { t } = useTextes();
+  const { t, locale } = useTextes();
   const { kpis, magasin, periode } = data;
   const m = (n: number) => formatMontant(n, magasin.devise);
   // Grand chiffre sans couper la devise : « 4 360 000 » puis « FCFA » en petit.
@@ -117,7 +117,7 @@ export const Indicateurs: React.FC<{ data: VueMagasin }> = ({ data }) => {
     { titre: t.ventes, valeur: formatNombre(kpis.ventes.valeur), icone: <ShoppingBag size={17} />,
       evolution: kpis.ventes.variation, detail: t.ventesDetail(kpis.ventes.articles, m(kpis.ventes.panier_moyen)) },
     { titre: t.marge, valeur: gros(kpis.marge.valeur), icone: <PiggyBank size={17} />,
-      evolution: kpis.marge.variation, detail: kpis.marge.taux !== null ? t.margeDetail(`${kpis.marge.taux.toLocaleString("fr-FR")} %`) : "—" },
+      evolution: kpis.marge.variation, detail: kpis.marge.taux !== null ? t.margeDetail(`${kpis.marge.taux.toLocaleString(locale)} %`) : "—" },
     { titre: t.resultat, valeur: gros(kpis.resultat.valeur), icone: <Receipt size={17} />,
       evolution: kpis.resultat.variation, detail: t.resultatDetail(m(kpis.resultat.charges)), negatif: kpis.resultat.valeur < 0 },
     { titre: t.creances, valeur: gros(kpis.creances.valeur), icone: <HandCoins size={17} />,
