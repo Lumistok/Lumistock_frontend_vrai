@@ -51,7 +51,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "sortie/Lumistok_${VERSION:-essai}.apk"
           outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$outils/zipalign" -c -v 4 sortie/*.apk | tail -1
-          "$outils/apksigner" verify --verbose --print-certs sortie/*.apk | tee signature.txt
+          "$outils/apksigner" verify --min-sdk-version 23 --verbose --print-certs sortie/*.apk | tee signature.txt
           for v in v1 v2 v3; do grep -q "Verified using $v scheme.*: true" signature.txt; done
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             empreinte=$(sed -n 's/.*SHA-256 digest: //p' signature.txt | head -1 | tr a-f A-F | sed 's/../&:/g; s/:$//')
