@@ -10,8 +10,8 @@ const photo = async (page: Page, i: TestInfo, nom: string, entiere = false) => {
 const connecter = async (page: Page, i: TestInfo, qui = "admin") => {
   await page.addInitScript((l) => { if (!localStorage.getItem("app-language")) localStorage.setItem("app-language", l); }, langue(i));
   await page.goto("/login");
-  await page.locator("input[type=email]").fill(`${qui}@test.local`);
-  await page.locator("input[type=password]").fill(MDP);
+  await page.locator("input[autocomplete=username]").fill(`${qui}@test.local`);
+  await page.locator("input[autocomplete=current-password]").fill(MDP);
   await page.locator("button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   await page.waitForLoadState("networkidle");

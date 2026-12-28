@@ -4,8 +4,9 @@ name: Essai navigateur
 on:
   push:
     branches: [essai/navigateur]
+# Écriture : seulement pour ranger les images dans la branche essai/navigateur-photos.
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: essai-navigateur
   cancel-in-progress: true
@@ -63,6 +64,12 @@ jobs:
           nohup pnpm exec vite preview --host 127.0.0.1 --port 5173 > vite.log 2>&1 &
           sleep 3
       - run: pnpm exec playwright test -c essai/playwright.config.ts
-      - uses: actions/upload-artifact@v7
+      - name: Ranger les images dans une branche à part
         if: always()
-        with: { name: photos, path: essai-sortie, retention-days: 3 }
+        env: { JETON: "${{ github.token }}" }
+        run: |
+          mkdir -p essai-sortie/photos; n=0
+          find essai-sortie/resultats -name '*.png' | while read -r f; do n=$((n+1)); cp "$f" "essai-sortie/photos/echec-$(basename "$(dirname "$f")").png"; done
+          cd essai-sortie/photos; git init -q -b photos; git add -A
+          git -c user.name=essai -c user.email=essai@test.local commit -qm "Images de l'essai (données fictives)" --allow-empty
+          git push -qf "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" photos:refs/heads/essai/navigateur-photos
