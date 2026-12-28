@@ -16,7 +16,7 @@ adb shell dumpsys package "$app" | grep -E 'versionName|versionCode'
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' || true
 
 adb logcat -c || true
-adb shell am start -W -n "$app/com.google.androidbrowserhelper.trusted.LauncherActivity"
+adb shell am start -n "$app/com.google.androidbrowserhelper.trusted.LauncherActivity"
 sleep 25
 adb exec-out screencap -p > "$sortie/ecran.png"
 adb logcat -d > "$sortie/journal.txt"
