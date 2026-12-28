@@ -30,21 +30,19 @@ jobs:
         if: github.event_name == 'push'
         env:
           CLE: ${{ secrets.ANDROID_KEYSTORE }}
-          MOT_DE_PASSE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           echo "$CLE" | base64 -d > "$RUNNER_TEMP/lumistok.keystore"
-          echo "KEYSTORE_PASSWORD=$MOT_DE_PASSE" >> "$GITHUB_ENV"
           echo "VERSION=${GITHUB_REF_NAME#android-v}" >> "$GITHUB_ENV"
       - name: Throwaway key (pull requests)
         if: github.event_name != 'push'
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/lumistok.keystore" -alias lumistok -keyalg RSA -keysize 2048 \
             -validity 30 -storepass provisoire -keypass provisoire -dname CN=Essai
-          echo "KEYSTORE_PASSWORD=provisoire" >> "$GITHUB_ENV"
       - run: gradle --no-daemon assembleRelease lintRelease
         working-directory: android
         env:
           KEYSTORE: ${{ runner.temp }}/lumistok.keystore
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASSWORD || 'provisoire' }}
       - name: Check the signature
         run: |
           mkdir -p sortie
