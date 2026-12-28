@@ -12,6 +12,9 @@ adb uninstall "$app" >/dev/null 2>&1 || true
 adb install -r "$apk"
 adb shell dumpsys package "$app" | grep -E 'versionName|versionCode'
 
+# Chrome n'a jamais été ouvert sur l'émulateur : on saute son écran de bienvenue.
+adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' || true
+
 adb logcat -c || true
 adb shell am start -W -n "$app/com.google.androidbrowserhelper.trusted.LauncherActivity"
 sleep 25
@@ -23,5 +26,9 @@ grep -E 'ResumedActivity|mFocusedApp' "$sortie/activites.txt" | head -5
 if grep -A3 'FATAL EXCEPTION' "$sortie/journal.txt" | grep -q "$app"; then
   echo "L'application s'est arrêtée." >&2
   grep -A25 'FATAL EXCEPTION' "$sortie/journal.txt" >&2
+  exit 1
+fi
+if ! grep -E 'm?ResumedActivity' "$sortie/activites.txt" | grep -qE "$app|com.android.chrome"; then
+  echo "L'application n'est plus à l'écran." >&2
   exit 1
 fi

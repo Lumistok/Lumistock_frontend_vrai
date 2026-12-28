@@ -116,7 +116,8 @@ jobs:
         run: |
           for f in resultat-100 resultat; do
             [ -s $f/ecran.png ] || continue
-            convert $f/ecran.png -resize 360x -quality 50 $f.jpg || ffmpeg -loglevel error -i $f/ecran.png -vf scale=360:-1 $f.jpg
+            python3 -c 'import PIL' 2>/dev/null || pip install -q --break-system-packages pillow
+            python3 -c "from PIL import Image; i=Image.open('$f/ecran.png').convert('RGB'); i.thumbnail((400,900)); i.save('$f.jpg',quality=55)"
             echo "IMG $f"; base64 -w 200 $f.jpg | sed 's/^/B64 /'
           done
           grep -hE "AndroidRuntime|TWA|TrustedWeb|CustomTab|PackageManager.*lumistok" resultat/journal.txt | tail -40 || true
