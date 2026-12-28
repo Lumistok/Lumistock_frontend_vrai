@@ -96,6 +96,13 @@ jobs:
         run: |
           tag=$(gh release list --limit 200 --json tagName --jq '[.[].tagName | select(startswith("android-v"))][0]')
           if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.apk' --output ancien.apk; fi
+      - name: Diagnostic 1.0.0 (temporaire)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download android-v1.0.0 --pattern '*.apk' --output v100.apk
+          android/essai.sh v100.apk resultat-100
       - name: Install and open
         run: |
           # La version publiée ne s'installait pas avant Android 8.
@@ -108,6 +115,7 @@ jobs:
           name: essai-${{ matrix.api }}
           path: |
             resultat
+            resultat-100
             emulateur.txt
 
   publication:
