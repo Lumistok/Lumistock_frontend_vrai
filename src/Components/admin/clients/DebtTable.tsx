@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import BoutonsReleveDettes from "../../Client/BoutonsReleveDettes";
-import { Table, Tag, Button, Drawer, Divider, InputNumber, Form, Spin, App } from "antd";
+import { Table, Tag, Button, Drawer, Divider, InputNumber, Form, Select, Spin, App } from "antd";
 import { EyeOutlined, WalletOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
@@ -8,6 +8,7 @@ import { getUrlServer } from '../../../configServer';
 import type { ColumnsType } from 'antd/es/table';
 import logo1 from '@/assets/no_data.png';
 import { symboleDevise } from "../../../devise";
+import { MODES_REGLEMENT } from "../../../services/ventes";
 import AvatarWithPopover from "../../super-admin/users.tsx/components/AvatarWithPopover";
 import { NumeroAvecDrapeau } from "../livaision/livraisonfinal/TelephoneInternational";
 
@@ -65,6 +66,8 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
   const [debtDetails, setDebtDetails] = useState<DebtDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [partialPayments, setPartialPayments] = useState<Record<string, number>>({});
+  // Moyen par lequel l'argent est reçu, par vente (espèces par défaut).
+  const [methodes, setMethodes] = useState<Record<string, string>>({});
 
   const fetchDebtDetails = async (client_id: string) => {
     setLoadingDetails(true);
@@ -93,7 +96,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
     try {
       const token = localStorage.getItem('access_token');
       await axios.post(`${getUrlServer()}/livraisons/ajouter-paiement/${livraison_id}`,
-        { montant },
+        { montant, methode: methodes[livraison_id] || 'cash' },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       message.success(t('admin.customers.debt.messages.paymentSuccess'));
@@ -247,6 +250,7 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
           setIsModalVisible(false);
           setDebtDetails(null);
           setPartialPayments({});
+          setMethodes({});
         }}
         width={700}
       >
@@ -361,6 +365,16 @@ const DebtTable: React.FC<DebtTableProps> = ({ data, refreshData }) => {
                         placeholder={t('admin.customers.debt.modal.amountToPay')}
                         value={partialPayments[liv.livraison_id]}
                         onChange={(val) => setPartialPayments({ ...partialPayments, [liv.livraison_id]: val as number })}
+                      />
+                    </Form.Item>
+
+                    <Form.Item className="m-0">
+                      <Select
+                        aria-label="Argent reçu par"
+                        style={{ width: 150 }}
+                        value={methodes[liv.livraison_id] || 'cash'}
+                        onChange={(val) => setMethodes({ ...methodes, [liv.livraison_id]: val })}
+                        options={MODES_REGLEMENT.map(({ value }) => ({ value, label: t(`admin.deliveries.payment.methods.${value}`) }))}
                       />
                     </Form.Item>
 
