@@ -61,7 +61,7 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
 
   return (
     <div
-      className={isModalStyle ? "" : `p-4 mb-4 rounded-xl border border-purple-100 animate-in fade-in zoom-in-95 duration-200`}
+      className={isModalStyle ? "@container" : `@container p-4 mb-4 rounded-xl border border-purple-100 animate-in fade-in zoom-in-95 duration-200`}
       style={isModalStyle ? {} : { backgroundColor: `${appColor}08` }}
     >
       {!isModalStyle && (
@@ -78,7 +78,9 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
         initialValues={{ pays: nomPays(paysParDefaut()) }}
         component={false}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0">
+        {/* Deux colonnes selon la largeur de la carte, pas de l'écran : elle s'ouvre souvent
+            dans une demi-colonne, où le téléphone débordait. */}
+        <div className="grid grid-cols-1 @min-[560px]:grid-cols-2 gap-x-4 gap-y-0">
           <Form.Item
             name="nom"
             label={<span className="font-semibold text-gray-700 text-xs">Nom du fournisseur <span className="text-red-500">*</span></span>}
@@ -100,7 +102,11 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
               size="middle"
               options={LISTE_PAYS.map((p) => ({
                 value: p.nom,
-                label: <span className="flex items-center gap-2"><Drapeau code={p.code} /> {p.nom}</span>,
+                label: (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Drapeau code={p.code} /> <span className="truncate">{p.nom}</span>
+                  </span>
+                ),
                 code: p.code,
                 recherche: `${p.nom} ${p.code}`.toLowerCase(),
               }))}
@@ -143,13 +149,13 @@ const InlineSupplierForm: React.FC<InlineSupplierFormProps> = ({
             rules={[
               { type: 'email', message: 'Email invalide' }
             ]}
-            className="!mb-3 md:col-span-2"
+            className="!mb-3 @min-[560px]:col-span-2"
           >
             <Input placeholder="contact@entreprise.com" size="middle" />
           </Form.Item>
         </div>
 
-        <div className="flex justify-end gap-2 mt-2">
+        <div className="flex flex-wrap justify-end gap-2 mt-2">
           <Button
             size="middle"
             className="!bg-gray-200 !text-gray-600 !border-none font-semibold hover:!bg-gray-300"

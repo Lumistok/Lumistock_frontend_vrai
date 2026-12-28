@@ -4,8 +4,12 @@ export const getUrlServer = () => {
     return import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, '') || 'http://localhost:3006';
 };
 
-/** Adresse du site grand public de Lumistok (projet séparé ../site). */
-export const URL_SITE = (import.meta.env.VITE_SITE_URL || 'http://localhost:5180').replace(/\/$/, '');
+/** Adresse du site grand public. L'adresse locale ne sert qu'au développement :
+ *  une version publiée sans VITE_SITE_URL doit quand même mener au vrai site. */
+export const adresseSite = (reglage: string | undefined, developpement: boolean) =>
+    (reglage || (developpement ? 'http://localhost:5180' : 'https://lumistok.com')).replace(/\/$/, '');
+
+export const URL_SITE = adresseSite(import.meta.env.VITE_SITE_URL, import.meta.env.DEV);
 
 /** Pages qui appartiennent au site public (anciens liens, favoris). */
 export const CHEMINS_SITE = [

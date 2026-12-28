@@ -1,6 +1,7 @@
 // Fonctions et constantes partagées par les onglets de la page Paramètres.
 import { formatPhoneNumberIntl } from "react-phone-number-input";
 import dayjs from "dayjs";
+import { localeIntl } from "../../../i18n";
 
 export const APP_COLOR = "#3b1558";
 
@@ -23,7 +24,7 @@ export const formatDate = (value?: string | { $date?: string }) => {
   if (!raw) return "";
   const date = dayjs(raw);
   return date.isValid()
-    ? date.toDate().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
+    ? date.toDate().toLocaleDateString(localeIntl(), { day: "numeric", month: "long", year: "numeric" })
     : "";
 };
 

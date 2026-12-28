@@ -15,7 +15,56 @@ pub struct RemoteSession {
     pub refresh_token: String,
 }
 
-/// Session partagée entre la passerelle et la synchronisation.
+/// Rôles que `/sync/*` accepte (ROLES_SYNC de l'api). Le caissier n'en fait
+/// pas partie : sa connexion ne remplace jamais la session de synchronisation.
+const ROLES_SYNC: &[&str] = &["admin", "manager", "gerant", "livreur"];
+
+/// Champ du contenu d'un jeton (`sub`, `role`). La signature n'est pas
+/// vérifiée ici : c'est le travail du backend qui reçoit le jeton.
+pub fn champ_jeton(jeton: &str, champ: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(&base64url(jeton.split('.').nth(1)?)?).ok()?;
+    v.get(champ).and_then(|x| x.as_str()).map(str::to_string)
+}
+
+fn base64url(texte: &str) -> Option<Vec<u8>> {
+    let (mut sortie, mut tampon, mut bits) = (Vec::with_capacity(texte.len()), 0u32, 0u32);
+    for c in texte.trim_end_matches('=').bytes() {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'-' => 62,
+            b'_' => 63,
+            _ => return None,
+        };
+        tampon = (tampon << 6 | v as u32) & 0xFFFF;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            sortie.push((tampon >> bits) as u8);
+        }
+    }
+    Some(sortie)
+}
+
+impl RemoteSession {
+    /// Identifiant de l'utilisateur connecté.
+    pub fn utilisateur(&self) -> Option<String> {
+        champ_jeton(&self.access_token, "sub")
+    }
+
+    /// Gérant : ne reçoit pas les données réservées aux responsables.
+    pub fn restreinte(&self) -> bool {
+        champ_jeton(&self.access_token, "role").is_some_and(|r| matches!(r.as_str(), "gerant" | "livreur"))
+    }
+
+    /// Cette session peut-elle synchroniser le magasin ? (rôle inconnu : oui)
+    pub fn synchronise(&self) -> bool {
+        champ_jeton(&self.access_token, "role").map_or(true, |r| ROLES_SYNC.contains(&r.as_str()))
+    }
+}
+
+/// Session de synchronisation, partagée entre la passerelle et le moteur.
 pub type SharedSession = Arc<RwLock<Option<RemoteSession>>>;
 
 const FICHIER: &str = "session.json";
@@ -26,6 +75,11 @@ fn chemin(data_dir: &Path) -> PathBuf {
 
 /// Session enregistrée, s'il y en a une.
 pub fn load(data_dir: &Path) -> Option<RemoteSession> {
+    // Les versions 1.1.0 et antérieures pouvaient garder ici celle d'un caissier.
+    lire(data_dir).filter(RemoteSession::synchronise)
+}
+
+fn lire(data_dir: &Path) -> Option<RemoteSession> {
     #[cfg(all(windows, feature = "keyring"))]
     if let Some(s) = coffre::load() {
         return Some(s);
@@ -107,18 +161,29 @@ pub async fn refresh(remote: &str, s: &mut RemoteSession) -> Result<(), String> 
     Ok(())
 }
 
+/// Le serveur a refusé le jeton de rafraîchissement : il faut se reconnecter.
+pub fn refusee(erreur: &str) -> bool {
+    erreur.starts_with("refresh refusé (401") || erreur.starts_with("refresh refusé (422")
+}
+
 /// Rafraîchit la session partagée, l'enregistre et renvoie le nouveau jeton
-/// d'accès. Si le refresh est refusé (401/422), la session est oubliée :
-/// il faudra se reconnecter en ligne.
+/// d'accès. `refuse` est le jeton que le serveur vient de refuser : si une
+/// autre tâche l'a déjà remplacé, son successeur est renvoyé tel quel. Si le
+/// refresh est refusé (401/422), la session est oubliée : il faudra se
+/// reconnecter en ligne.
 pub async fn refresh_shared(
     remote: &str,
     data_dir: &Path,
     shared: &SharedSession,
+    refuse: &str,
 ) -> Result<String, String> {
     let mut garde = shared.write().await;
     let Some(mut s) = garde.clone() else {
         return Err("aucune session distante".into());
     };
+    if s.access_token != refuse {
+        return Ok(s.access_token);
+    }
     match refresh(remote, &mut s).await {
         Ok(()) => {
             if let Err(e) = save(data_dir, &s) {
@@ -129,7 +194,7 @@ pub async fn refresh_shared(
             Ok(jeton)
         }
         Err(e) => {
-            if e.starts_with("refresh refusé (401") || e.starts_with("refresh refusé (422") {
+            if refusee(&e) {
                 *garde = None;
                 clear(data_dir);
             }
@@ -167,5 +232,21 @@ mod coffre {
                 let _ = e.delete_credential();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn role_et_utilisateur_du_jeton() {
+        // {"sub":"abc","role":"caissier","nom":"é?>"}
+        let jeton = "e30.eyJzdWIiOiJhYmMiLCJyb2xlIjoiY2Fpc3NpZXIiLCJub20iOiLDqT8-In0.x";
+        let s = RemoteSession { access_token: jeton.into(), refresh_token: String::new() };
+        assert_eq!(s.utilisateur().as_deref(), Some("abc"));
+        assert!(!s.synchronise());
+        assert_eq!(champ_jeton(jeton, "nom").as_deref(), Some("é?>"));
+        assert_eq!(champ_jeton("abc", "sub"), None);
     }
 }

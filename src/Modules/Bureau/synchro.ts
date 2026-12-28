@@ -6,13 +6,19 @@ import { getUrlServer } from "../../configServer";
 
 export const BUREAU = Boolean(import.meta.env.VITE_DESKTOP);
 
-/** « local » : l'ordinateur n'est pas encore relié à un compte en ligne. */
-export type EtatSync = "online" | "offline" | "syncing" | "error" | "local";
+/**
+ * « local » : l'ordinateur n'est pas encore relié à un compte en ligne.
+ * « session » : la connexion en ligne a expiré, rien ne part avant qu'un responsable se reconnecte.
+ */
+export type EtatSync = "online" | "offline" | "syncing" | "error" | "local" | "session";
 
 interface Synchronisation {
   state: EtatSync;
   last_sync?: string | null;
   pending?: number;
+  /** Opérations que le serveur refuse, gardées sur l'ordinateur, et le motif de la dernière. */
+  refused?: number;
+  refused_reason?: string | null;
 }
 
 export interface CompteLocal {

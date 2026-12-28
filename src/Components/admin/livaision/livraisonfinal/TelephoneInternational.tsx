@@ -139,7 +139,8 @@ const TelephoneInternational: React.FC<TelephoneInternationalProps> = ({
         affichage: (
           <span className="flex items-center gap-1.5 font-semibold text-slate-700">
             <Drapeau code={p.code} />
-            {p.code} +{p.indicatif}
+            <span className="@max-[300px]/telephone:hidden">{p.code}</span>
+            <span dir="ltr">+{p.indicatif}</span>
           </span>
         ),
       })),
@@ -157,8 +158,10 @@ const TelephoneInternational: React.FC<TelephoneInternationalProps> = ({
         },
       }}
     >
-      <div>
-        <div className="flex">
+      {/* Largeur suivie par conteneur : dans un champ étroit (carte à côté d'une autre),
+          l'indicatif perd les initiales du pays ; très étroit, le numéro passe dessous. */}
+      <div className="@container/telephone min-w-0">
+        <div className="flex min-w-0 @max-[260px]/telephone:flex-col @max-[260px]/telephone:gap-2">
           <Select
             value={pays}
             onChange={(code: CountryCode) => onChange(code, limiterTelephone(code, chiffres))}
@@ -172,8 +175,7 @@ const TelephoneInternational: React.FC<TelephoneInternationalProps> = ({
             }
             popupMatchSelectWidth={300}
             disabled={disabled}
-            className="shrink-0 [&_.ant-select-selector]:!rounded-r-none"
-            style={{ width: 140 }}
+            className="!w-[140px] shrink-0 @max-[300px]/telephone:!w-[108px] @max-[260px]/telephone:!w-full @min-[260px]/telephone:[&_.ant-select-selector]:!rounded-e-none"
             size="large"
             aria-label="Pays"
           />
@@ -185,7 +187,7 @@ const TelephoneInternational: React.FC<TelephoneInternationalProps> = ({
               getExampleNumber(pays, exemples)?.nationalNumber || "Numéro"
             }
             disabled={disabled}
-            className="!-ml-px !rounded-l-none"
+            className="!min-w-0 @min-[260px]/telephone:!-ms-px @min-[260px]/telephone:!rounded-s-none"
             size="large"
             status={chiffres.length > 0 && !valide ? "error" : undefined}
             suffix={

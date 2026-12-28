@@ -7,9 +7,20 @@
 //! - Cursors live in `sync.json` in the data dir.
 //! - `_sync_base(table, id, column, value)` keeps the last synced value of each
 //!   counter column, sent as `base` so the server merges counters by delta.
-//! - `_sync_rows(table, id, updated_at)` remembers the `updated_at` of the last
-//!   version received from the server for each row. A row whose `updated_at`
-//!   differs from it (and is newer than `last_push`) has unsent local changes.
+//! - `_sync_rows(table, id, updated_at, ligne)` remembers the last version received
+//!   from the server for each row. A row whose `updated_at` differs from it has
+//!   unsent local changes, whatever the computer's clock says. The old values of the
+//!   columns it changed are sent as `avant`: the server then keeps a price changed
+//!   online in the meantime.
+//! - `_sync_envoi` holds the batch being sent, with its `push_id`. When the answer
+//!   is lost, the same batch is sent again under the same id and the server does
+//!   not count it twice.
+//! - `_sync_refus` holds the rows the server refused: they stay pending and are
+//!   tried again later, or as soon as somebody else signs in.
+//! - `_sync_comptes` holds the version of each password. The server never sends
+//!   passwords: one is recorded here when its owner signs in online, and forgotten
+//!   when its version changes.
+//! - `_sync_images` holds the pictures already sent.
 //!
 //! A computer used before any online sign-in has a local store ("non relié", see
 //! `/local/*` in the backend). Nothing is synced then; the first online sign-in
@@ -21,7 +32,7 @@
 //! storage form of SQLAlchemy on SQLite (JSON columns as JSON text, booleans as
 //! 0/1, datetimes as naive UTC `YYYY-MM-DD HH:MM:SS.ffffff`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -39,6 +50,13 @@ use crate::session::RemoteSession;
 const DB_FILE: &str = "lumistok.db";
 const STATE_FILE: &str = "sync.json";
 const PUSH_BATCH: usize = 200;
+/// Size of a batch, in bytes of JSON: a slow connection must get through one.
+const PUSH_BYTES: usize = 600_000;
+/// Seconds before a refused row is sent again.
+const REFUS_DELAI: i64 = 600;
+/// Version of what `sync.json` means. Version 2 pulls everything once more:
+/// earlier versions could skip rows changed online.
+const STATE_VERSION: u32 = 2;
 const PULL_LIMIT: usize = 500;
 const ONLINE_INTERVAL: Duration = Duration::from_secs(30);
 const OFFLINE_INTERVAL: Duration = Duration::from_secs(10);
@@ -80,6 +98,8 @@ struct TableSpec {
     direction: String,
     #[serde(default)]
     counters: Vec<String>,
+    #[serde(default)]
+    merge_lists: Vec<String>,
 }
 
 fn default_direction() -> String {
@@ -109,11 +129,18 @@ struct PullResp {
     next: Option<Value>,
     #[serde(default)]
     server_time: Option<String>,
+    /// The account does not receive the tables reserved for managers.
+    #[serde(default)]
+    restreint: bool,
 }
 
 #[derive(Deserialize)]
 struct TableRow {
     table: String,
+    /// Id that was pushed; the server may answer with another row (same stock
+    /// created on both sides).
+    #[serde(default)]
+    id: Option<String>,
     row: Value,
     /// Hard delete sent by `/sync/pull`: remove the row locally, never upsert it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -125,7 +152,17 @@ struct PushResp {
     #[serde(default)]
     applied: Vec<TableRow>,
     #[serde(default)]
-    rejected: Vec<Value>,
+    rejected: Vec<Refus>,
+}
+
+#[derive(Deserialize)]
+struct Refus {
+    #[serde(default)]
+    table: Option<String>,
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    reason: String,
 }
 
 /// Contents of `sync.json`. Unknown keys are kept as they are.
@@ -133,8 +170,12 @@ struct PushResp {
 struct SyncState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_pull: Option<String>,
+    /// Cursor of the accounts that receive only part of the tables. `last_pull` does
+    /// not move with them, so that a manager still receives the rest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    last_push: Option<String>,
+    last_pull_restreint: Option<String>,
+    #[serde(default)]
+    version: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     magasin_id: Option<String>,
     #[serde(flatten)]
@@ -146,6 +187,9 @@ struct StatusEvent {
     state: &'static str,
     last_sync: Option<String>,
     pending: u64,
+    /// Rows the server refused, and why (`droits_insuffisants`, `periode_cloturee`…).
+    refused: u64,
+    refused_reason: Option<String>,
 }
 
 impl SyncHandle {
@@ -162,7 +206,8 @@ impl SyncHandle {
             .connect_timeout(Duration::from_secs(10))
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
-        let last_sync = load_state(&data_dir).last_pull;
+        let state = load_state(&data_dir);
+        let last_sync = state.last_pull.max(state.last_pull_restreint);
         let inner = Arc::new(Inner {
             app,
             data_dir,
@@ -195,6 +240,43 @@ impl SyncHandle {
             self.inner.emit("error").await;
         }
         res
+    }
+
+    /// Runs a cycle now and waits for its end.
+    pub async fn sync_now(&self) -> Result<(), String> {
+        self.inner.cycle(false).await
+    }
+
+    /// Records the password that `user_id` just used online, so that it also opens a
+    /// session without internet. `version` comes from `/sync/compte`.
+    pub async fn record_password(&self, user_id: &str, password: &str, version: &str) -> Result<(), String> {
+        let (db, id, v) = (self.inner.db_path(), user_id.to_string(), version.to_string());
+        let known = blocking(move || {
+            let conn = open_db(&db)?;
+            let known = password_version(&conn, &id)?.is_some_and(|k| k == v);
+            store_password_version(&conn, &id, &v)?;
+            Ok(known)
+        })
+        .await?;
+        // A password changed elsewhere, or a new account: its other details are late too.
+        if !known {
+            if let Err(e) = self.sync_now().await {
+                tracing::warn!("sync: before recording a password: {e}");
+            }
+        }
+        self.inner.local_password(user_id, password).await
+    }
+
+    /// Email of a user, from the local database.
+    pub async fn email(&self, user_id: String) -> Option<String> {
+        let db = self.inner.db_path();
+        blocking(move || {
+            open_db(&db)?
+                .query_row("SELECT email FROM users WHERE _id = ?1", [user_id], |r| r.get(0))
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .ok()
     }
 
     pub async fn is_online(&self) -> bool {
@@ -254,8 +336,10 @@ impl Inner {
 
     async fn emit(&self, state: &'static str) {
         let pending = self.pending().await;
+        let db = self.db_path();
+        let (refused, refused_reason) = blocking(move || refusals(&db)).await.unwrap_or_default();
         let last_sync = self.last_sync.lock().unwrap().clone();
-        let event = StatusEvent { state, last_sync, pending };
+        let event = StatusEvent { state, last_sync, pending, refused, refused_reason };
         if let Err(e) = self.app.emit("sync-status", event) {
             tracing::warn!("sync: cannot emit sync-status: {e}");
         }
@@ -267,7 +351,6 @@ impl Inner {
             None => return 0,
         };
         let db = self.db_path();
-        let since = sqlite_cursor(load_state(&self.data_dir).last_push.as_deref());
         blocking(move || {
             let conn = open_db(&db)?;
             let mut total = 0u64;
@@ -275,13 +358,9 @@ impl Inner {
                 if table_columns(&conn, &spec.name)?.is_none() {
                     continue;
                 }
-                let sql = format!(
-                    "SELECT COUNT(*) FROM {t} AS t WHERE t.updated_at > ?1 AND NOT EXISTS \
-                     (SELECT 1 FROM _sync_rows r WHERE r.\"table\" = ?2 AND r.id = t._id AND r.updated_at = t.updated_at)",
-                    t = quote(&spec.name)
-                );
+                let sql = format!("SELECT COUNT(*) FROM {} AS t WHERE {}", quote(&spec.name), unsent_sql("_id"));
                 let n: i64 = conn
-                    .query_row(&sql, params![since, spec.name], |r| r.get(0))
+                    .query_row(&sql, params![spec.name], |r| r.get(0))
                     .map_err(|e| e.to_string())?;
                 total += n.max(0) as u64;
             }
@@ -306,7 +385,7 @@ impl Inner {
         if self.session.read().await.is_none() {
             // Not signed in to the remote yet: nothing to sync.
             if !full {
-                self.emit("online").await;
+                self.emit("session").await;
                 return Ok(());
             }
             return Err("Aucune session distante".into());
@@ -314,17 +393,24 @@ impl Inner {
         self.emit("syncing").await;
         let specs = self.schema(full).await?;
         let mut state = load_state(&self.data_dir);
-        if full {
+        if full || state.version < STATE_VERSION {
             state.last_pull = None;
-        } else {
-            self.push(&specs, &mut state).await?;
-            save_state(&self.data_dir, &state)?;
+            state.last_pull_restreint = None;
         }
+        // Changes from the server still arrive when a push fails.
+        let pushed = if full { Ok(()) } else { self.push(&specs).await };
         self.pull(&specs, &mut state).await?;
         if unlinked {
             self.link(state.magasin_id.as_deref()).await?;
         }
+        state.version = STATE_VERSION;
         save_state(&self.data_dir, &state)?;
+        pushed?;
+        if !full {
+            if let Err(e) = self.push_images().await {
+                tracing::warn!("sync: pictures not sent: {e}");
+            }
+        }
         *self.last_sync.lock().unwrap() = Some(Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
         self.emit("online").await;
         Ok(())
@@ -336,6 +422,23 @@ impl Inner {
         let resp = self.http.get(&url).timeout(LOCAL_TIMEOUT).send().await.map_err(|e| format!("{url}: {e}"))?;
         let value: Value = resp.json().await.map_err(|e| format!("{url}: {e}"))?;
         Ok(value.get("non_relie").and_then(Value::as_bool).unwrap_or(false))
+    }
+
+    async fn local_password(&self, user_id: &str, password: &str) -> Result<(), String> {
+        let url = format!("{}/local/mot-de-passe", self.local);
+        let resp = self
+            .http
+            .put(&url)
+            .timeout(LOCAL_TIMEOUT)
+            .header("X-Lumistok-Cle", &self.local_key)
+            .json(&json!({ "user_id": user_id, "mot_de_passe": password }))
+            .send()
+            .await
+            .map_err(|e| format!("{url}: {e}"))?;
+        match resp.status() {
+            s if s.is_success() => Ok(()),
+            s => Err(format!("{url}: HTTP {s}")),
+        }
     }
 
     /// Moves the local rows into the online store that was just pulled.
@@ -394,15 +497,7 @@ impl Inner {
             .ok_or_else(|| "Aucune session distante".to_string())?;
         let mut resp = self.send(&method, &url, query, body, &token).await?;
         if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
-            let fresh = {
-                let mut guard = self.session.write().await;
-                let session = guard.as_mut().ok_or_else(|| "Aucune session distante".to_string())?;
-                // Another task may already have refreshed it.
-                if session.access_token == token {
-                    crate::session::refresh(&self.remote, session).await?;
-                }
-                session.access_token.clone()
-            };
+            let fresh = crate::session::refresh_shared(&self.remote, &self.data_dir, &self.session, &token).await?;
             resp = self.send(&method, &url, query, body, &fresh).await?;
         }
         let status = resp.status();
@@ -432,70 +527,107 @@ impl Inner {
         req.send().await.map_err(|e| format!("{url}: {e}"))
     }
 
-    async fn push(&self, specs: &[TableSpec], state: &mut SyncState) -> Result<(), String> {
-        let push_specs: Vec<TableSpec> = specs.iter().filter(|s| s.pushes()).cloned().collect();
-        if push_specs.is_empty() {
-            return Ok(());
-        }
+    async fn push(&self, specs: &[TableSpec]) -> Result<(), String> {
+        // A batch whose answer never came goes first, unchanged.
         let db = self.db_path();
-        let since = sqlite_cursor(state.last_push.as_deref());
-        let outgoing = blocking(move || collect_push(&db, &push_specs, &since)).await?;
-        if outgoing.is_empty() {
-            return Ok(());
+        if let Some(envoi) = blocking(move || load_envoi(&db)).await? {
+            self.send_batch(specs, envoi).await?;
         }
-        let mut max_sent: Option<String> = None;
-        for batch in outgoing.chunks(PUSH_BATCH) {
-            let body = json!({ "rows": batch.iter().map(|o| o.item.clone()).collect::<Vec<_>>() });
-            let value = self.request(reqwest::Method::POST, "/sync/push", &[], Some(&body)).await?;
-            let resp: PushResp = serde_json::from_value(value).map_err(|e| format!("/sync/push: {e}"))?;
-            for r in &resp.rejected {
-                tracing::warn!("sync: row rejected by server: {r}");
-            }
-            // `updated_at` sent for each row, so a row edited again meanwhile is not overwritten.
-            let sent: HashMap<(String, String), String> = batch
-                .iter()
-                .map(|o| ((o.table.clone(), o.id.clone()), o.updated_at.clone()))
-                .collect();
+        let push_specs: Vec<TableSpec> = specs.iter().filter(|s| s.pushes()).cloned().collect();
+        let (db, account) = (self.db_path(), self.account().await);
+        let outgoing = blocking(move || collect_push(&db, &push_specs, &account)).await?;
+        for rows in batches(outgoing) {
             let db = self.db_path();
-            let specs_all = specs.to_vec();
-            let applied = resp.applied;
-            blocking(move || write_applied(&db, &specs_all, applied, &sent)).await?;
-            for o in batch {
-                if max_sent.as_deref().map_or(true, |m| o.updated_at.as_str() > m) {
-                    max_sent = Some(o.updated_at.clone());
-                }
-            }
+            let envoi = blocking(move || store_envoi(&db, rows)).await?;
+            self.send_batch(specs, envoi).await?;
         }
-        if let Some(max) = max_sent {
-            let iso = parse_dt(&max)
-                .map(|d| d.format(ISO_DT).to_string())
-                .unwrap_or(max);
-            state.last_push = Some(iso);
+        Ok(())
+    }
+
+    /// Who is signed in for the synchronisation.
+    async fn account(&self) -> String {
+        self.session.read().await.as_ref().and_then(RemoteSession::utilisateur).unwrap_or_default()
+    }
+
+    async fn send_batch(&self, specs: &[TableSpec], envoi: Envoi) -> Result<(), String> {
+        let body = json!({ "rows": envoi.rows, "push_id": envoi.id });
+        let account = self.account().await;
+        let answer = self.request(reqwest::Method::POST, "/sync/push", &[], Some(&body)).await;
+        let db = self.db_path();
+        let value = match answer {
+            Ok(v) => v,
+            Err(e) => {
+                // Unreadable or too large: this batch can never have been applied, its rows
+                // are collected again. Any other refusal (401, 403, 429…) may follow a lost
+                // answer: the batch keeps its id, so that it never counts twice.
+                if ["400", "413"].iter().any(|s| e.starts_with(&format!("POST /sync/push: HTTP {s}"))) {
+                    blocking(move || clear_envoi(&open_db(&db)?)).await?;
+                }
+                return Err(e);
+            }
+        };
+        let resp: PushResp = serde_json::from_value(value).map_err(|e| format!("/sync/push: {e}"))?;
+        for r in &resp.rejected {
+            tracing::warn!("sync: row refused by server: {:?} {:?}: {}", r.table, r.id, r.reason);
+        }
+        let specs = specs.to_vec();
+        blocking(move || write_applied(&db, &specs, &envoi, resp, &account)).await
+    }
+
+    /// Sends the pictures added on this computer (products, customers, logo).
+    async fn push_images(&self) -> Result<(), String> {
+        let (db, dir) = (self.db_path(), self.data_dir.join("uploads").join("images"));
+        let dossier = dir.clone();
+        let names = blocking(move || images_to_send(&db, &dossier)).await?;
+        for name in names {
+            let Ok(content) = tokio::fs::read(dir.join(&name)).await else { continue };
+            let token = self.session.read().await.as_ref().map(|s| s.access_token.clone()).ok_or("Aucune session distante")?;
+            let url = format!("{}/sync/images/{name}", self.remote);
+            let resp = self.http.put(&url).bearer_auth(token).body(content).send().await.map_err(|e| format!("{url}: {e}"))?;
+            let status = resp.status().as_u16();
+            // 400 / 413: this file will never be accepted. Anything else (an older
+            // server answers 404) is tried again at the next cycle.
+            if !resp.status().is_success() && !matches!(status, 400 | 413) {
+                return Err(format!("{url}: HTTP {status}"));
+            }
+            let db = self.db_path();
+            blocking(move || {
+                open_db(&db)?
+                    .execute("INSERT OR IGNORE INTO _sync_images (nom) VALUES (?1)", [name])
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            })
+            .await?;
         }
         Ok(())
     }
 
     async fn pull(&self, specs: &[TableSpec], state: &mut SyncState) -> Result<(), String> {
-        let since = state.last_pull.clone().unwrap_or_default();
+        let restricted = self.session.read().await.as_ref().is_some_and(RemoteSession::restreinte);
+        // Text dates of one format: the greatest is the latest.
+        let since = if restricted { state.last_pull.clone().max(state.last_pull_restreint.clone()) } else { state.last_pull.clone() };
+        let since = since.unwrap_or_default();
+        let mut partial = false;
         let mut cursor: Option<String> = None;
         let mut first_server_time: Option<String> = None;
         loop {
-            let mut query = vec![("since", since.clone()), ("limit", PULL_LIMIT.to_string())];
+            let mut query = vec![("since", since.clone()), ("limit", PULL_LIMIT.to_string()), ("v", "2".into())];
             if let Some(c) = &cursor {
                 query.push(("cursor", c.clone()));
             }
+            let asked_at = Utc::now().timestamp_millis();
             let value = self.request(reqwest::Method::GET, "/sync/pull", &query, None).await?;
             let resp: PullResp = serde_json::from_value(value).map_err(|e| format!("/sync/pull: {e}"))?;
             if first_server_time.is_none() {
                 first_server_time = resp.server_time.clone();
             }
+            partial |= resp.restreint;
             let empty = resp.rows.is_empty();
             if !empty {
                 let db = self.db_path();
                 let specs_all = specs.to_vec();
-                let last_push = sqlite_cursor(state.last_push.as_deref());
                 let rows = resp.rows;
-                if let Some(id) = blocking(move || apply_pull_page(&db, &specs_all, rows, &last_push)).await? {
+                if let Some(id) = blocking(move || apply_pull_page(&db, &specs_all, rows, asked_at)).await? {
                     state.magasin_id = Some(id);
                 }
             }
@@ -511,7 +643,11 @@ impl Inner {
         }
         // The time of the first page: rows changed while paging are fetched next time.
         if let Some(t) = first_server_time {
-            state.last_pull = Some(t);
+            if partial {
+                state.last_pull_restreint = Some(t);
+            } else {
+                state.last_pull = Some(t);
+            }
         }
         Ok(())
     }
@@ -531,16 +667,6 @@ fn save_state(dir: &Path, state: &SyncState) -> Result<(), String> {
     let tmp = dir.join(format!("{STATE_FILE}.tmp"));
     std::fs::write(&tmp, data).map_err(|e| format!("{}: {e}", tmp.display()))?;
     std::fs::rename(&tmp, dir.join(STATE_FILE)).map_err(|e| format!("{STATE_FILE}: {e}"))
-}
-
-/// `last_push` in the SQLite storage form, for string comparison with `updated_at`.
-fn sqlite_cursor(last_push: Option<&str>) -> String {
-    match last_push {
-        Some(s) if !s.is_empty() => parse_dt(s)
-            .map(|d| d.format(SQLITE_DT).to_string())
-            .unwrap_or_else(|| s.to_string()),
-        _ => String::new(),
-    }
 }
 
 // ---------------------------------------------------------------- database
@@ -563,11 +689,30 @@ fn open_db(path: &Path) -> Result<Connection, String> {
            \"table\" TEXT NOT NULL, id TEXT NOT NULL, \"column\" TEXT NOT NULL, value, \
            PRIMARY KEY (\"table\", id, \"column\"));\
          CREATE TABLE IF NOT EXISTS _sync_rows (\
-           \"table\" TEXT NOT NULL, id TEXT NOT NULL, updated_at TEXT, \
-           PRIMARY KEY (\"table\", id));",
+           \"table\" TEXT NOT NULL, id TEXT NOT NULL, updated_at TEXT, ligne TEXT, \
+           PRIMARY KEY (\"table\", id));\
+         CREATE TABLE IF NOT EXISTS _sync_envoi (id TEXT PRIMARY KEY, lignes TEXT NOT NULL);\
+         CREATE TABLE IF NOT EXISTS _sync_refus (\
+           \"table\" TEXT NOT NULL, id TEXT NOT NULL, updated_at TEXT, raison TEXT, essai INTEGER NOT NULL, \
+           compte TEXT, \
+           PRIMARY KEY (\"table\", id));\
+         CREATE TABLE IF NOT EXISTS _sync_images (nom TEXT PRIMARY KEY);\
+         CREATE TABLE IF NOT EXISTS _sync_comptes (id TEXT PRIMARY KEY, version TEXT, enregistre INTEGER);",
     )
     .map_err(|e| e.to_string())?;
+    // Databases of version 1.1.0 and earlier.
+    if table_columns(&conn, "_sync_rows")?.is_some_and(|cols| cols.iter().all(|c| c.name != "ligne")) {
+        conn.execute_batch("ALTER TABLE _sync_rows ADD COLUMN ligne TEXT").map_err(|e| e.to_string())?;
+    }
     Ok(conn)
+}
+
+/// Condition on `t` (its table name is `?1`): the row has changes the server has not acknowledged.
+fn unsent_sql(pk: &str) -> String {
+    format!(
+        "NOT EXISTS (SELECT 1 FROM _sync_rows r WHERE r.\"table\" = ?1 AND r.id = t.{} AND r.updated_at IS t.updated_at)",
+        quote(pk)
+    )
 }
 
 #[derive(Clone)]
@@ -856,16 +1001,84 @@ fn row_id(row: &Map<String, Value>, pk: &str) -> Option<String> {
 
 // ---------------------------------------------------------------- push
 
-struct Outgoing {
-    table: String,
+/// A batch and the id under which the server remembers it.
+struct Envoi {
     id: String,
-    /// `updated_at` as stored locally (SQLite form).
-    updated_at: String,
-    item: Value,
+    rows: Vec<Value>,
 }
 
-fn collect_push(db: &Path, specs: &[TableSpec], since: &str) -> Result<Vec<Outgoing>, String> {
+fn batches(rows: Vec<Value>) -> Vec<Vec<Value>> {
+    let mut out: Vec<Vec<Value>> = Vec::new();
+    let mut size = 0;
+    for row in rows {
+        let len = row.to_string().len();
+        match out.last_mut() {
+            Some(batch) if batch.len() < PUSH_BATCH && size + len <= PUSH_BYTES => {
+                size += len;
+                batch.push(row);
+            }
+            _ => {
+                size = len;
+                out.push(vec![row]);
+            }
+        }
+    }
+    out
+}
+
+fn store_envoi(db: &Path, rows: Vec<Value>) -> Result<Envoi, String> {
+    let id = format!("{:024x}", rand::random::<u128>() >> 32);
+    let text = serde_json::to_string(&rows).map_err(|e| e.to_string())?;
+    open_db(db)?
+        .execute("INSERT INTO _sync_envoi (id, lignes) VALUES (?1, ?2)", params![id, text])
+        .map_err(|e| e.to_string())?;
+    Ok(Envoi { id, rows })
+}
+
+fn load_envoi(db: &Path) -> Result<Option<Envoi>, String> {
     let conn = open_db(db)?;
+    let found: Option<(String, String)> = conn
+        .query_row("SELECT id, lignes FROM _sync_envoi LIMIT 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()
+        .map_err(|e| e.to_string())?;
+    let Some((id, text)) = found else { return Ok(None) };
+    match serde_json::from_str(&text) {
+        Ok(rows) => Ok(Some(Envoi { id, rows })),
+        Err(_) => clear_envoi(&conn).map(|()| None),
+    }
+}
+
+fn clear_envoi(conn: &Connection) -> Result<(), String> {
+    conn.execute("DELETE FROM _sync_envoi", []).map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Pictures saved by the local backend (`<uuid>.<ext>`) and not sent yet.
+fn images_to_send(db: &Path, dir: &Path) -> Result<Vec<String>, String> {
+    let conn = open_db(db)?;
+    let Ok(files) = std::fs::read_dir(dir) else { return Ok(Vec::new()) };
+    let mut names = Vec::new();
+    for name in files.flatten().filter_map(|f| f.file_name().into_string().ok()) {
+        let (stem, ext) = name.split_once('.').unwrap_or((&name, ""));
+        if stem.len() != 32 || !stem.bytes().all(|b| b.is_ascii_hexdigit()) || !matches!(ext, "png" | "jpg" | "gif" | "webp") {
+            continue;
+        }
+        let sent = conn
+            .query_row("SELECT 1 FROM _sync_images WHERE nom = ?1", [&name], |_| Ok(()))
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if sent.is_none() {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
+/// Rows to send, as `/sync/push` expects them. One read transaction, so that a
+/// sale and the stock it moved are read together.
+fn collect_push(db: &Path, specs: &[TableSpec], account: &str) -> Result<Vec<Value>, String> {
+    let mut conn = open_db(db)?;
+    let conn = conn.transaction().map_err(|e| e.to_string())?;
+    let now = Utc::now().timestamp();
     let mut tables = Tables::new(&conn);
     let mut out = Vec::new();
     for spec in specs {
@@ -876,27 +1089,23 @@ fn collect_push(db: &Path, specs: &[TableSpec], since: &str) -> Result<Vec<Outgo
         let cols = meta.cols.clone();
         let pk = meta.pk.clone();
         let sql = format!(
-            "SELECT t.* FROM {t} AS t WHERE t.updated_at > ?1 AND NOT EXISTS \
-             (SELECT 1 FROM _sync_rows r WHERE r.\"table\" = ?2 AND r.id = t.{pk} AND r.updated_at = t.updated_at) \
+            "SELECT t.*, (SELECT ligne FROM _sync_rows r WHERE r.\"table\" = ?1 AND r.id = t.{pk}) FROM {t} AS t WHERE {unsent} AND NOT EXISTS \
+             (SELECT 1 FROM _sync_refus f WHERE f.\"table\" = ?1 AND f.id = t.{pk} AND f.updated_at IS t.updated_at \
+              AND f.compte IS ?3 AND abs(?2 - f.essai) < {REFUS_DELAI}) \
              ORDER BY t.updated_at",
             t = quote(&spec.name),
+            unsent = unsent_sql(&pk),
             pk = quote(&pk)
         );
         let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
-        let mut rows = stmt.query(params![since, spec.name]).map_err(|e| e.to_string())?;
+        let mut rows = stmt.query(params![spec.name, now, account]).map_err(|e| e.to_string())?;
         let mut base_stmt = conn
             .prepare_cached("SELECT value FROM _sync_base WHERE \"table\" = ?1 AND id = ?2 AND \"column\" = ?3")
             .map_err(|e| e.to_string())?;
         while let Some(r) = rows.next().map_err(|e| e.to_string())? {
             let mut obj = Map::new();
-            let mut stored_updated_at = String::new();
             for (i, c) in cols.iter().enumerate() {
                 let v = r.get_ref(i).map_err(|e| e.to_string())?;
-                if c.name == "updated_at" {
-                    if let ValueRef::Text(t) = v {
-                        stored_updated_at = String::from_utf8_lossy(t).into_owned();
-                    }
-                }
                 obj.insert(c.name.clone(), from_sql(c.kind, v));
             }
             let Some(id) = row_id(&obj, &pk) else { continue };
@@ -911,44 +1120,107 @@ fn collect_push(db: &Path, specs: &[TableSpec], since: &str) -> Result<Vec<Outgo
                     base.insert(counter.clone(), sql_to_json(v));
                 }
             }
+            let received: Option<String> = r.get(cols.len()).map_err(|e| e.to_string())?;
+            let before = received
+                .and_then(|text| serde_json::from_str::<Map<String, Value>>(&text).ok())
+                .map(|received| before_changes(&obj, &received, spec));
             let mut item = json!({ "table": spec.name, "row": Value::Object(obj) });
+            if let Some(before) = before {
+                item["avant"] = Value::Object(before);
+            }
             if !base.is_empty() {
                 item["base"] = Value::Object(base);
             }
-            out.push(Outgoing { table: spec.name.clone(), id, updated_at: stored_updated_at, item });
+            out.push(item);
         }
     }
     Ok(out)
 }
 
-fn write_applied(
-    db: &Path,
-    specs: &[TableSpec],
-    applied: Vec<TableRow>,
-    sent: &HashMap<(String, String), String>,
-) -> Result<(), String> {
+/// Old values, as received from the server, of the columns changed on this computer.
+fn before_changes(row: &Map<String, Value>, received: &Map<String, Value>, spec: &TableSpec) -> Map<String, Value> {
+    row.iter()
+        .filter(|(name, _)| !spec.merge_lists.contains(name))
+        .filter_map(|(name, value)| {
+            let old = received.get(name).unwrap_or(&Value::Null);
+            (old != value).then(|| (name.clone(), old.clone()))
+        })
+        .collect()
+}
+
+/// Writes the server's answer to a batch, and forgets the batch, in one transaction.
+fn write_applied(db: &Path, specs: &[TableSpec], envoi: &Envoi, resp: PushResp, account: &str) -> Result<(), String> {
     let mut conn = open_db(db)?;
-    let counters = counters_by_table(specs);
+    let specs_by_name = specs_by_name(specs);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     {
         let mut tables = Tables::new(&tx);
-        for item in applied {
+        // What was sent for each row, by table and id.
+        let mut sent: HashMap<(String, String), &Map<String, Value>> = HashMap::new();
+        for item in &envoi.rows {
+            let (Some(table), Some(row)) = (item["table"].as_str(), item["row"].as_object()) else { continue };
+            let Some(meta) = tables.get(table)? else { continue };
+            if let Some(id) = row_id(row, &meta.pk) {
+                sent.insert((table.to_string(), id), row);
+            }
+        }
+        for item in resp.applied {
             let Value::Object(row) = item.row else { continue };
             let Some(meta) = tables.get(&item.table)? else { continue };
             let Some(id) = row_id(&row, &meta.pk) else { continue };
-            // Skip if the row was edited again locally since it was sent.
-            if let Some(sent_at) = sent.get(&(item.table.clone(), id.clone())) {
-                if let Some(local) = local_updated_at(&tx, &item.table, &meta.pk, &id)? {
-                    if &local != sent_at {
-                        continue;
-                    }
+            let sent_id = item.id.filter(|i| !i.is_empty()).unwrap_or_else(|| id.clone());
+            let Some(spec) = specs_by_name.get(item.table.as_str()) else { continue };
+            forget_refusal(&tx, &item.table, &sent_id)?;
+            if let Some(sent_row) = sent.get(&(item.table.clone(), sent_id.clone())) {
+                let sent_at = sent_row.get("updated_at").and_then(norm_dt).unwrap_or_default();
+                let local = local_updated_at(&tx, &item.table, &meta.pk, &sent_id)?;
+                if local.is_some_and(|l| l != sent_at) {
+                    // Edited again since it was sent: the row stays unsent, but the server
+                    // already has what was sent.
+                    remember_counters(&tx, spec, &sent_id, sent_row)?;
+                    remember_row(&tx, spec, &sent_id, sent_row)?;
+                    continue;
                 }
             }
+            if sent_id != id {
+                // The server kept its own row instead of this one.
+                delete_row(&tx, &item.table, &meta.pk, &sent_id)?;
+            }
             upsert(&tx, &item.table, meta, &id, &row)?;
-            remember(&tx, &item.table, &id, &row, counters.get(item.table.as_str()))?;
+            remember(&tx, spec, meta, &id, &row)?;
         }
+        for refus in resp.rejected {
+            let (Some(table), Some(id)) = (refus.table, refus.id) else { continue };
+            let Some(row) = sent.get(&(table.clone(), id.clone())) else { continue };
+            let updated_at = row.get("updated_at").and_then(norm_dt);
+            if let (Some(spec), Some(meta)) = (specs_by_name.get(table.as_str()).filter(|s| !s.pulls()), tables.get(&table)?) {
+                // A log line of no store: nobody waits for it.
+                remember(&tx, spec, meta, &id, row)?;
+                continue;
+            }
+            tx.execute(
+                "INSERT OR REPLACE INTO _sync_refus (\"table\", id, updated_at, raison, essai, compte) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![table, id, updated_at, refus.reason, Utc::now().timestamp(), account],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        clear_envoi(&tx)?;
     }
     tx.commit().map_err(|e| e.to_string())
+}
+
+fn forget_refusal(conn: &Connection, table: &str, id: &str) -> Result<(), String> {
+    conn.execute("DELETE FROM _sync_refus WHERE \"table\" = ?1 AND id = ?2", [table, id])
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+fn delete_row(conn: &Connection, table: &str, pk: &str, id: &str) -> Result<(), String> {
+    conn.execute(&format!("DELETE FROM {} WHERE {} = ?1", quote(table), quote(pk)), [id]).map_err(|e| e.to_string())?;
+    for suivi in ["_sync_rows", "_sync_base", "_sync_refus"] {
+        conn.execute(&format!("DELETE FROM {suivi} WHERE \"table\" = ?1 AND id = ?2"), [table, id]).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- pull
@@ -959,58 +1231,117 @@ fn apply_pull_page(
     db: &Path,
     specs: &[TableSpec],
     rows: Vec<TableRow>,
-    last_push: &str,
+    asked_at: i64,
 ) -> Result<Option<String>, String> {
     let mut conn = open_db(db)?;
-    let counters = counters_by_table(specs);
-    let pulled: HashSet<&str> = specs.iter().filter(|s| s.pulls()).map(|s| s.name.as_str()).collect();
+    let specs_by_name = specs_by_name(specs);
     let mut magasin_id = None;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     {
         let mut tables = Tables::new(&tx);
         for item in rows {
-            if !pulled.contains(item.table.as_str()) {
-                continue;
-            }
+            let Some(spec) = specs_by_name.get(item.table.as_str()).filter(|s| s.pulls()) else { continue };
             let Value::Object(row) = item.row else { continue };
             let Some(meta) = tables.get(&item.table)? else { continue };
             let Some(id) = row_id(&row, &meta.pk) else { continue };
             if item.table == "magasin" && row.get("deleted_at").map_or(true, Value::is_null) {
                 magasin_id = Some(id.clone());
             }
-            if item.deleted {
+            // Unsent local changes win until they are pushed. The server alone decides for
+            // pull-only tables (accounts, licence): a local change there, like a failed
+            // sign-in, never hides what it sends.
+            if spec.pushes() {
                 if let Some(local) = local_updated_at(&tx, &item.table, &meta.pk, &id)? {
-                    let synced = synced_updated_at(&tx, &item.table, &id)?;
-                    // Unsent local edits win: the next push sends the row again.
-                    if local.as_str() > last_push && synced.as_deref() != Some(local.as_str()) {
+                    if synced_updated_at(&tx, &item.table, &id)?.as_deref() != Some(local.as_str()) {
                         continue;
                     }
                 }
-                let sql = format!("DELETE FROM {} WHERE {} = ?1", quote(&item.table), quote(&meta.pk));
-                tx.execute(&sql, [id.as_str()]).map_err(|e| e.to_string())?;
-                tx.execute("DELETE FROM _sync_rows WHERE \"table\" = ?1 AND id = ?2", [item.table.as_str(), id.as_str()]).map_err(|e| e.to_string())?;
-                tx.execute("DELETE FROM _sync_base WHERE \"table\" = ?1 AND id = ?2", [item.table.as_str(), id.as_str()]).map_err(|e| e.to_string())?;
+            }
+            if item.deleted {
+                delete_row(&tx, &item.table, &meta.pk, &id)?;
                 continue;
             }
-            let incoming = row.get("updated_at").and_then(norm_dt).unwrap_or_default();
-            if let Some(local) = local_updated_at(&tx, &item.table, &meta.pk, &id)? {
-                let synced = synced_updated_at(&tx, &item.table, &id)?;
-                let unsent = local.as_str() > last_push && synced.as_deref() != Some(local.as_str());
-                // Local unsent changes win until pushed; otherwise the newest wins.
-                if unsent || (!incoming.is_empty() && local > incoming) {
-                    continue;
-                }
-            }
             upsert(&tx, &item.table, meta, &id, &row)?;
-            remember(&tx, &item.table, &id, &row, counters.get(item.table.as_str()))?;
+            remember(&tx, spec, meta, &id, &row)?;
+            if let (true, Some(version)) = (item.table == "users", row.get("_version_mot_de_passe").and_then(Value::as_str)) {
+                check_password_version(&tx, &id, version, asked_at)?;
+            }
         }
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(magasin_id)
 }
 
-fn counters_by_table(specs: &[TableSpec]) -> HashMap<String, Vec<String>> {
-    specs.iter().map(|s| (s.name.clone(), s.counters.clone())).collect()
+fn specs_by_name(specs: &[TableSpec]) -> HashMap<&str, &TableSpec> {
+    specs.iter().map(|s| (s.name.as_str(), s)).collect()
+}
+
+// ---------------------------------------------------------------- passwords
+
+fn password_version(conn: &Connection, id: &str) -> Result<Option<String>, String> {
+    conn.query_row("SELECT version FROM _sync_comptes WHERE id = ?1", [id], |r| r.get(0))
+        .optional()
+        .map_err(|e| e.to_string())
+}
+
+/// The version of the password being recorded; the previous password stops working here.
+fn store_password_version(conn: &Connection, id: &str, version: &str) -> Result<(), String> {
+    forget_password(conn, id, version)?;
+    conn.execute(
+        "INSERT OR REPLACE INTO _sync_comptes (id, version, enregistre) VALUES (?1, ?2, ?3)",
+        params![id, version, Utc::now().timestamp_millis()],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+fn forget_password(conn: &Connection, id: &str, version: &str) -> Result<(), String> {
+    if password_version(conn, id)?.is_some_and(|known| known != version) {
+        conn.execute("UPDATE users SET password = NULL WHERE _id = ?1", [id]).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Version received with an account. Ignored when a password was recorded after the
+/// page was asked for (`asked_at`): the page may be older than that password.
+fn check_password_version(conn: &Connection, id: &str, version: &str, asked_at: i64) -> Result<(), String> {
+    let recorded: Option<Option<i64>> = conn
+        .query_row("SELECT enregistre FROM _sync_comptes WHERE id = ?1", [id], |r| r.get(0))
+        .optional()
+        .map_err(|e| e.to_string())?;
+    if recorded.flatten().is_some_and(|at| at >= asked_at) {
+        return Ok(());
+    }
+    forget_password(conn, id, version)?;
+    conn.execute(
+        "INSERT INTO _sync_comptes (id, version) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET version = excluded.version",
+        [id, version],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+/// Number of rows the server refuses, and the reason of the latest.
+fn refusals(db: &Path) -> Result<(u64, Option<String>), String> {
+    let conn = open_db(db)?;
+    let sql_err = |e: rusqlite::Error| e.to_string();
+    let mut stmt = conn.prepare("SELECT \"table\", raison, id, updated_at FROM _sync_refus ORDER BY essai").map_err(sql_err)?;
+    let rows: Vec<(String, Option<String>, String, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .map_err(sql_err)?
+        .collect::<Result<_, _>>()
+        .map_err(sql_err)?;
+    let (mut count, mut reason) = (0, None);
+    let mut tables = Tables::new(&conn);
+    for (table, raison, id, updated_at) in rows {
+        let Some(meta) = tables.get(&table)? else { continue };
+        // Changed or deleted since: it will be sent again.
+        if local_updated_at(&conn, &table, &meta.pk, &id)?.as_deref() == updated_at.as_deref() {
+            count += 1;
+            reason = raison;
+        }
+    }
+    Ok((count, reason))
 }
 
 fn local_updated_at(conn: &Connection, table: &str, pk: &str, id: &str) -> Result<Option<String>, String> {
@@ -1019,14 +1350,13 @@ fn local_updated_at(conn: &Connection, table: &str, pk: &str, id: &str) -> Resul
         .prepare_cached(&sql)
         .and_then(|mut s| s.query_row([id], |r| r.get::<_, Option<String>>(0)).optional())
         .map_err(|e| e.to_string())?;
-    // A row without `updated_at` counts as existing and older than anything.
     Ok(found.map(|u| u.unwrap_or_default()))
 }
 
 fn synced_updated_at(conn: &Connection, table: &str, id: &str) -> Result<Option<String>, String> {
     conn.prepare_cached("SELECT updated_at FROM _sync_rows WHERE \"table\" = ?1 AND id = ?2")
         .and_then(|mut s| s.query_row([table, id], |r| r.get::<_, Option<String>>(0)).optional())
-        .map(|o| o.flatten())
+        .map(|o| o.map(|u| u.unwrap_or_default()))
         .map_err(|e| e.to_string())
 }
 
@@ -1075,10 +1405,51 @@ fn upsert(conn: &Connection, table: &str, meta: &TableMeta, id: &str, row: &Map<
         quote(table),
         quote(&meta.pk)
     );
-    let mut stmt = conn.prepare_cached(&sql).map_err(|e| format!("{table}: {e}"))?;
-    stmt.execute(rusqlite::params_from_iter(values.iter()))
-        .map_err(|e| format!("{table} {id}: {e}"))?;
+    let run = || conn.prepare_cached(&sql).and_then(|mut s| s.execute(rusqlite::params_from_iter(values.iter())));
+    if let Err(e) = run() {
+        // Another local row holds the same unique value: the server's row replaces it,
+        // otherwise nothing would ever be received again.
+        let taken = e.sqlite_error_code() == Some(rusqlite::ErrorCode::ConstraintViolation)
+            && remove_duplicates(conn, table, meta, id, row)?;
+        if !taken {
+            return Err(format!("{table} {id}: {e}"));
+        }
+        run().map_err(|e| format!("{table} {id}: {e}"))?;
+    }
     Ok(())
+}
+
+/// Deletes the other rows that hold the unique values of `row`. False if there are none.
+fn remove_duplicates(conn: &Connection, table: &str, meta: &TableMeta, id: &str, row: &Map<String, Value>) -> Result<bool, String> {
+    let sql_err = |e: rusqlite::Error| e.to_string();
+    let mut stmt = conn
+        .prepare("SELECT name FROM pragma_index_list(?1) WHERE \"unique\" = 1 AND origin <> 'pk'")
+        .map_err(sql_err)?;
+    let indexes: Vec<String> = stmt.query_map([table], |r| r.get(0)).map_err(sql_err)?.collect::<Result<_, _>>().map_err(sql_err)?;
+    let mut removed = false;
+    for index in indexes {
+        let mut stmt = conn.prepare("SELECT name FROM pragma_index_info(?1)").map_err(sql_err)?;
+        let names: Vec<String> = stmt.query_map([&index], |r| r.get(0)).map_err(sql_err)?.collect::<Result<_, _>>().map_err(sql_err)?;
+        let mut values = vec![SqlValue::Text(id.to_string())];
+        let mut test = format!("{} <> ?1", quote(&meta.pk));
+        for name in &names {
+            let kind = meta.col(name).map_or(Kind::Text, |c| c.kind);
+            values.push(to_sql(kind, row.get(name).unwrap_or(&Value::Null)));
+            test.push_str(&format!(" AND {} = ?{}", quote(name), values.len()));
+        }
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM {} WHERE {test}", quote(&meta.pk), quote(table))).map_err(sql_err)?;
+        let others: Vec<String> = stmt
+            .query_map(rusqlite::params_from_iter(values.iter()), |r| r.get(0))
+            .map_err(sql_err)?
+            .collect::<Result<_, _>>()
+            .map_err(sql_err)?;
+        for other in others {
+            tracing::warn!("sync: {table} {other} replaced by the server's row {id}");
+            delete_row(conn, table, &meta.pk, &other)?;
+            removed = true;
+        }
+    }
+    Ok(removed)
 }
 
 /// Value for a NOT NULL column the row does not carry (`_extra` / `_meta` of
@@ -1094,24 +1465,54 @@ fn default_for(column: &str, row: &Map<String, Value>) -> SqlValue {
     }
 }
 
-/// Records the synced version of a row: its `updated_at` and its counter values.
-fn remember(
-    conn: &Connection,
-    table: &str,
-    id: &str,
-    row: &Map<String, Value>,
-    counters: Option<&Vec<String>>,
-) -> Result<(), String> {
+/// Records the synced version of a row, once it is written in the database.
+fn remember(conn: &Connection, spec: &TableSpec, meta: &TableMeta, id: &str, row: &Map<String, Value>) -> Result<(), String> {
     let updated_at = row.get("updated_at").and_then(norm_dt);
     conn.prepare_cached("INSERT OR REPLACE INTO _sync_rows (\"table\", id, updated_at) VALUES (?1, ?2, ?3)")
-        .and_then(|mut s| s.execute(params![table, id, updated_at]))
+        .and_then(|mut s| s.execute(params![spec.name, id, updated_at]))
         .map_err(|e| e.to_string())?;
-    for counter in counters.into_iter().flatten() {
+    if spec.pushes() && spec.pulls() {
+        // Read back: the values must have the form they are compared in.
+        remember_row(conn, spec, id, &read_row(conn, &spec.name, meta, id)?)?;
+    }
+    remember_counters(conn, spec, id, row)
+}
+
+/// The values the server has for this row: the next push sends only what differs.
+fn remember_row(conn: &Connection, spec: &TableSpec, id: &str, row: &Map<String, Value>) -> Result<(), String> {
+    let kept: Map<String, Value> = row
+        .iter()
+        .filter(|(name, _)| !spec.merge_lists.contains(name))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    conn.prepare_cached(
+        "INSERT INTO _sync_rows (\"table\", id, ligne) VALUES (?1, ?2, ?3) \
+         ON CONFLICT(\"table\", id) DO UPDATE SET ligne = excluded.ligne",
+    )
+    .and_then(|mut s| s.execute(params![spec.name, id, Value::Object(kept).to_string()]))
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+fn read_row(conn: &Connection, table: &str, meta: &TableMeta, id: &str) -> Result<Map<String, Value>, String> {
+    let names = meta.cols.iter().map(|c| quote(&c.name)).collect::<Vec<_>>().join(", ");
+    conn.prepare_cached(&format!("SELECT {names} FROM {} WHERE {} = ?1", quote(table), quote(&meta.pk)))
+        .and_then(|mut s| {
+            s.query_row([id], |r| {
+                meta.cols.iter().enumerate().map(|(i, c)| Ok((c.name.clone(), from_sql(c.kind, r.get_ref(i)?)))).collect()
+            })
+        })
+        .map_err(|e| format!("{table} {id}: {e}"))
+}
+
+/// The counter values the server knows for this row: the next push sends the difference.
+fn remember_counters(conn: &Connection, spec: &TableSpec, id: &str, row: &Map<String, Value>) -> Result<(), String> {
+    for counter in &spec.counters {
         let Some(v) = row.get(counter) else { continue };
         conn.prepare_cached(
             "INSERT OR REPLACE INTO _sync_base (\"table\", id, \"column\", value) VALUES (?1, ?2, ?3, ?4)",
         )
-        .and_then(|mut s| s.execute(params![table, id, counter, to_sql(Kind::Num, v)]))
+        .and_then(|mut s| s.execute(params![spec.name, id, counter, to_sql(Kind::Num, v)]))
         .map_err(|e| e.to_string())?;
     }
     Ok(())

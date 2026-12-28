@@ -17,7 +17,7 @@ with app.app_context():
     maintenant = datetime.utcnow()
     magasin = db.tables.magasin.insert_one(
         {"denomination": "En ligne", "is_active": True, "created_at": maintenant}).inserted_id
-    for role in ("admin", "manager"):
+    for role in ("admin", "manager", "gerant", "caissier"):
         qui = db.tables.users.insert_one(
             {"name": role, "first_name": "Test", "email": f"{role}@boutique.test", "role": role, "magasin_id": magasin,
              "is_active": True, "created_at": maintenant}).inserted_id

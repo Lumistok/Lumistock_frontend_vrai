@@ -43,11 +43,12 @@ const messageServeur = (error: unknown, defaut: string): string => {
 import { ColumnsType } from "antd/es/table";
 import { apiVente, cheminsVente, estCaissier } from "../venteRole";
 import { imprimerTicketVente } from "../../../../Modules/Caisse/ticket";
-import { etatVente } from "../../../../services/ventes";
+import { etatVente, MODES_REGLEMENT } from "../../../../services/ventes";
 import useCompteConnecte from "../../../../hooks/useCompteConnecte";
 // Même avatar à initiales que la liste des clients (fiche du client au survol).
 import AvatarWithPopover from "../../../super-admin/users.tsx/components/AvatarWithPopover";
 import { symboleDevise } from "../../../../devise";
+import { ChoixModesPaiement } from "../selectionproduct/Clients/LogosPaiement";
 
 const API_URL = getUrlServer();
 
@@ -118,6 +119,8 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
     order: null,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Moyen par lequel l'argent est reçu : espèces par défaut à chaque nouveau paiement.
+  const [methode, setMethode] = useState("cash");
 
   const handleCompletePayment = async () => {
     if (!confirmPaymentModal.order) return;
@@ -128,7 +131,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
 
       const response = await axios.post(
         apiVente().paiement(confirmPaymentModal.order.id),
-        { montant: confirmPaymentModal.amount },
+        { montant: confirmPaymentModal.amount, methode },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -140,7 +143,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       // Réponse { livraison } (ancien format : [{ livraison }, statut]).
       const corps = Array.isArray(response.data) ? response.data[0] : response.data;
       if (corps?.livraison) {
-        message.success(t("admin.modals.payment.success"));
+        message.success(t("admin.deliveries.modals.payment.success"));
         if (onCompletePayment)
           await onCompletePayment(
             confirmPaymentModal.order.id,
@@ -150,11 +153,11 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
         setConfirmPaymentModal({ visible: false, order: null, amount: 0 });
         setPaymentModal({ visible: false, order: null, amount: 0 });
       } else {
-        throw new Error(t("admin.modals.payment.error"));
+        throw new Error(t("admin.deliveries.modals.payment.error"));
       }
     } catch (error) {
       console.error("Erreur lors du paiement:", error);
-      message.error(t("admin.modals.payment.error"));
+      message.error(messageServeur(error, t("admin.deliveries.modals.payment.error")));
     } finally {
       setIsSubmitting(false);
     }
@@ -338,12 +341,14 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
         key: "payment",
         label: t("admin.table.finishPayment"),
         icon: <DollarSign size={16} />,
-        onClick: () =>
+        onClick: () => {
+          setMethode("cash");
           setPaymentModal({
             visible: true,
             order: record,
             amount: record.montant_restant,
-          }),
+          });
+        },
       } as any);
     }
 
@@ -708,6 +713,18 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
             />
           </div>
 
+          <div className="mb-4">
+            <span className="block font-semibold mb-2">Argent reçu par</span>
+            <ChoixModesPaiement
+              options={MODES_REGLEMENT.map(({ value }) => ({
+                value,
+                label: t(`admin.deliveries.payment.methods.${value}`),
+              }))}
+              choisis={[methode]}
+              onBasculer={setMethode}
+            />
+          </div>
+
           {paymentModal.amount > 0 && (
             <div className="mt-4">
               {paymentModal.amount ===
@@ -816,6 +833,13 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
               <span className="font-semibold text-red-500 text-sm">
                 {confirmPaymentModal.order?.montant_restant.toLocaleString()}{" "}
                 {t("delivery.productSelection.currency")}
+              </span>
+            </div>
+
+            <div className="flex justify-between items-center py-2 border-b border-gray-100">
+              <span className="text-secondary text-sm">Argent reçu par</span>
+              <span className="font-semibold text-sm">
+                {t(`admin.deliveries.payment.methods.${methode}`)}
               </span>
             </div>
 

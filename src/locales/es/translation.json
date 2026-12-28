@@ -29,7 +29,8 @@
       "livreur": "Almacenero",
       "staff": "Personal",
       "caissier": "Cajero"
-    }
+    },
+    "error": "Error"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -906,7 +907,8 @@
           "loadError": "No se pudo cargar la papelera.",
           "restoreSuccess": "Producto restaurado correctamente",
           "restoreError": "La restauración falló."
-        }
+        },
+        "close": "Cerrar"
       },
       "quantity_instore": "Cantidad en stock",
       "reports": {
@@ -1010,7 +1012,8 @@
           "loadError": "No se pudo cargar la papelera.",
           "restoreSuccess": "Abastecimiento restaurado correctamente",
           "restoreError": "La restauración falló."
-        }
+        },
+        "close": "Cerrar"
       }
     },
     "ia": {
@@ -2583,6 +2586,13 @@
     "pending": "Cambios pendientes: {{count}}",
     "onlineOnly": "Disponible solo en línea",
     "local": "En este ordenador",
+    "session": "Vuelva a iniciar sesión",
+    "sessionText": "Sus ventas se guardan en este ordenador. Para enviarlas, el administrador o un gerente debe cerrar sesión y volver a iniciarla con internet.",
+    "refused": "Operaciones por revisar",
+    "refusedText": "Operaciones rechazadas por el servidor: {{count}}. Permanecen en este ordenador.",
+    "refusedRights": "Esta cuenta no tiene permiso para enviarlas: el administrador debe iniciar sesión aquí con internet.",
+    "refusedPeriod": "Pertenecen a un período cerrado: el administrador debe reabrirlo en Contabilidad.",
+    "refusedOther": "Contacte con el soporte de Lumistok si esto continúa.",
     "accountTitle": "Cuenta de este ordenador",
     "accountReady": "Lista para usar sin internet. Podrás cambiar el correo y la contraseña después.",
     "accountOwn": "Inicia sesión con la contraseña que elegiste.",

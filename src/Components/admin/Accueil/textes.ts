@@ -1,5 +1,6 @@
 // Textes de la page d'accueil de l'admin / du manager (français / anglais).
 import { useTranslation } from "react-i18next";
+import { localeIntl } from "@/i18n";
 
 const fr = {
   salutation: (heure: number): string => (heure < 5 ? "Bonsoir" : heure < 18 ? "Bonjour" : "Bonsoir"),
@@ -229,5 +230,5 @@ const en: Textes = {
 export const useTextesAccueil = () => {
   const { i18n } = useTranslation();
   const anglais = (i18n.language || "fr").startsWith("en");
-  return { t: anglais ? en : fr, locale: anglais ? "en-US" : "fr-FR" };
+  return { t: anglais ? en : fr, locale: localeIntl() };
 };

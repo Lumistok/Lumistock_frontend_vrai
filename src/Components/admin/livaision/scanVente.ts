@@ -125,7 +125,7 @@ export const useScanVente = ({ avantAjout, apresAjout, actif = true }: Options =
   );
 
   const traiterScan = useCallback(
-    async (scan: ScanDetecte) => {
+    async (scan: Pick<ScanDetecte, "code" | "variantes">) => {
       if (codeInconnu) return; // fenêtre « code inconnu » ouverte : on attend la réponse
       try {
         const trouve = await chercherParCode(scan.variantes);
