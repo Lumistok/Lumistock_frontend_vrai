@@ -90,8 +90,8 @@ test("complément payé par Orange Money, puis retour", async ({ page, request }
   await fen.getByRole("button", { name: "Orange Money" }).click();
   await page.waitForTimeout(400); await photo(page, i, "complement-1-mode");
   await fen.getByRole("button", { name: /^Continuer/ }).click();
-  await expect(fen.getByText("Argent reçu par")).toBeVisible();
-  await page.waitForTimeout(400); await photo(page, i, "complement-2-confirmation");
+  await expect(fen.getByRole("button", { name: /^Oui, confirmer/ })).toBeVisible();
+  await page.waitForTimeout(700); await photo(page, i, "complement-2-confirmation");
   await fen.getByRole("button", { name: /^Oui, confirmer/ }).click();
   await expect(messages(page).first()).toBeVisible();
   const vente = await (await request.get(`${API}/livraisons/${id}`, { headers: h })).json();
@@ -111,9 +111,11 @@ test("complément payé par Orange Money, puis retour", async ({ page, request }
 
 test("fiche des dettes : choix du mode", async ({ page }, i) => {
   await connecter(page, i);
-  await page.goto(`${A}/customers?onglet=dettes`); await page.waitForLoadState("networkidle");
+  await page.goto(`${A}/customers`); await page.waitForLoadState("networkidle");
+  await page.locator(".ant-tabs-tab:visible").nth(2).click();
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
   await photo(page, i, "dettes-liste");
-  await page.locator(".ant-table-row button").first().click();
+  await page.locator(".ant-table-row:visible button.ant-btn-primary").first().click();
   await expect(page.locator(".ant-drawer form").first()).toBeVisible();
   await page.locator(".ant-drawer form").first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(500); await photo(page, i, "dettes-paiement");
@@ -124,8 +126,9 @@ test("formulaire fournisseur", async ({ page }, i) => {
   await connecter(page, i);
   await page.goto(`${A}/produits_approvisionnements/add_product`); await page.waitForLoadState("networkidle");
   const nouveau = page.getByRole("button", { name: /Nouveau fournisseur|مورد جديد|مورّد جديد/ }).first();
-  await nouveau.scrollIntoViewIfNeeded(); await nouveau.click();
-  await page.waitForTimeout(600); await photo(page, i, "fournisseur-article");
+  await page.locator(".ant-select:has(#fournisseur)").click(); await nouveau.click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800); await page.locator("input[type=tel], .ant-input-group input, [class*=telephone] input").first().scrollIntoViewIfNeeded().catch(() => {}); await photo(page, i, "fournisseur-article"); await photo(page, i, "fournisseur-article-entier", true);
   expect.soft(await debordements(page)).toEqual([]);
   await page.goto(`${A}/produits_approvisionnements/fournisseurs`); await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /Nouveau fournisseur|مورد جديد|مورّد جديد/ }).first().click();
