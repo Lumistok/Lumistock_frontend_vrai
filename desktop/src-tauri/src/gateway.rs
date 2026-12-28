@@ -4,6 +4,10 @@
 //!   jeton distant ; hors ligne : 503 `{"erreur":"hors_ligne"}` ;
 //! - `POST /auth/login` (et `/auth/login/2fa`) → connexion distante, jetons
 //!   enregistrés, pull complet si le magasin change, puis connexion locale ;
+//! - deux sortes de jetons distants : celui de la synchronisation (admin,
+//!   manager, gérant ou livreur, gardé sur le disque) et celui de chaque
+//!   personne connectée, seul utilisé pour ses routes en ligne ;
+//! - photos : dossier local, sinon api distante puis copie gardée hors ligne ;
 //! - ordinateur « non relié » (magasin créé sur place, jamais connecté en ligne) :
 //!   le compte local se connecte et se modifie sans internet ; la première
 //!   connexion en ligne d'un administrateur relie l'ordinateur ;
@@ -67,6 +71,8 @@ struct Ctx {
     g: Gateway,
     client: reqwest::Client,
     online_only: Vec<String>,
+    /// Jetons distants des personnes connectées depuis le lancement, par identifiant.
+    connectes: Mutex<HashMap<String, session::RemoteSession>>,
     /// Corps de /auth/login en attente du code 2FA, par jeton_2fa.
     attente_2fa: Mutex<HashMap<String, (Bytes, Instant)>>,
 }
@@ -82,7 +88,7 @@ pub async fn serve(g: Gateway) -> anyhow::Result<()> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|l| l.trim_end_matches('/').to_string())
         .collect();
-    let ctx = Arc::new(Ctx { g, client, online_only, attente_2fa: Mutex::new(HashMap::new()) });
+    let ctx = Arc::new(Ctx { g, client, online_only, connectes: Mutex::default(), attente_2fa: Mutex::default() });
     let app = Router::new().fallback(handle).with_state(ctx);
     let listener = tokio::net::TcpListener::bind(GATEWAY_ADDR).await?;
     tracing::info!("passerelle sur http://{GATEWAY_ADDR}");
@@ -127,9 +133,73 @@ async fn route(ctx: Arc<Ctx>, req: Request) -> Response {
             }
             return non_relie();
         }
+        if req.method() == Method::POST && path == "/auth/change_password" {
+            return change_password(&ctx, &sync, req).await;
+        }
         return en_ligne(&ctx, &sync, req).await;
     }
+    if req.method() == Method::GET {
+        if let Some(nom) = path.strip_prefix("/uploads/images/").filter(|n| nom_image(n)) {
+            return image(&ctx, &sync, nom).await;
+        }
+    }
     vers_local(&ctx, req).await
+}
+
+fn nom_image(nom: &str) -> bool {
+    !nom.starts_with('.') && nom.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Photo d'un article, d'un client ou logo. Celles ajoutées en ligne sont
+/// gardées dans `uploads/recues` pour rester visibles sans internet.
+async fn image(ctx: &Ctx, sync: &SyncHandle, nom: &str) -> Response {
+    let dossier = ctx.g.data_dir.join("uploads");
+    for origine in ["images", "recues"] {
+        if let Ok(contenu) = tokio::fs::read(dossier.join(origine).join(nom)).await {
+            return image_resp(nom, contenu.into());
+        }
+    }
+    let introuvable = || json_resp(StatusCode::NOT_FOUND, json!({"msg": "Image introuvable."}));
+    if compte_local(ctx).await.is_some() || !sync.is_online().await {
+        return introuvable();
+    }
+    let cible = format!("{}/uploads/images/{nom}", ctx.g.remote.trim_end_matches('/'));
+    let Ok(r) = ctx.client.get(cible).timeout(Duration::from_secs(30)).send().await else { return introuvable() };
+    let est_image = r
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|t| t.to_str().ok())
+        .is_some_and(|t| t.starts_with("image/"));
+    if !r.status().is_success() || !est_image {
+        return introuvable();
+    }
+    let Ok(contenu) = r.bytes().await else { return introuvable() };
+    let recues = dossier.join("recues");
+    let provisoire = recues.join(format!(".{nom}.{:08x}", rand::random::<u32>()));
+    let gardee = async {
+        tokio::fs::create_dir_all(&recues).await?;
+        tokio::fs::write(&provisoire, &contenu).await?;
+        tokio::fs::rename(&provisoire, recues.join(nom)).await
+    };
+    if let Err(e) = gardee.await {
+        tracing::warn!("image {nom} non gardée : {e}");
+    }
+    image_resp(nom, contenu)
+}
+
+fn image_resp(nom: &str, contenu: Bytes) -> Response {
+    let genre = match nom.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => "application/octet-stream",
+    };
+    Response::builder()
+        .header(header::CONTENT_TYPE, genre)
+        .header(header::CACHE_CONTROL, "private, max-age=86400")
+        .body(Body::from(contenu))
+        .unwrap_or_else(|_| erreur_locale())
 }
 
 /// Attend le backend local (60 s au plus).
@@ -222,10 +292,13 @@ fn url(base: &str, uri: &axum::http::Uri) -> String {
 async fn vers_local(ctx: &Ctx, req: Request) -> Response {
     let (parts, body) = req.into_parts();
     let corps = reqwest::Body::wrap_stream(body.into_data_stream());
+    let mut entetes = entetes_requete(&parts.headers, false);
+    // Le backend construit l'adresse des photos avec cet hôte : elles passent par la passerelle.
+    entetes.insert(header::HOST, HeaderValue::from_static(GATEWAY_ADDR));
     match ctx
         .client
         .request(parts.method.clone(), url(&ctx.g.local, &parts.uri))
-        .headers(entetes_requete(&parts.headers, false))
+        .headers(entetes)
         .body(corps)
         .send()
         .await
@@ -248,12 +321,12 @@ async fn en_ligne(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
     let Ok(corps) = to_bytes(body, LIMITE_EN_LIGNE).await else {
         return json_resp(StatusCode::PAYLOAD_TOO_LARGE, json!({"msg": "Requête trop volumineuse."}));
     };
-    let jeton = ctx.g.session.read().await.as_ref().map(|s| s.access_token.clone());
     let publique = est_publique(parts.uri.path());
+    let qui = utilisateur_local(&parts.headers);
+    let mut jeton = if publique { None } else { jeton_distant(ctx, qui.as_deref()).await };
     if jeton.is_none() && !publique {
         return session_distante_requise();
     }
-    let mut jeton = jeton.filter(|_| !publique);
     let cible = url(&ctx.g.remote, &parts.uri);
     let mut entetes = entetes_requete(&parts.headers, true);
     entetes.remove(header::CONTENT_LENGTH);
@@ -267,7 +340,8 @@ async fn en_ligne(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
         match r {
             Ok(r) if r.status() == StatusCode::UNAUTHORIZED && essai == 0 && !publique => {
                 essai += 1;
-                match session::refresh_shared(&ctx.g.remote, &ctx.g.data_dir, &ctx.g.session).await {
+                let refuse = jeton.take().unwrap_or_default();
+                match renouveler(ctx, qui.as_deref(), &refuse).await {
                     Ok(nouveau) => jeton = Some(nouveau),
                     Err(e) => {
                         tracing::warn!("refresh distant impossible : {e}");
@@ -283,6 +357,114 @@ async fn en_ligne(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
             }
         }
     }
+}
+
+/// Identifiant de la personne connectée dans l'interface (jeton local).
+fn utilisateur_local(entetes: &HeaderMap) -> Option<String> {
+    let jeton = entetes.get(header::AUTHORIZATION)?.to_str().ok()?.strip_prefix("Bearer ")?;
+    session::champ_jeton(jeton, "sub")
+}
+
+/// Jeton distant de cette personne : ses droits en ligne sont les siens.
+async fn jeton_distant(ctx: &Ctx, qui: Option<&str>) -> Option<String> {
+    let qui = qui?;
+    if let Some(s) = ctx.g.session.read().await.as_ref().filter(|s| s.utilisateur().as_deref() == Some(qui)) {
+        return Some(s.access_token.clone());
+    }
+    ctx.connectes.lock().await.get(qui).map(|s| s.access_token.clone())
+}
+
+async fn renouveler(ctx: &Ctx, qui: Option<&str>, refuse: &str) -> Result<String, String> {
+    let qui = qui.ok_or("personne inconnue")?;
+    if ctx.g.session.read().await.as_ref().is_some_and(|s| s.utilisateur().as_deref() == Some(qui)) {
+        return session::refresh_shared(&ctx.g.remote, &ctx.g.data_dir, &ctx.g.session, refuse).await;
+    }
+    let mut connectes = ctx.connectes.lock().await;
+    let s = connectes.get_mut(qui).ok_or("aucune session distante")?;
+    if s.access_token != refuse {
+        return Ok(s.access_token.clone());
+    }
+    match session::refresh(&ctx.g.remote, s).await {
+        Ok(()) => Ok(s.access_token.clone()),
+        Err(e) => {
+            if session::refusee(&e) {
+                connectes.remove(qui);
+            }
+            Err(e)
+        }
+    }
+}
+
+/// Garde les jetons d'une personne, et en fait la session de synchronisation
+/// si son rôle le permet.
+async fn garder_session(ctx: &Ctx, s: session::RemoteSession) {
+    if s.synchronise() {
+        if let Err(e) = session::save(&ctx.g.data_dir, &s) {
+            tracing::warn!("session distante non enregistrée : {e}");
+        }
+        *ctx.g.session.write().await = Some(s.clone());
+    }
+    if let Some(qui) = s.utilisateur() {
+        ctx.connectes.lock().await.insert(qui, s);
+    }
+}
+
+/// Mot de passe changé en ligne depuis cet ordinateur : le serveur ferme les
+/// anciennes sessions et en donne une nouvelle, gardée ici. L'interface reçoit
+/// des jetons de l'ordinateur, les seuls que le backend local accepte.
+async fn change_password(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
+    let (parts, body) = req.into_parts();
+    let Ok(corps) = to_bytes(body, LIMITE_LOGIN).await else {
+        return json_resp(StatusCode::PAYLOAD_TOO_LARGE, json!({"msg": "Requête trop volumineuse."}));
+    };
+    let qui = utilisateur_local(&parts.headers);
+    let nouveau = serde_json::from_slice::<Value>(&corps)
+        .ok()
+        .and_then(|v| v.get("new_password").and_then(Value::as_str).map(str::to_string));
+    let entetes = parts.headers.clone();
+    let resp = en_ligne(ctx, sync, Request::from_parts(parts, Body::from(corps))).await;
+    if !resp.status().is_success() {
+        return resp;
+    }
+    let (tete, brut) = resp.into_parts();
+    let brut = to_bytes(brut, LIMITE_LOGIN).await.unwrap_or_default();
+    let mut v: Value = serde_json::from_slice(&brut).unwrap_or(Value::Null);
+    if let (Some(a), Some(r)) = (texte(&v, "access_token"), texte(&v, "refresh_token")) {
+        garder_session(ctx, session::RemoteSession { access_token: a, refresh_token: r }).await;
+    }
+    // La fiche locale prend le nouveau mot de passe, puis s'ouvre avec lui.
+    if let (Some(jeton), Some(passe)) = (jeton_distant(ctx, qui.as_deref()).await, &nouveau) {
+        if !enregistrer_mot_de_passe(ctx, sync, &jeton, passe).await {
+            if let Err(e) = sync.sync_now().await {
+                tracing::warn!("synchronisation après le changement de mot de passe : {e}");
+            }
+        }
+    }
+    if let (Some(qui), Some(passe), Some(objet)) = (qui, nouveau, v.as_object_mut()) {
+        objet.remove("access_token");
+        objet.remove("refresh_token");
+        if let Some(email) = sync.email(qui).await {
+            let corps = json!({"email": email, "password": passe}).to_string();
+            let (statut, _, brut) = decomposer(login_local(ctx, &entetes, corps.into()).await).await;
+            let local: Value = serde_json::from_slice(&brut).unwrap_or(Value::Null);
+            for cle in ["access_token", "refresh_token"] {
+                if let (true, Some(j)) = (statut.is_success(), texte(&local, cle)) {
+                    objet.insert(cle.into(), j.into());
+                }
+            }
+        }
+    }
+    json_resp(tete.status, v)
+}
+
+fn texte(v: &Value, cle: &str) -> Option<String> {
+    v.get(cle).and_then(Value::as_str).map(str::to_string)
+}
+
+async fn decomposer(r: Response) -> (StatusCode, Option<HeaderValue>, Bytes) {
+    let (tete, corps) = r.into_parts();
+    let brut = to_bytes(corps, LIMITE_LOGIN).await.unwrap_or_default();
+    (tete.status, tete.headers.get(header::CONTENT_TYPE).cloned(), brut)
 }
 
 // ---------------------------------------------------------------------------
@@ -316,6 +498,11 @@ async fn login(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
         match r {
             Ok(r) => {
                 let (status, ct, brut) = lire(r).await;
+                if status.is_server_error() && local.is_none() {
+                    // Serveur en panne ou en maintenance : l'ordinateur continue de vendre.
+                    tracing::warn!("connexion distante : HTTP {status}, connexion locale");
+                    return login_local(ctx, &parts.headers, corps).await;
+                }
                 if !status.is_success() {
                     return brut_resp(status, ct, brut);
                 }
@@ -328,9 +515,10 @@ async fn login(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
                     }
                     return brut_resp(status, ct, brut);
                 }
-                if let Err(resp) = fin_connexion_distante(ctx, sync, &v).await {
+                if let Err(resp) = fin_connexion_distante(ctx, sync, &v, &corps).await {
                     return resp;
                 }
+                return login_verifie(ctx, sync, &parts.headers, corps).await;
             }
             Err(e) => {
                 tracing::warn!("connexion distante impossible, connexion locale : {e}");
@@ -385,30 +573,82 @@ async fn login_2fa(ctx: &Ctx, sync: &SyncHandle, req: Request) -> Response {
             json!({"msg": "Session expirée, reconnectez-vous.", "erreur": "session_expiree"}),
         );
     };
-    if let Err(resp) = fin_connexion_distante(ctx, sync, &v).await {
+    if let Err(resp) = fin_connexion_distante(ctx, sync, &v, &identifiants).await {
         return resp;
     }
-    login_local(ctx, &parts.headers, identifiants).await
+    login_verifie(ctx, sync, &parts.headers, identifiants).await
 }
 
 /// Jetons distants enregistrés, pull complet si ce magasin n'est pas encore
-/// (ou plus) celui de cet ordinateur, puis cycle de synchronisation.
-async fn fin_connexion_distante(ctx: &Ctx, sync: &SyncHandle, v: &Value) -> Result<(), Response> {
+/// (ou plus) celui de cet ordinateur, mot de passe gardé pour les connexions
+/// sans internet, puis cycle de synchronisation.
+async fn fin_connexion_distante(ctx: &Ctx, sync: &SyncHandle, v: &Value, identifiants: &Bytes) -> Result<(), Response> {
     let access = v.get("access_token").and_then(Value::as_str);
     let refresh = v.get("refresh_token").and_then(Value::as_str);
     if compte_local(ctx).await.is_some() {
-        return relier(ctx, sync, v, access, refresh).await;
+        relier(ctx, sync, v, access, refresh).await?;
+    } else {
+        preparer_magasin(ctx, sync, v, access, refresh).await?;
     }
+    let passe = serde_json::from_slice::<Value>(identifiants).ok().and_then(|i| texte(&i, "password"));
+    if let (Some(jeton), Some(passe)) = (access, passe) {
+        enregistrer_mot_de_passe(ctx, sync, jeton, &passe).await;
+    }
+    sync.trigger();
+    Ok(())
+}
+
+/// Le serveur n'envoie pas les mots de passe avec les comptes : celui qu'il vient
+/// d'accepter est gardé ici (chiffré). Faux s'il ne l'a pas été : un serveur plus
+/// ancien les envoie encore, par la synchronisation.
+async fn enregistrer_mot_de_passe(ctx: &Ctx, sync: &SyncHandle, jeton: &str, passe: &str) -> bool {
+    let url = format!("{}/sync/compte", ctx.g.remote.trim_end_matches('/'));
+    let compte: Value = match ctx.client.get(&url).bearer_auth(jeton).timeout(Duration::from_secs(15)).send().await {
+        Ok(r) if r.status().is_success() => r.json().await.unwrap_or(Value::Null),
+        Ok(r) => {
+            tracing::warn!("{url} : HTTP {}", r.status());
+            return false;
+        }
+        Err(e) => {
+            tracing::warn!("{url} : {e}");
+            return false;
+        }
+    };
+    let (Some(qui), Some(version)) = (texte(&compte, "_id"), texte(&compte, "version_mot_de_passe")) else { return false };
+    match sync.record_password(&qui, passe, &version).await {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!("mot de passe non gardé pour les connexions sans internet : {e}");
+            false
+        }
+    }
+}
+
+async fn preparer_magasin(
+    ctx: &Ctx,
+    sync: &SyncHandle,
+    v: &Value,
+    access: Option<&str>,
+    refresh: Option<&str>,
+) -> Result<(), Response> {
+    let mut peut_synchroniser = false;
     if let (Some(a), Some(r)) = (access, refresh) {
         let s = session::RemoteSession { access_token: a.to_string(), refresh_token: r.to_string() };
-        if let Err(e) = session::save(&ctx.g.data_dir, &s) {
-            tracing::warn!("session distante non enregistrée : {e}");
-        }
-        *ctx.g.session.write().await = Some(s);
+        peut_synchroniser = s.synchronise();
+        garder_session(ctx, s).await;
     }
     if let Some(magasin) = v.get("magasin_id").and_then(Value::as_str) {
         let actuel = magasin_sync(&ctx.g.data_dir);
         if actuel.as_deref() != Some(magasin) {
+            if !peut_synchroniser {
+                return Err(json_resp(
+                    StatusCode::FORBIDDEN,
+                    json!({
+                        "msg": "L'administrateur ou un manager de ce magasin doit se connecter en premier sur cet ordinateur.",
+                        "erreur": "liaison_admin",
+                    }),
+                ));
+            }
             tracing::info!("pull complet pour le magasin {magasin}");
             if let Err(e) = sync.full_pull().await {
                 tracing::error!("pull complet impossible : {e}");
@@ -423,7 +663,6 @@ async fn fin_connexion_distante(ctx: &Ctx, sync: &SyncHandle, v: &Value) -> Resu
             ecrire_magasin_sync(&ctx.g.data_dir, magasin);
         }
     }
-    sync.trigger();
     Ok(())
 }
 
@@ -463,22 +702,46 @@ async fn relier(
         ));
     }
     // Le jeton a pu être renouvelé pendant la récupération.
-    if let Some(s) = ctx.g.session.read().await.as_ref() {
-        if let Err(e) = session::save(&ctx.g.data_dir, s) {
-            tracing::warn!("session distante non enregistrée : {e}");
-        }
+    let s = ctx.g.session.read().await.clone();
+    if let Some(s) = s {
+        garder_session(ctx, s).await;
     }
     if let Some(magasin) = v.get("magasin_id").and_then(Value::as_str) {
         ecrire_magasin_sync(&ctx.g.data_dir, magasin);
     }
-    sync.trigger();
     Ok(())
+}
+
+/// Connexion locale après l'accord du serveur. Si l'ordinateur la refuse, sa
+/// copie du compte est en retard (mot de passe changé ailleurs, compte tout
+/// neuf) : on synchronise, puis on réessaie.
+async fn login_verifie(ctx: &Ctx, sync: &SyncHandle, entetes: &HeaderMap, corps: Bytes) -> Response {
+    let r = login_local(ctx, entetes, corps.clone()).await;
+    if !r.status().is_client_error() {
+        return r;
+    }
+    if let Err(e) = sync.sync_now().await {
+        tracing::warn!("synchronisation avant la connexion : {e}");
+    }
+    let r = login_local(ctx, entetes, corps).await;
+    if r.status() != StatusCode::UNAUTHORIZED {
+        return r;
+    }
+    // Le serveur a accepté ce mot de passe : c'est l'ordinateur qui n'a pas reçu le compte.
+    json_resp(
+        StatusCode::FORBIDDEN,
+        json!({
+            "msg": "Ce compte n'est pas encore arrivé sur cet ordinateur. L'administrateur ou un manager doit d'abord s'y connecter avec internet.",
+            "erreur": "liaison_admin",
+        }),
+    )
 }
 
 async fn login_local(ctx: &Ctx, entetes: &HeaderMap, corps: Bytes) -> Response {
     let mut entetes = entetes_requete(entetes, false);
     entetes.remove(header::CONTENT_LENGTH);
     entetes.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    entetes.insert(header::HOST, HeaderValue::from_static(GATEWAY_ADDR));
     match ctx
         .client
         .post(format!("{}/auth/login", ctx.g.local.trim_end_matches('/')))
@@ -574,7 +837,7 @@ fn session_distante_requise() -> Response {
     json_resp(
         StatusCode::UNAUTHORIZED,
         json!({
-            "msg": "Reconnectez-vous en ligne pour utiliser cette fonction.",
+            "msg": "Déconnectez-vous puis reconnectez-vous avec internet pour utiliser cette fonction.",
             "erreur": "session_distante",
         }),
     )

@@ -39,7 +39,7 @@ jobs:
   linux:
     name: End to end (Linux)
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -67,7 +67,9 @@ jobs:
           b=desktop/src-tauri/binaries/lumistok-backend-x86_64-unknown-linux-gnu
           printf '#!/bin/sh\nexec "%s" "%s/backend-src/desktop_entry.py"\n' "$(which python)" "$PWD" > "$b"
           chmod +x "$b"
-      - run: cargo build --locked
+      - run: cargo build --locked && cargo test --locked
         working-directory: desktop/src-tauri
       - name: Run the app
         run: xvfb-run -a dbus-run-session python desktop/tests/bout_en_bout.py desktop/src-tauri/target/debug/lumistok-desktop backend-src
+      - name: Network cuts, cashier, passwords, pictures
+        run: xvfb-run -a dbus-run-session python desktop/tests/coupures.py desktop/src-tauri/target/debug/lumistok-desktop backend-src
