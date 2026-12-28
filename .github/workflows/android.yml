@@ -1,7 +1,8 @@
 name: Android
 
-# Builds the Android app (android/). Pull requests only compile it; a tag
-# "android-v1.2.3" signs the APK and publishes it as a GitHub Release.
+# Builds the Android app (android/), then installs and opens it on emulators
+# from the oldest supported Android to a recent one. A tag "android-v1.2.3" also
+# signs the APK with the real key and publishes it as a GitHub Release.
 
 on:
   push:
@@ -10,7 +11,7 @@ on:
     paths: ['android/**', '.github/workflows/android.yml']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   apk:
@@ -29,24 +30,102 @@ jobs:
         if: github.event_name == 'push'
         env:
           CLE: ${{ secrets.ANDROID_KEYSTORE }}
+          MOT_DE_PASSE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           echo "$CLE" | base64 -d > "$RUNNER_TEMP/lumistok.keystore"
-          echo "KEYSTORE=$RUNNER_TEMP/lumistok.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$MOT_DE_PASSE" >> "$GITHUB_ENV"
           echo "VERSION=${GITHUB_REF_NAME#android-v}" >> "$GITHUB_ENV"
+      - name: Throwaway key (pull requests)
+        if: github.event_name != 'push'
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/lumistok.keystore" -alias lumistok -keyalg RSA -keysize 2048 \
+            -validity 30 -storepass provisoire -keypass provisoire -dname CN=Essai
+          echo "KEYSTORE_PASSWORD=provisoire" >> "$GITHUB_ENV"
       - run: gradle --no-daemon assembleRelease lintRelease
         working-directory: android
         env:
-          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-      - name: Check the signature and publish
+          KEYSTORE: ${{ runner.temp }}/lumistok.keystore
+      - name: Check the signature
+        run: |
+          mkdir -p sortie
+          cp android/app/build/outputs/apk/release/app-release.apk "sortie/Lumistok_${VERSION:-essai}.apk"
+          outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$outils/zipalign" -c -v 4 sortie/*.apk | tail -1
+          "$outils/apksigner" verify --verbose --print-certs sortie/*.apk | tee signature.txt
+          for v in v1 v2 v3; do grep -q "Verified using $v scheme.*: true" signature.txt; done
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            empreinte=$(sed -n 's/.*SHA-256 digest: //p' signature.txt | head -1 | tr a-f A-F | sed 's/../&:/g; s/:$//')
+            grep -q "$empreinte" public/.well-known/assetlinks.json
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: sortie/*.apk
+
+  essai:
+    name: Install (API ${{ matrix.api }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 26, 30, 34, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: apk
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          sdkmanager emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n essai -k "$image"
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulateur.txt 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell input keyevent 82
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Last published version
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="Lumistok_${VERSION}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
-          empreinte=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" \
-            | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr a-f A-F | sed 's/../&:/g; s/:$//')
-          grep -q "$empreinte" public/.well-known/assetlinks.json
-          gh release create "$GITHUB_REF_NAME" "$apk" --latest=false --title "Lumistok Android ${VERSION}" --notes "Android 8 et plus récent, avec Chrome à jour. Internet est nécessaire.
+          tag=$(gh release list --limit 200 --json tagName --jq '[.[].tagName | select(startswith("android-v"))][0]')
+          if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.apk' --output ancien.apk; fi
+      - name: Install and open
+        run: |
+          # La version publiée ne s'installait pas avant Android 8.
+          ancien=ancien.apk
+          if [ ! -f "$ancien" ] || [ "${{ matrix.api }}" -lt 26 ]; then ancien=; fi
+          android/essai.sh apk/*.apk resultat "$ancien"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: essai-${{ matrix.api }}
+          path: |
+            resultat
+            emulateur.txt
 
-          Ouvrez le fichier \`.apk\` sur le téléphone. Si Android le demande, autorisez l'installation depuis votre navigateur."
+  publication:
+    name: Release
+    if: github.event_name == 'push'
+    needs: essai
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=${GITHUB_REF_NAME#android-v}
+          gh release create "$GITHUB_REF_NAME" "Lumistok_${version}.apk" --verify-tag --latest=false --title "Lumistok Android ${version}" --notes "Android 7 et plus récent, avec Chrome à jour. Internet est nécessaire.
+
+          Ouvrez le fichier \`.apk\` sur le téléphone. Si Android le demande, autorisez l'installation depuis votre navigateur. Si Lumistok est déjà installé, cette version le met à jour."
