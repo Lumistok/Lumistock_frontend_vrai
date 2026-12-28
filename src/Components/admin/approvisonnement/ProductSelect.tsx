@@ -19,7 +19,8 @@ import { SaleCard } from "../livaision/index/ClientSelectionadmin";
 import PageTitle from "../../PageTitle";
 import images from "@/assets/no_data.png";
 import { getUrlServer } from "../../../configServer";
-import { variantesSaisie } from "../../../Modules/CodeBarre/detecteur";
+import { memeCode, variantesSaisie } from "../../../Modules/CodeBarre/detecteur";
+import { useScanCodeBarre } from "../../../Modules/CodeBarre/LecteurCodeBarre";
 import { symboleDevise } from "../../../devise";
 
 const PURPLE_950 = "#3b0764";
@@ -237,11 +238,11 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
   };
 
   // Code-barre : l'article scanné est ajouté (1 unité), ou reçoit 1 unité de plus.
-  const saisirCode = () => {
-    const variantes = variantesSaisie(barcodeInput);
-    setBarcodeInput("");
+  // Le code d'un carton ajoute un carton.
+  const ajouterParCode = (variantes: string[]) => {
     if (!variantes.length) return;
-    const article = tousArticles.find((p) => p.code_barre && variantes.includes(p.code_barre));
+    const porte = (code?: string | null) => variantes.some((v) => memeCode(v, code));
+    const article = tousArticles.find((p) => porte(p.code_barre) || p.conditionnements.some((c) => porte(c.code_barre)));
     if (!article) {
       message.warning(`Aucun article avec le code-barre « ${variantes[0]} ».`);
       return;
@@ -250,7 +251,26 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
       message.warning(`« ${article.name} » est en rupture de stock.`);
       return;
     }
-    if (!selectedProducts.includes(article.id)) {
+    const carton = porte(article.code_barre) ? undefined : article.conditionnements.find((c) => porte(c.code_barre));
+    const dejaChoisi = selectedProducts.includes(article.id);
+    if (carton) {
+      const q = dejaChoisi ? productQuantities[article.id] : { quantity: 0, conditionconfig: [] };
+      if (totalUnites(article, q) + carton.facteur > article.disponible) {
+        message.warning(`Stock insuffisant pour un « ${carton.nom} » de plus de « ${article.name} ».`);
+        return;
+      }
+      const conditioningId = getConditioningId(carton._id);
+      const n = (q.conditionconfig.find((c) => c.conditioningId === conditioningId)?.conditionedQuantity ?? 0) + 1;
+      const conditionconfig = [
+        ...q.conditionconfig.filter((c) => c.conditioningId !== conditioningId),
+        { conditioningId, conditionedQuantity: n },
+      ];
+      if (!dejaChoisi) setSelectedProducts((prev) => [...prev, article.id]);
+      setProductQuantities((prev) => ({ ...prev, [article.id]: { ...q, conditionconfig } }));
+      message.success(`« ${article.name} » : ${n} ${carton.nom}.`);
+      return;
+    }
+    if (!dejaChoisi) {
       toggleProductSelection(article.id);
       message.success(`« ${article.name} » ajouté.`);
       return;
@@ -263,6 +283,12 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
     setProductQuantities((prev) => ({ ...prev, [article.id]: { ...q, quantity: q.quantity + 1 } }));
     message.success(`« ${article.name} » : +1 ${article.size || "unité"}.`);
   };
+  const saisirCode = () => {
+    ajouterParCode(variantesSaisie(barcodeInput));
+    setBarcodeInput("");
+  };
+  // Le lecteur marche où que soit le curseur ; en pause pendant la confirmation.
+  useScanCodeBarre((scan) => ajouterParCode(scan.variantes), !loading && !showModal);
 
   const handleContinue = () => {
     if (!destination) {
@@ -431,7 +457,7 @@ const ProductSelectInner: React.FC<ProductSelectProps> = ({ approvisionnementId 
               onChange={(e) => setSearchQuery(e.target.value)}
               className="rounded-xl"
             />
-            <div data-saisie-code-barre className="min-w-0">
+            <div className="min-w-0">
               <Input
                 size="large"
                 allowClear

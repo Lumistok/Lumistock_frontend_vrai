@@ -80,11 +80,11 @@ export const SaleStepper: React.FC<{ etape2: string }> = ({ etape2 }) => (
   </div>
 );
 
-// Saisie d'un code à la main (ou scan quand le curseur est dans ce champ).
+// Saisie d'un code à la main (un scan passe par le lecteur, où que soit le curseur).
 const SaisieCodeBarre: React.FC<{ onCode: (code: string, variantes: string[]) => void }> = ({ onCode }) => {
   const [valeur, setValeur] = React.useState("");
   return (
-    <div data-saisie-code-barre className="w-full sm:w-64">
+    <div className="w-full sm:w-64">
       <Input
         size="middle"
         value={valeur}

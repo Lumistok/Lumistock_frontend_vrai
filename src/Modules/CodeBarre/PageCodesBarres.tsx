@@ -222,7 +222,7 @@ const OngletAssocier: React.FC<{ produits: ProduitCatalogue[]; chargement: boole
             </div>
             <div className="text-xs text-emerald-800">Ou tapez le code puis Entrée.</div>
           </div>
-          <div data-saisie-code-barre className="w-full sm:w-64">
+          <div className="w-full sm:w-64">
             <Input
               autoFocus
               value={saisie}

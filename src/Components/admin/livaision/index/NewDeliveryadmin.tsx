@@ -335,7 +335,7 @@ const ProductSelectionInner: React.FC = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="col-span-2 rounded-xl lg:col-span-1"
             />
-            <div data-saisie-code-barre className="col-span-2 min-w-0 sm:col-span-1">
+            <div className="col-span-2 min-w-0 sm:col-span-1">
               <Input
                 size="large"
                 placeholder="Scanner ou taper un code-barre puis Entrée"
