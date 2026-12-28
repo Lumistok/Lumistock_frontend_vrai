@@ -2,6 +2,7 @@
 import axios from "axios";
 import { getUrlServer } from "../../configServer";
 import { formatMontant } from "../../Components/dashboard/theme";
+import { localeIntl } from "../../i18n";
 
 const entetes = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("access_token") ?? ""}` } });
 const url = (chemin: string) => `${getUrlServer()}/caisse${chemin}`;
@@ -214,8 +215,8 @@ export const api = {
 export const devise = () => (localStorage.getItem("devise_magasin") || "XAF").toUpperCase();
 export const argent = (n: number | null | undefined, d = devise()) => formatMontant(Number(n) || 0, d);
 export const heure = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
+  iso ? new Date(iso).toLocaleTimeString(localeIntl(), { hour: "2-digit", minute: "2-digit" }) : "";
 export const dateHeure = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  iso ? new Date(iso).toLocaleString(localeIntl(), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 export const libelleMode = (m: string) => MODES.find((x) => x.cle === m)?.libelle ?? m;
 export const symboleDevise = (d = devise()) => (["XAF", "XOF"].includes(d) ? "FCFA" : d);

@@ -90,4 +90,7 @@ export const changerLangue = (code: string) => {
   }
 };
 
+/** Locale Intl de la langue choisie : dates affichées dans la langue de l'application. */
+export const localeIntl = () => langueDe(i18n.language).intl;
+
 export default i18n;

@@ -140,7 +140,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
       // Réponse { livraison } (ancien format : [{ livraison }, statut]).
       const corps = Array.isArray(response.data) ? response.data[0] : response.data;
       if (corps?.livraison) {
-        message.success(t("admin.modals.payment.success"));
+        message.success(t("admin.deliveries.modals.payment.success"));
         if (onCompletePayment)
           await onCompletePayment(
             confirmPaymentModal.order.id,
@@ -150,11 +150,11 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
         setConfirmPaymentModal({ visible: false, order: null, amount: 0 });
         setPaymentModal({ visible: false, order: null, amount: 0 });
       } else {
-        throw new Error(t("admin.modals.payment.error"));
+        throw new Error(t("admin.deliveries.modals.payment.error"));
       }
     } catch (error) {
       console.error("Erreur lors du paiement:", error);
-      message.error(t("admin.modals.payment.error"));
+      message.error(messageServeur(error, t("admin.deliveries.modals.payment.error")));
     } finally {
       setIsSubmitting(false);
     }

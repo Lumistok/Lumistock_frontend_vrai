@@ -5,6 +5,7 @@ import { getUrlServer } from '../../../../configServer';
 import AbandonReste from '../../../Client/AbandonReste';
 import { AbandonReste as Abandon, etatVente } from '../../../../services/ventes';
 import useCompteConnecte from "../../../../hooks/useCompteConnecte";
+import { localeIntl } from '../../../../i18n';
 
 interface Client {
     nom: string;
@@ -34,6 +35,8 @@ interface Produit {
 
 interface ProduitRetour {
     produit_id: string;
+    /** Absent des retours enregistrés avant l'historique lisible. */
+    nom?: string;
     is_conditionne: boolean;
     conditionnement_id: string;
     quantite: number;
@@ -45,7 +48,7 @@ interface Retour {
     motif: string;
     manager_id: string;
     livreur_id: string;
-    created_at: { $date: string };
+    created_at: string;
 }
 
 interface LivraisonDetails {
@@ -181,7 +184,7 @@ export default function LivraisonDetailsPage() {
     };
 
     const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('fr-FR', {
+        return new Date(dateString).toLocaleDateString(localeIntl(), {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
@@ -442,7 +445,7 @@ export default function LivraisonDetailsPage() {
                                                 <h4 className="font-semibold text-lg text-gray-900">Retour #{index + 1}</h4>
                                                 <span className="text-sm text-gray-600 flex items-center gap-1">
                                                     <Calendar className="w-4 h-4" />
-                                                    {formatDate(retour.created_at.$date)}
+                                                    {formatDate(retour.created_at)}
                                                 </span>
                                             </div>
                                             <div className="mb-4">
@@ -455,7 +458,7 @@ export default function LivraisonDetailsPage() {
                                                     {retour.produits.map((produitRetour, produitIndex) => (
                                                         <div key={produitIndex} className="flex items-center justify-between text-sm text-gray-700 bg-red-100 p-3 rounded">
                                                             <span className="font-medium">
-                                                                Article ID: <span className="font-mono text-gray-800">{produitRetour.produit_id.substring(0, 10)}...</span>
+                                                                {produitRetour.nom || <>Article ID: <span className="font-mono text-gray-800">{produitRetour.produit_id.substring(0, 10)}...</span></>}
                                                             </span>
                                                             <span className="font-semibold text-red-700">Quantité: {produitRetour.quantite}</span>
                                                         </div>

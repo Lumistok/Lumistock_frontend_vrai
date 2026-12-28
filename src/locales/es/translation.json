@@ -29,7 +29,8 @@
       "livreur": "Almacenero",
       "staff": "Personal",
       "caissier": "Cajero"
-    }
+    },
+    "error": "Error"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -906,7 +907,8 @@
           "loadError": "No se pudo cargar la papelera.",
           "restoreSuccess": "Producto restaurado correctamente",
           "restoreError": "La restauración falló."
-        }
+        },
+        "close": "Cerrar"
       },
       "quantity_instore": "Cantidad en stock",
       "reports": {
@@ -1010,7 +1012,8 @@
           "loadError": "No se pudo cargar la papelera.",
           "restoreSuccess": "Abastecimiento restaurado correctamente",
           "restoreError": "La restauración falló."
-        }
+        },
+        "close": "Cerrar"
       }
     },
     "ia": {

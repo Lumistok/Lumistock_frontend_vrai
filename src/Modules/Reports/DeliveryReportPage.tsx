@@ -8,7 +8,6 @@ import { ConfigProvider, Tabs } from "antd";
 import { BarChart3, CalendarRange, ArrowLeftRight, ClipboardList, Hash, Receipt, Wallet } from "lucide-react";
 import RapportNumerosSerie from "../NumerosSerie/RapportNumerosSerie";
 import { useSuiviSerieActif } from "../NumerosSerie/api";
-import dayjs from "dayjs";
 import "dayjs/locale/fr";
 import { useTranslation } from "react-i18next";
 import PageTitle from "../../Components/PageTitle";
@@ -20,8 +19,6 @@ import CashReport from "./CashReport";
 import MovementsReport from "./MovementsReport";
 import AnnualStockReport from "./AnnualStockReport";
 import InventoryReport from "./InventoryReport";
-
-dayjs.locale("fr");
 
 const CLE_ONGLET = "rapports_onglet";
 

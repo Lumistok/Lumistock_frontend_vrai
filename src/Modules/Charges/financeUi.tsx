@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { ConfigProvider } from "antd";
 import frFR from "antd/locale/fr_FR";
-import dayjs from "dayjs";
 import "dayjs/locale/fr";
 import { currencyLabel } from "../../Components/admin/Produits/supplyPdf";
 import { loadStoreForPdf } from "../../Components/admin/livaision/livraisonfinal/deliveryInvoicePdf";
@@ -11,8 +10,6 @@ import { PURPLE_950 } from "../Reports/ReportUi";
 import { getFiscalite } from "./chargeService";
 import type { ParametresFiscaux } from "./types";
 import { enregistrerNettoyageCompte } from "../Authentification/services/donneesCompte";
-
-dayjs.locale("fr");
 
 export function useDevise() {
   const [devise, setDevise] = useState("FCFA");

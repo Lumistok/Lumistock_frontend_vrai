@@ -1,5 +1,6 @@
 // Textes du tableau de bord admin, en français et en anglais (langue choisie dans l'application).
 import { useTranslation } from "react-i18next";
+import { localeIntl } from "@/i18n";
 
 const fr = {
   titre: "Tableau de bord",
@@ -200,5 +201,5 @@ const en: Textes = {
 export const useTextes = () => {
   const { i18n } = useTranslation();
   const anglais = (i18n.language || "fr").startsWith("en");
-  return { t: anglais ? en : fr, locale: anglais ? "en-US" : "fr-FR" };
+  return { t: anglais ? en : fr, locale: localeIntl() };
 };

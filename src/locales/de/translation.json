@@ -29,7 +29,8 @@
       "livreur": "Lagerverwalter",
       "staff": "Mitarbeiter",
       "caissier": "Kassierer"
-    }
+    },
+    "error": "Fehler"
   },
   "login": {
     "title": "Anmelden",
@@ -906,7 +907,8 @@
           "loadError": "Papierkorb konnte nicht geladen werden.",
           "restoreSuccess": "Produkt erfolgreich wiederhergestellt",
           "restoreError": "Wiederherstellung fehlgeschlagen."
-        }
+        },
+        "close": "Schließen"
       },
       "quantity_instore": "Menge auf Lager",
       "reports": {
@@ -1010,7 +1012,8 @@
           "loadError": "Papierkorb konnte nicht geladen werden.",
           "restoreSuccess": "Wareneingang erfolgreich wiederhergestellt",
           "restoreError": "Wiederherstellung fehlgeschlagen."
-        }
+        },
+        "close": "Schließen"
       }
     },
     "ia": {

@@ -1,3 +1,4 @@
+import { localeIntl } from "../../i18n";
 // Couleurs et formats du tableau de bord super-admin.
 //
 // La marque (purple-950) sert aux titres, au filtre actif et aux icônes.
@@ -110,7 +111,7 @@ export const formatDate = (iso: string | null | undefined, options?: Intl.DateTi
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("fr-FR", options ?? { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(localeIntl(), options ?? { day: "2-digit", month: "short", year: "numeric" });
 };
 
 /** Évolution en % entre deux valeurs ; null quand il n'y a pas de base. */
