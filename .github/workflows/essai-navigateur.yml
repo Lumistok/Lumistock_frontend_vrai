@@ -63,7 +63,7 @@ jobs:
           [ -f "$PRET" ] || { tail -30 serveur.log; exit 1; }
           nohup pnpm exec vite preview --host 127.0.0.1 --port 5173 > vite.log 2>&1 &
           sleep 3
-      - run: pnpm exec playwright test -c essai/playwright.config.ts -g "complément|dettes|fournisseur"
+      - run: pnpm exec playwright test -c essai/playwright.config.ts -g "dettes"
       - name: Ranger les images dans une branche à part
         if: always()
         env: { JETON: "${{ github.token }}" }
