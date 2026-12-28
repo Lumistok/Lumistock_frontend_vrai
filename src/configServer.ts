@@ -4,10 +4,16 @@ export const getUrlServer = () => {
     return import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, '') || 'http://localhost:3006';
 };
 
+const SITE_PUBLIC = 'https://lumistok.com';
+const ADRESSE_LOCALE = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i;
+
 /** Adresse du site grand public. L'adresse locale ne sert qu'au développement :
- *  une version publiée sans VITE_SITE_URL doit quand même mener au vrai site. */
-export const adresseSite = (reglage: string | undefined, developpement: boolean) =>
-    (reglage || (developpement ? 'http://localhost:5180' : 'https://lumistok.com')).replace(/\/$/, '');
+ *  une version publiée sans VITE_SITE_URL, ou avec celle de .env.example, doit
+ *  quand même mener au vrai site. */
+export const adresseSite = (reglage: string | undefined, developpement: boolean) => {
+    const adresse = reglage || (developpement ? 'http://localhost:5180' : SITE_PUBLIC);
+    return (!developpement && ADRESSE_LOCALE.test(adresse) ? SITE_PUBLIC : adresse).replace(/\/$/, '');
+};
 
 export const URL_SITE = adresseSite(import.meta.env.VITE_SITE_URL, import.meta.env.DEV);
 
