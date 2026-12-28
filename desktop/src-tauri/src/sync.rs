@@ -557,8 +557,10 @@ impl Inner {
         let value = match answer {
             Ok(v) => v,
             Err(e) => {
-                // 4xx: nothing was applied, the rows will be collected again.
-                if e.starts_with("POST /sync/push: HTTP 4") {
+                // Unreadable or too large: this batch can never have been applied, its rows
+                // are collected again. Any other refusal (401, 403, 429…) may follow a lost
+                // answer: the batch keeps its id, so that it never counts twice.
+                if ["400", "413"].iter().any(|s| e.starts_with(&format!("POST /sync/push: HTTP {s}"))) {
                     blocking(move || clear_envoi(&open_db(&db)?)).await?;
                 }
                 return Err(e);

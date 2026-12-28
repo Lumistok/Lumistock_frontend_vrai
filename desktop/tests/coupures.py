@@ -57,6 +57,17 @@ def reponse_perdue(b):
     b.accord(7)
 
 
+def reponse_perdue_puis_refus(b):
+    """La réponse se perd, puis le serveur refuse un moment ce compte : la vente ne compte toujours qu'une fois."""
+    b.relais.perdre, b.relais.refuser = 1, 2
+    vendre(PC, b.pc, b.riz, 3)
+    for _ in range(4):
+        b.synchroniser()
+        time.sleep(2)
+    verifier("refus reçus", b.relais.refuser, 0)
+    b.accord(7)
+
+
 def vente_pendant_envoi(b):
     """Une seconde vente pendant l'envoi de la première : chacune compte une fois."""
     b.relais.lenteur = 4
@@ -255,7 +266,7 @@ def session_expiree(b):
     b.accord(7)
 
 
-ESSAIS = (photos, service_arrete, session_expiree, reponse_perdue, vente_pendant_envoi, deux_cotes, horloge, caissier,
+ESSAIS = (photos, service_arrete, session_expiree, reponse_perdue, reponse_perdue_puis_refus, vente_pendant_envoi, deux_cotes, horloge, caissier,
           periode_cloturee, gerant, mot_de_passe_en_ligne, mot_de_passe_ici, coupure_de_courant)
 
 if __name__ == "__main__":

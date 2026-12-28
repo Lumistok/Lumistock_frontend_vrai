@@ -111,6 +111,7 @@ class Relais:
     def __init__(self):
         self.coupe = False         # aucune requête ne passe
         self.perdre = 0            # nombre de réponses à /sync/push perdues (la requête, elle, arrive)
+        self.refuser = 0           # nombre de /sync/push refusés (403) sans atteindre le serveur
         self.lenteur = 0           # secondes d'attente avant la réponse à /sync/push
         self.envoi = threading.Event()  # un /sync/push a été traité par le serveur
         relais = self
@@ -120,6 +121,13 @@ class Relais:
                 corps = self.rfile.read(int(self.headers.get("Content-Length") or 0)) or None
                 if relais.coupe:
                     self.close_connection = True
+                    return
+                if self.path.startswith("/sync/push") and not relais.perdre and relais.refuser:
+                    relais.refuser -= 1
+                    self.send_response(403)
+                    self.send_header("Content-Length", "2")
+                    self.end_headers()
+                    self.wfile.write(b"{}")
                     return
                 entetes = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "accept-encoding")}
                 try:
