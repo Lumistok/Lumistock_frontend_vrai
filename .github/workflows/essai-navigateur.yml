@@ -1,0 +1,68 @@
+# Essai des écrans dans un vrai navigateur, avec des données fictives.
+# Branche d'essai seulement : ne publie rien et ne crée aucune étiquette.
+name: Essai navigateur
+on:
+  push:
+    branches: [essai/navigateur]
+permissions:
+  contents: read
+concurrency:
+  group: essai-navigateur
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: mariadb:11
+        env: { MARIADB_ROOT_PASSWORD: ci-root, MARIADB_DATABASE: lumistok_essai }
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mariadb-admin ping -h 127.0.0.1 -uroot -pci-root"
+          --health-interval 5s --health-retries 30
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ci-root
+      MYSQL_DATABASE: lumistok_essai
+      SECRET_KEY: ci-secret-key-at-least-32-characters-long-aaaa
+      JWT_SECRET_KEY: ci-jwt-secret-at-least-32-characters-long-bbbb
+      ALLOWED_ORIGINS: "*"
+      SMS_PROVIDER: console
+      MESSAGERIE_PLANIFICATEUR: "false"
+      BILLING_PLANIFICATEUR: "false"
+      FX_RATES_URL: http://127.0.0.1:9/
+      VITE_BACKEND_URL: http://127.0.0.1:3006
+      SERVEUR: ${{ github.workspace }}/serveur
+      PRET: ${{ github.workspace }}/pret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with: { repository: Lumistok/Lumistock_Backend_vrai, ref: fix/tests-web-e2e, path: serveur }
+      - uses: pnpm/action-setup@v6
+        with: { version: 12 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: serveur/requirements.txt }
+      - run: pnpm install --frozen-lockfile
+      - run: pip install -q -r serveur/requirements.txt requests
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vite build
+      - name: Mot de passe tiré au hasard
+        run: |
+          M="Aa1!$(openssl rand -hex 12)"; echo "::add-mask::$M"; echo "ESSAI_MDP=$M" >> "$GITHUB_ENV"
+      - name: Serveur et données fictives
+        run: |
+          (cd serveur && python -m scripts.migrate_database >/dev/null)
+          nohup python essai/donnees.py > serveur.log 2>&1 &
+          for i in $(seq 60); do [ -f "$PRET" ] && break; sleep 1; done
+          [ -f "$PRET" ] || { tail -30 serveur.log; exit 1; }
+          nohup pnpm exec vite preview --host 127.0.0.1 --port 5173 > vite.log 2>&1 &
+          sleep 3
+      - run: pnpm exec playwright test -c essai/playwright.config.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: photos, path: essai-sortie, retention-days: 3 }
