@@ -81,12 +81,14 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" && mkdir -p "$ANDROID_AVD_HOME"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           sdkmanager emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n essai -k "$image"
           nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulateur.txt 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+            || { cat emulateur.txt; exit 1; }
           adb shell input keyevent 82
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Last published version
@@ -109,6 +111,15 @@ jobs:
           ancien=ancien.apk
           if [ ! -f "$ancien" ] || [ "${{ matrix.api }}" -lt 26 ]; then ancien=; fi
           android/essai.sh apk/*.apk resultat "$ancien"
+      - name: Captures (temporaire)
+        if: always()
+        run: |
+          for f in resultat-100 resultat; do
+            [ -s $f/ecran.png ] || continue
+            convert $f/ecran.png -resize 360x -quality 50 $f.jpg || ffmpeg -loglevel error -i $f/ecran.png -vf scale=360:-1 $f.jpg
+            echo "IMG $f"; base64 -w 200 $f.jpg | sed 's/^/B64 /'
+          done
+          grep -hE "AndroidRuntime|TWA|TrustedWeb|CustomTab|PackageManager.*lumistok" resultat/journal.txt | tail -40 || true
       - if: always()
         uses: actions/upload-artifact@v7
         with:
