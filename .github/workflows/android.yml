@@ -126,6 +126,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version=${GITHUB_REF_NAME#android-v}
-          gh release create "$GITHUB_REF_NAME" "Lumistok_${version}.apk" --verify-tag --latest=false --title "Lumistok Android ${version}" --notes "Android 7 et plus récent, avec Chrome à jour. Internet est nécessaire.
+          # La version existe déjà quand le tag a été créé depuis la page « Releases » de GitHub.
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --notes ""
+          gh release upload "$GITHUB_REF_NAME" "Lumistok_${version}.apk" --clobber
+          gh release edit "$GITHUB_REF_NAME" --latest=false --title "Lumistok Android ${version}" --notes "Android 7 et plus récent, avec Chrome à jour. Internet est nécessaire.
 
           Ouvrez le fichier \`.apk\` sur le téléphone. Si Android le demande, autorisez l'installation depuis votre navigateur. Si Lumistok est déjà installé, cette version le met à jour."
