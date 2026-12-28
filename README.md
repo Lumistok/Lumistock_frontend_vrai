@@ -10,7 +10,7 @@ Gestion de stock, de ventes et de caisse pour les commerces : [app.lumistok.com]
 |---|---|
 | Windows 10 et 11, x64 | `.exe` |
 | Ubuntu 22.04+, Debian 12+ et dérivés, x64 | `.deb` |
-| Android 8+ (internet nécessaire) | `.apk` |
+| Android 7+ (internet nécessaire) | `.apk` |
 
 Les fichiers sont sur [lumistok.com/telecharger](https://lumistok.com/telecharger) et dans les [versions](https://github.com/Lumistok/Lumistock_frontend_vrai/releases).
 
