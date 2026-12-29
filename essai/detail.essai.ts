@@ -59,7 +59,7 @@ test("téléchargement, ticket, menu A4 et fermeture", async ({ browser }) => {
     await p.waitForTimeout(800);
     await p.locator(".ant-drawer-header .ant-dropdown-trigger").click(); await expect(p.getByText("Imprimer la facture A4")).toBeVisible();
     if (l === 360) { await p.waitForTimeout(400); await photo(p, "menu-a4-360"); }
-    await p.keyboard.press("Escape"); await p.locator(".ant-drawer-header .lucide-truck").click(); await p.waitForTimeout(400);
+    await p.locator(".ant-drawer-header .lucide-truck").click(); await p.waitForTimeout(400);
     await p.locator(".ant-drawer-header button").nth(l === 360 ? 0 : 3).click(); await p.waitForTimeout(500);
     expect(await p.evaluate(() => document.body.dataset.ferme)).toBe("oui"); await p.close();
   }
