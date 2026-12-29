@@ -1,0 +1,24 @@
+# Essai d'un écran avec des données fictives. Branche d'essai : ne publie rien.
+name: Essai détail vente
+on:
+  push:
+    branches: [essai/detail-vente]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { version: 12 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright test -c essai/playwright.config.ts
+      - name: Images
+        if: always()
+        run: |
+          for f in essai-sortie/photos/*.jpg; do echo "IMG_DEBUT $(basename "$f")"; base64 -w 4000 "$f"; echo "IMG_FIN"; done
