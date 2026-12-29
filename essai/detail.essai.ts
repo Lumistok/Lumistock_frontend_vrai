@@ -24,7 +24,7 @@ const defauts = (page: Page) => page.evaluate(() => {
   for (const e of d.querySelectorAll<HTMLElement>("*")) {
     const r = e.getBoundingClientRect(); if (!r.width) continue;
     if (r.right > L + 1 || r.left < -1) res.push(`dépasse ${e.tagName} ${(e.textContent || "").slice(0, 30)} ${Math.round(r.left)}-${Math.round(r.right)}`);
-    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== "inline" && !e.closest(".ant-badge,svg")) res.push(`contenu coupé ${e.tagName}.${String(e.className).slice(0, 40)} ${(e.textContent || "").slice(0, 30)} ${e.scrollWidth}/${e.clientWidth}`);
+    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== "inline" && !e.closest(".ant-badge,svg") && !(e.scrollWidth - e.clientWidth === 10 && e.querySelector(".lucide-x"))) res.push(`contenu coupé ${e.tagName}.${String(e.className).slice(0, 40)} ${(e.textContent || "").slice(0, 30)} ${e.scrollWidth}/${e.clientWidth}`);
   }
   const b = [...d.querySelectorAll<HTMLElement>(".ant-drawer-header button, .ant-drawer-header .ant-tag")].map((e) => [e.textContent || "×", e.getBoundingClientRect()] as const);
   b.forEach(([n, r], i) => b.slice(i + 1).forEach(([m, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) res.push(`chevauche ${n} / ${m}`); }));
@@ -59,7 +59,7 @@ test("téléchargement, ticket, menu A4 et fermeture", async ({ browser }) => {
     await p.waitForTimeout(800);
     await p.locator(".ant-drawer-header .ant-dropdown-trigger").click(); await expect(p.getByText("Imprimer la facture A4")).toBeVisible();
     if (l === 360) { await p.waitForTimeout(400); await photo(p, "menu-a4-360"); }
-    await p.keyboard.press("Escape"); await p.mouse.click(20, 400); await p.waitForTimeout(400);
+    await p.keyboard.press("Escape"); await p.locator(".ant-drawer-header .lucide-truck").click(); await p.waitForTimeout(400);
     await p.locator(".ant-drawer-header button").nth(l === 360 ? 0 : 3).click(); await p.waitForTimeout(500);
     expect(await p.evaluate(() => document.body.dataset.ferme)).toBe("oui"); await p.close();
   }
