@@ -79,7 +79,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
   );
 
   const etat = (
-    <Tag color={etatVente(order.etat).couleur} className="px-3 py-1 font-bold uppercase text-[10px]" style={mobile ? { margin: 0 } : undefined}>
+    <Tag color={etatVente(order.etat).couleur} className="px-3 py-1 font-bold uppercase text-[10px]" style={mobile ? { margin: 0, fontSize: 11, paddingInline: 6 } : undefined}>
       {etatVente(order.etat).libelle}
     </Tag>
   );
@@ -90,7 +90,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
       onClick={() => genererFacture('download')}
       loading={factureEnCours === 'download'}
       disabled={factureEnCours !== null}
-      style={{ borderColor: '#3b0764', color: '#3b0764', ...(mobile && { flex: '1 1 auto', paddingInline: 10 }) }}
+      style={{ borderColor: '#3b0764', color: '#3b0764', ...(mobile && { flex: '1 1 auto', paddingInline: 8, fontSize: 13 }) }}
       className="font-bold"
     >
       Télécharger
@@ -111,11 +111,11 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
       }}
       buttonsRender={([gauche, droite]) => [
         React.cloneElement(gauche as React.ReactElement<{ style?: React.CSSProperties; className?: string }>, {
-          style: { backgroundColor: '#3b0764', ...(mobile && { flex: 1, paddingInline: 10 }) },
+          style: { backgroundColor: '#3b0764', ...(mobile && { flex: 1, paddingInline: 8, fontSize: 13 }) },
           className: 'border-none shadow-md font-bold',
         }),
         React.cloneElement(droite as React.ReactElement<{ style?: React.CSSProperties }>, {
-          style: { backgroundColor: '#3b0764' },
+          style: { backgroundColor: '#3b0764', ...(mobile && { width: 36 }) },
         }),
       ]}
     >
@@ -131,6 +131,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
       icon={<X size={20} />}
       onClick={onClose}
       className="text-gray-400 hover:text-red-500 transition-colors"
+      style={mobile ? { marginInlineEnd: -10 } : undefined}
     />
   );
 
@@ -171,7 +172,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
       }}
       closeIcon={null}
     >
-      <div className="space-y-4 md:space-y-6">
+      <div className={mobile ? 'flex flex-col gap-4' : 'space-y-6'}>
         {/* Section Client */}
         <Card className="shadow-sm border-none overflow-hidden" styles={carte}>
           <div className="flex items-center gap-2 mb-4 text-[#3b0764] font-bold">
@@ -183,7 +184,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
             bordered
             size="small"
             className="bg-white"
-            styles={mobile ? { label: { width: 112 } } : undefined}
+            styles={mobile ? { label: { width: 96, paddingInline: 12 }, content: { paddingInline: 12 } } : undefined}
           >
             <Descriptions.Item label={t('reports.table.client')} span={mobile ? 1 : 2}>
               <Text strong className="text-slate-900">{order.client.nom}</Text>
@@ -227,7 +228,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
               </div>
               <div className="flex justify-between items-center py-2">
                 <Text className="text-slate-500">{t('admin.table.payment')}</Text>
-                <Tag color={order.statut_paiement === 'payé' ? 'success' : 'warning'} className="m-0 font-bold">
+                <Tag color={order.statut_paiement === 'payé' ? 'success' : 'warning'} className="m-0 font-bold" style={mobile ? { margin: 0 } : undefined}>
                   {(order.statut_paiement ?? '').toUpperCase()}
                 </Tag>
               </div>
@@ -309,7 +310,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
         {/* Détail des Paiements */}
         <Card className="shadow-sm border-none" styles={{ body: { padding: '0 16px' } }}>
           <div className="grid grid-cols-2 md:grid-cols-3 divide-x divide-slate-100 py-4">
-            <div className="px-4 text-center">
+            <div className="px-2 md:px-4 text-center">
               <div className="text-xs text-slate-500 mb-1 uppercase tracking-tighter">{t('admin.deliveries.modals.detail.paid')}</div>
               <div className="text-lg font-bold text-emerald-600">{order.montant_paye.toLocaleString()}</div>
             </div>
@@ -317,7 +318,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
               <div className="text-xs text-slate-500 mb-1 uppercase tracking-tighter">{t('admin.deliveries.modals.detail.discount')}</div>
               <div className="text-lg font-bold text-amber-600">{order.ristourne.toLocaleString()}</div>
             </div> */}
-            <div className="px-4 text-center">
+            <div className="px-2 md:px-4 text-center">
               <div className="text-xs text-slate-500 mb-1 uppercase tracking-tighter">{t('admin.deliveries.modals.detail.reliquat')}</div>
               <div className="text-lg font-bold text-slate-900">{order.relicat?.toLocaleString() || 0}</div>
             </div>

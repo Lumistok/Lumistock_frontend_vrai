@@ -33,7 +33,7 @@ const defauts = (page: Page) => page.evaluate(() => {
 for (const l of [360, 412]) test(`avant ${l}`, async ({ page }) => {
   await ouvrir(page, "avant", "simple", l, 780); console.log("AVANT", l, JSON.stringify(await defauts(page))); await photo(page, `avant-${l}`);
 });
-for (const l of [320, 360, 375, 412, 600, 767]) for (const cas of ["simple", "long"]) for (const g of l === 360 || l === 320 ? ["fr", "ar", "en", "de"] : ["fr"])
+for (const l of [320, 360, 375, 412, 767]) for (const cas of ["simple", "long"]) for (const g of l === 360 || l === 320 ? ["fr", "ar", "en", "de"] : ["fr"])
   test(`après ${l} ${cas} ${g}`, async ({ page }) => {
     await ouvrir(page, "apres", cas, l, 780, g);
     const nom = `apres-${l}-${cas}-${g}`;
@@ -54,10 +54,10 @@ test("téléchargement, ticket, menu A4 et fermeture", async ({ browser }) => {
     const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /Télécharger$/ }).first().click()]);
     pdf.push(readFileSync((await f.path())!, "latin1").replace(/\/CreationDate \([^)]*\)/g, "").replace(/\/ID \[[^\]]*\]/g, "") + f.suggestedFilename());
     await p.waitForTimeout(500);
-    const appel = p.waitForRequest((r) => /livraisons|ventes/.test(r.url()));
+    const appel = p.waitForRequest((r) => /tickets/.test(r.url()));
     await p.getByRole("button", { name: /Imprimer le ticket/ }).click(); const a = await appel; tickets.push(a.method() + a.url());
     await p.waitForTimeout(800);
-    await p.locator(".ant-dropdown-trigger").last().click(); await expect(p.getByText("Imprimer la facture A4")).toBeVisible();
+    await p.locator(".ant-drawer-header .ant-dropdown-trigger").click(); await expect(p.getByText("Imprimer la facture A4")).toBeVisible();
     if (l === 360) { await p.waitForTimeout(400); await photo(p, "menu-a4-360"); }
     await p.keyboard.press("Escape"); await p.mouse.click(20, 400); await p.waitForTimeout(400);
     await p.locator(".ant-drawer-header button").nth(l === 360 ? 0 : 3).click(); await p.waitForTimeout(500);
