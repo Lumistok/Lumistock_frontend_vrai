@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Drawer, Descriptions, Badge, Tag, Space, Button, Card, Typography, Dropdown, App } from 'antd';
+import { Drawer, Descriptions, Badge, Tag, Space, Button, Card, Typography, Dropdown, App, Grid } from 'antd';
 import { Order } from './types';
 import {
   X, Phone, MapPin, Truck, User, Package, Printer,
@@ -32,6 +32,8 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
   const [ticketEnCours, setTicketEnCours] = useState(false);
   // Le `message` statique d'antd ne s'affiche pas sous React 19 : contexte <App>.
   const { message } = App.useApp();
+  // Téléphone : une seule colonne, boutons sur leur propre ligne. Même seuil que « md: » plus bas.
+  const mobile = !Grid.useBreakpoint().md;
   if (!order) return null;
 
   // Ticket 80 mm pour imprimante de caisse : le même que celui du caissier.
@@ -62,87 +64,128 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
     }
   };
 
+  const carte = mobile ? { header: { padding: '0 16px' }, body: { padding: 16 } } : undefined;
+
+  const identite = (
+    <Space size={mobile ? 12 : 'middle'}>
+      <div className="bg-[#3b0764] p-2 rounded-lg text-white">
+        <Truck size={20} />
+      </div>
+      <div>
+        <div className="text-xs text-gray-500 font-medium uppercase tracking-wider">{t('admin.deliveries.modals.detail.title')}</div>
+        <div className="text-lg font-bold text-[#3b0764]">#{order.id.slice(0, 8).toUpperCase()}</div>
+      </div>
+    </Space>
+  );
+
+  const etat = (
+    <Tag color={etatVente(order.etat).couleur} className="px-3 py-1 font-bold uppercase text-[10px]" style={mobile ? { margin: 0 } : undefined}>
+      {etatVente(order.etat).libelle}
+    </Tag>
+  );
+
+  const telecharger = (
+    <Button
+      icon={<Download size={16} />}
+      onClick={() => genererFacture('download')}
+      loading={factureEnCours === 'download'}
+      disabled={factureEnCours !== null}
+      style={{ borderColor: '#3b0764', color: '#3b0764', ...(mobile && { flex: '1 1 auto', paddingInline: 10 }) }}
+      className="font-bold"
+    >
+      Télécharger
+    </Button>
+  );
+
+  const imprimer = (
+    <Dropdown.Button
+      type="primary"
+      onClick={imprimerTicket}
+      icon={<ChevronDown size={16} />}
+      loading={ticketEnCours || factureEnCours === 'print'}
+      disabled={factureEnCours === 'download'}
+      style={mobile ? { flex: '1 1 auto', width: 'auto' } : undefined}
+      menu={{
+        items: [{ key: 'a4', icon: <FileText size={14} />, label: 'Imprimer la facture A4' }],
+        onClick: () => genererFacture('print'),
+      }}
+      buttonsRender={([gauche, droite]) => [
+        React.cloneElement(gauche as React.ReactElement<{ style?: React.CSSProperties; className?: string }>, {
+          style: { backgroundColor: '#3b0764', ...(mobile && { flex: 1, paddingInline: 10 }) },
+          className: 'border-none shadow-md font-bold',
+        }),
+        React.cloneElement(droite as React.ReactElement<{ style?: React.CSSProperties }>, {
+          style: { backgroundColor: '#3b0764' },
+        }),
+      ]}
+    >
+      <span className="inline-flex items-center gap-1.5">
+        <Printer size={16} /> Imprimer le ticket
+      </span>
+    </Dropdown.Button>
+  );
+
+  const fermer = (
+    <Button
+      type="text"
+      icon={<X size={20} />}
+      onClick={onClose}
+      className="text-gray-400 hover:text-red-500 transition-colors"
+    />
+  );
+
   return (
     <Drawer
-      title={
+      title={mobile ? (
+        <>
+          <div className="flex items-center gap-2">
+            <div className="flex flex-1 min-w-0 flex-wrap items-center justify-between gap-2">
+              {identite}
+              {etat}
+            </div>
+            {fermer}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {telecharger}
+            {imprimer}
+          </div>
+        </>
+      ) : (
         <div className="flex items-center justify-between w-full pr-8">
-          <Space size="middle">
-            <div className="bg-[#3b0764] p-2 rounded-lg text-white">
-              <Truck size={20} />
-            </div>
-            <div>
-              <div className="text-xs text-gray-500 font-medium uppercase tracking-wider">{t('admin.deliveries.modals.detail.title')}</div>
-              <div className="text-lg font-bold text-[#3b0764]">#{order.id.slice(0, 8).toUpperCase()}</div>
-            </div>
-          </Space>
+          {identite}
           <Space>
-            <Tag color={etatVente(order.etat).couleur} className="px-3 py-1 font-bold uppercase text-[10px]">
-              {etatVente(order.etat).libelle}
-            </Tag>
-            <Button
-              icon={<Download size={16} />}
-              onClick={() => genererFacture('download')}
-              loading={factureEnCours === 'download'}
-              disabled={factureEnCours !== null}
-              style={{ borderColor: '#3b0764', color: '#3b0764' }}
-              className="font-bold"
-            >
-              Télécharger
-            </Button>
-            <Dropdown.Button
-              type="primary"
-              onClick={imprimerTicket}
-              icon={<ChevronDown size={16} />}
-              loading={ticketEnCours || factureEnCours === 'print'}
-              disabled={factureEnCours === 'download'}
-              menu={{
-                items: [{ key: 'a4', icon: <FileText size={14} />, label: 'Imprimer la facture A4' }],
-                onClick: () => genererFacture('print'),
-              }}
-              buttonsRender={([gauche, droite]) => [
-                React.cloneElement(gauche as React.ReactElement<{ style?: React.CSSProperties; className?: string }>, {
-                  style: { backgroundColor: '#3b0764' },
-                  className: 'border-none shadow-md font-bold',
-                }),
-                React.cloneElement(droite as React.ReactElement<{ style?: React.CSSProperties }>, {
-                  style: { backgroundColor: '#3b0764' },
-                }),
-              ]}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Printer size={16} /> Imprimer le ticket
-              </span>
-            </Dropdown.Button>
+            {etat}
+            {telecharger}
+            {imprimer}
           </Space>
         </div>
-      }
+      )}
       placement="right"
       onClose={onClose}
       open={!!order}
-      width={700}
-      extra={
-        <Button
-          type="text"
-          icon={<X size={20} />}
-          onClick={onClose}
-          className="text-gray-400 hover:text-red-500 transition-colors"
-        />
-      }
+      width={mobile ? '100%' : 700}
+      extra={mobile ? undefined : fermer}
       styles={{
-        header: { borderBottom: '1px solid #f1f5f9', padding: '16px 24px' },
-        body: { padding: '24px', backgroundColor: '#f8fafc' },
+        header: { borderBottom: '1px solid #f1f5f9', padding: mobile ? '12px 16px' : '16px 24px' },
+        body: { padding: mobile ? 16 : 24, backgroundColor: '#f8fafc' },
       }}
       closeIcon={null}
     >
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         {/* Section Client */}
-        <Card className="shadow-sm border-none overflow-hidden">
+        <Card className="shadow-sm border-none overflow-hidden" styles={carte}>
           <div className="flex items-center gap-2 mb-4 text-[#3b0764] font-bold">
             <User size={18} />
             <span>{t('admin.deliveries.modals.detail.clientSection')}</span>
           </div>
-          <Descriptions column={2} bordered size="small" className="bg-white">
-            <Descriptions.Item label={t('reports.table.client')} span={2}>
+          <Descriptions
+            column={mobile ? 1 : 2}
+            bordered
+            size="small"
+            className="bg-white"
+            styles={mobile ? { label: { width: 112 } } : undefined}
+          >
+            <Descriptions.Item label={t('reports.table.client')} span={mobile ? 1 : 2}>
               <Text strong className="text-slate-900">{order.client.nom}</Text>
             </Descriptions.Item>
             <Descriptions.Item label={t('admin.customers.add.phone')}>
@@ -167,8 +210,8 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
         </Card>
 
         {/* Section Commande & Finances */}
-        <div className="grid grid-cols-2 gap-4">
-          <Card className="shadow-sm border-none bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="shadow-sm border-none bg-white" styles={carte}>
             <div className="flex items-center gap-2 mb-4 text-[#3b0764] font-bold">
               <Calendar size={18} />
               <span>{t('admin.deliveries.modals.detail.orderSection')}</span>
@@ -188,9 +231,9 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
                   {(order.statut_paiement ?? '').toUpperCase()}
                 </Tag>
               </div>
-              <div className="flex justify-between items-center py-2">
+              <div className="flex justify-between items-center py-2 max-md:gap-3">
                 <Text className="text-black ">{t('admin.deliveries.modals.detail.paymentMethod')}</Text>
-                <p className="m-0 font-semibold text-slate-700">
+                <p className="m-0 font-semibold text-slate-700 max-md:text-end">
                   {(order.paiements?.filter((p) => Number(p.montant) > 0).map((p) => METHODES[p.methode] || p.methode).join(', '))
                     || METHODES[order.methode_paiement ?? ''] || order.methode_paiement}
                 </p>
@@ -199,7 +242,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
           </Card>
 
           {/* Couleur en style direct : le fond des Card antd écrase la classe bg-*. */}
-          <Card className="shadow-sm border-none" style={{ backgroundColor: '#3b0764', color: '#fff' }}>
+          <Card className="shadow-sm border-none" style={{ backgroundColor: '#3b0764', color: '#fff' }} styles={carte}>
             <div className="flex items-center gap-2 mb-4 font-bold opacity-80">
               <Receipt size={18} />
               <span>{t('admin.deliveries.modals.detail.financialSection')}</span>
@@ -265,7 +308,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
 
         {/* Détail des Paiements */}
         <Card className="shadow-sm border-none" styles={{ body: { padding: '0 16px' } }}>
-          <div className="grid grid-cols-3 divide-x divide-slate-100 py-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 divide-x divide-slate-100 py-4">
             <div className="px-4 text-center">
               <div className="text-xs text-slate-500 mb-1 uppercase tracking-tighter">{t('admin.deliveries.modals.detail.paid')}</div>
               <div className="text-lg font-bold text-emerald-600">{order.montant_paye.toLocaleString()}</div>
@@ -282,7 +325,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
         </Card>
 
         {/* Liste des Produits */}
-        <Card className="shadow-sm border-none" title={
+        <Card className="shadow-sm border-none" styles={carte} title={
           <div className="flex items-center gap-2 text-[#3b0764] font-bold">
             <Package size={18} />
             <span>{t('admin.deliveries.modals.detail.itemsSection')}</span>
@@ -291,16 +334,16 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
           <div className="divide-y divide-slate-100">
             {order.produits?.map((p, idx) => (
               <div key={idx} className="py-4 first:pt-0 last:pb-0">
-                <div className="flex justify-between items-center mb-1">
+                <div className="flex justify-between items-center mb-1 max-md:items-start max-md:gap-3">
                   <Text strong className="text-slate-900">{p.nom}</Text>
-                  <Text strong>{(p.quantite * p.prix).toLocaleString()} {t('delivery.productSelection.currency')}</Text>
+                  <Text strong className="max-md:shrink-0">{(p.quantite * p.prix).toLocaleString()} {t('delivery.productSelection.currency')}</Text>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2 text-xs text-slate-500 max-md:flex-wrap">
                   <Badge count={p.quantite} size="small" style={{ backgroundColor: '#f1f5f9', color: '#64748b' }} />
                   <span>×</span>
                   <span>{p.prix.toLocaleString()} {t('delivery.productSelection.currency')} / {p.unite}</span>
                   {p.is_conditionne && (
-                    <Tag color="blue" className="ml-auto m-0 opacity-70">
+                    <Tag color="blue" className="ml-auto m-0 opacity-70" style={mobile ? { whiteSpace: 'normal' } : undefined}>
                       {p.conditionnement_nom} (Facteur: {p.facteur})
                     </Tag>
                   )}
@@ -312,21 +355,21 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
 
         {/* Remboursements liés aux retours */}
         {((Number(order.retour) || 0) > 0 || (order.remboursements?.length ?? 0) > 0) && (
-          <Card className="shadow-sm border-none" title={
+          <Card className="shadow-sm border-none" styles={carte} title={
             <div className="flex items-center gap-2 text-[#3b0764] font-bold">
               <Receipt size={18} />
               <span>Remboursements</span>
             </div>
           }>
             {(Number(order.retour) || 0) > 0 && (
-              <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-sm">
+              <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-sm max-md:gap-3">
                 <span className="font-semibold text-amber-800">Reste à rembourser au client</span>
-                <span className="font-bold text-amber-700">{Number(order.retour).toLocaleString('fr-FR')} {symboleDevise()}</span>
+                <span className="font-bold text-amber-700 max-md:shrink-0">{Number(order.retour).toLocaleString('fr-FR')} {symboleDevise()}</span>
               </div>
             )}
             <div className="divide-y divide-slate-100">
               {(order.remboursements || []).map((r, i) => (
-                <div key={i} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <div key={i} className="flex items-start justify-between gap-3 py-2 text-sm max-md:flex-col max-md:gap-2">
                   <div>
                     <div className="font-semibold text-slate-800">{r.mode_libelle || r.mode}</div>
                     <div className="text-xs text-slate-500">
@@ -342,7 +385,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
                     )}
                     {r.motif && <div className="text-xs italic text-slate-500">{r.motif}</div>}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3 max-md:w-full max-md:justify-between">
                     <span className="font-bold text-emerald-600">− {Number(r.montant).toLocaleString('fr-FR')} {symboleDevise()}</span>
                     <RefundReceiptButtons order={order} remboursement={r} compact />
                   </div>
@@ -354,7 +397,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
 
         {/* Retours */}
         {order.retours && order.retours.length > 0 && (
-          <Card className="shadow-sm border-none bg-red-50/50" title={
+          <Card className="shadow-sm border-none bg-red-50/50" styles={carte} title={
             <div className="flex items-center gap-2 text-red-700 font-bold">
               <Receipt size={18} />
               <span>{t('admin.deliveries.modals.detail.returnsSection')} ({order.retours.length})</span>
@@ -386,7 +429,7 @@ const DeliveryDetailsModal: React.FC<DeliveryDetailsModalProps> = ({ order, onCl
 
         {/* Notes */}
         {order.notes && (
-          <Card className="shadow-sm border-none bg-amber-50">
+          <Card className="shadow-sm border-none bg-amber-50" styles={carte}>
             <div className="flex items-center gap-2 mb-2 text-amber-800 font-bold">
               <FileText size={18} />
               <span>{t('admin.deliveries.modals.detail.notesSection')}</span>
